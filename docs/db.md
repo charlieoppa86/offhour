@@ -1,0 +1,440 @@
+# 오프아워(Offhour) DB 설계
+
+| 항목 | 내용 |
+|---|---|
+| 문서 버전 | v0.3 (초안) — Vercel 제거, Cloud Functions 기준, 관리자 권한 규칙·광고 관련 휴대폰 저장값, 홈 보기 설정값(LS-12~14) 추가 |
+| 작성일 | 2026-12-12 |
+| 근거 문서 | [blueprint.md](./blueprint.md), [userstory.md](./userstory.md), [ia.md](./ia.md), [prd.md](./prd.md) |
+| 함께 보는 문서 | [api.md](./api.md) (이 DB를 읽고 쓰는 방법) |
+| 기술 기반 | **Google Firebase** — Cloud Firestore(DB), Authentication(익명 로그인), Cloud Messaging(푸시), Remote Config, Analytics, Crashlytics / 광고는 Google AdMob |
+| 서버 작업 | **Cloud Functions 2세대(서울)**가 Admin SDK로 DB에 씀 (서비스 계정 키 파일 불필요) |
+
+---
+
+## 0. 설계 원칙
+
+1. **앱은 Firestore를 직접 읽는다.** 별도 API 서버를 두지 않고 Flutter용 Firestore SDK로 읽고, 보안 규칙(Security Rules)으로 권한을 막습니다. 서버 코드가 줄어 1인 개발에 맞습니다.
+2. **앱이 쓰는 데이터는 4가지뿐이다.** 내 정보(`users`), 찜(`saves`), 신고(`reports`), 제보(`submissions`), 프리미엄 신청(`premiumInterests`). 행사 데이터는 **서버(Cloud Functions)만** 씁니다.
+3. **읽기 횟수를 아끼는 구조.** Firestore는 문서를 읽은 횟수만큼 비용이 듭니다. 홈 캘린더가 행사 150개를 각각 읽으면 앱을 한 번 열 때마다 150번 읽게 됩니다. 그래서 **한 달치 행사 요약을 문서 1개(`calendars/{yyyy-mm}`)로 묶어** 한 번에 읽게 합니다 (3절).
+4. **날짜는 서울 기준 문자열 `YYYY-MM-DD`로 저장한다.** 시간대 변환 오류를 막고, 문자열 정렬이 곧 날짜 정렬이 됩니다. 기록용 시각(`createdAt` 등)만 Firestore `Timestamp`를 씁니다.
+5. **사용자 식별은 Firebase 익명 로그인 UID.** 가입 없이 앱 첫 실행 때 자동으로 만들어집니다 (US-001). 나중에 소셜 로그인을 붙이면 같은 UID를 유지한 채 계정을 연결할 수 있습니다.
+6. **Firestore 위치는 서울(`asia-northeast3`).** 한 번 정하면 바꿀 수 없으니 프로젝트 생성 시 꼭 확인합니다.
+
+---
+
+## 1. 전체 구조
+
+```
+Firestore
+├── events/{eventId}                 행사 원본 (서버만 씀)
+├── calendars/{yyyy-mm}              월별 행사 요약 묶음 (서버만 씀) ← 홈 캘린더가 읽음
+├── featured/{weekStart}             주간 추천 (서버만 씀)
+├── users/{uid}                      익명 사용자 정보 (본인만)
+│   └── saves/{eventId}              찜 (본인만)
+├── reports/{eventId_uid_yyyymmdd}   정보 오류 신고 (앱은 만들기만)
+├── submissions/{autoId}             행사 제보 (앱은 만들기·내 것 읽기)
+├── premiumInterests/{uid}           프리미엄 출시 알림 신청 (앱은 만들기만)
+├── popupCandidates/{urlHash}        팝업 후보 (서버·관리자만)
+├── jobRuns/{jobName_scheduledAt}    예약 작업 실행 기록 (서버만)
+└── waitlist/{emailHash}             랜딩 페이지 사전 신청 (서버만)
+
+휴대폰 저장소 (shared_preferences)
+└── 화면 설정값 7개 (6절)
+```
+
+**관계 요약**
+
+| 관계 | 설명 |
+|---|---|
+| `events` 1 → N `calendars` | 행사 1개는 걸쳐 있는 달 수만큼 월 묶음에 요약으로 들어감 (11/20~12/10이면 11월, 12월 두 곳) |
+| `events` 1 → N `users/*/saves` | 여러 사용자가 같은 행사를 찜함. 찜 문서 ID = 행사 ID |
+| `events` 1 → N `reports` | 한 행사에 여러 신고 |
+| `popupCandidates` N → 1 `events` | 후보를 등록하면 행사가 생기고 `eventId`로 연결 |
+| `submissions` N → 1 `events` | 제보를 등록하면 `eventId`로 연결 |
+
+---
+
+## 2. 컬렉션 상세
+
+표기: **필수** = 항상 있음 / 선택 = 없을 수 있음
+
+### 2-1. `events/{eventId}` — 행사 원본
+
+- 문서 ID: 공공 API 수집분은 `{source}_{sourceId}` (예: `seoul_api_12345`) — 같은 행사를 다시 수집해도 덮어써서 중복이 생기지 않음. 수동 등록분은 Firestore 자동 ID.
+- 쓰는 곳: Cloud Functions만 (FN-01 전시 수집, ADM-01 관리자 등록·수정)
+- 읽는 곳: 앱(행사 상세, 검색, 찜 갱신), 공유 웹 페이지
+
+| 필드 | 타입 | 필수 | 설명 | 예시 |
+|---|---|---|---|---|
+| `title` | string | 필수 | 행사명 (최대 80자) | "○○ 브랜드 성수 팝업" |
+| `brand` | string | 선택 | 브랜드·주최 | "○○" |
+| `category` | string | 필수 | `exhibition`(전시) 또는 `popup`(팝업) | "popup" |
+| `region` | string | 필수 | 지역 코드 (7절 코드표) | "seongsu" |
+| `startDate` | string | 필수 | 시작일 `YYYY-MM-DD` (서울 기준) | "2026-12-01" |
+| `endDate` | string | 필수 | 종료일 `YYYY-MM-DD` | "2026-12-20" |
+| `months` | array\<string\> | 필수 | 걸쳐 있는 달 목록 (서버가 계산) | ["2026-12"] |
+| `openingHours` | string | 선택 | 운영 시간 자유 텍스트 | "11:00~20:00 (월 휴무)" |
+| `address` | string | 필수 | 도로명 주소 | "서울 성동구 연무장길 ..." |
+| `geo` | geopoint | 선택 | 위도·경도 (카카오 로컬 API로 변환) | (37.54, 127.05) |
+| `imageUrl` | string | 선택 | 대표 이미지 URL (4:5 권장) | "https://..." |
+| `officialUrl` | string | 선택 | 공식 인스타·홈페이지·예매 페이지 | "https://instagram.com/..." |
+| `sourceName` | string | 필수 | 화면에 보일 정보 출처 | "브랜드 공식 인스타그램" |
+| `source` | string | 필수 | 데이터 출처 구분: `seoul_api` / `culture_api` / `manual` | "manual" |
+| `sourceId` | string | 선택 | 원본 시스템의 ID (공공 API만) | "12345" |
+| `status` | string | 필수 | `published`(공개) / `hidden`(운영자가 숨김) / `deleted`(삭제) | "published" |
+| `searchTokens` | array\<string\> | 필수 | 검색용 두 글자 조각 (서버가 계산, 3-2절) | ["○○", "브랜", "랜드", "성수", ...] |
+| `createdAt` | timestamp | 필수 | 등록 시각 | |
+| `updatedAt` | timestamp | 필수 | 마지막 수정 시각 | |
+| `updatedBy` | string | 필수 | `job:collect-exhibitions` 또는 관리자 UID | |
+
+**규칙**
+- `endDate ≥ startDate`. 위반하면 서버가 저장을 거부합니다.
+- 앱은 `status == "published"`인 문서만 읽을 수 있습니다 (보안 규칙).
+- 행사는 실제로 지우지 않고 `status`만 `deleted`로 바꿉니다. 찜한 사용자에게 "정보가 내려간 행사예요"를 보여주려면 흔적이 필요하기 때문입니다 (PRD SCR-006 UC-06).
+
+### 2-2. `calendars/{yyyy-mm}` — 월별 행사 요약 묶음
+
+- 문서 ID: `2026-12`
+- 쓰는 곳: Cloud Functions만. FN-01 수집이 끝날 때, 관리자 작업(ADM-01·02) 직후, 매일 새벽 FN-03 안전망에서 바뀐 달을 다시 만듦 (Firestore 트리거는 읽기 비용 때문에 쓰지 않음 — api.md 5-1)
+- 읽는 곳: 앱 홈의 캘린더 보기·날짜별 행사 목록·리스트 보기 (API-001, API-005)
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `month` | string | 필수 | "2026-12" |
+| `items` | array\<map\> | 필수 | 그 달에 하루라도 걸친 `published` 행사 요약 목록 (아래) |
+| `count` | number | 필수 | `items` 개수 |
+| `version` | number | 필수 | 다시 만들 때마다 1씩 증가 (앱 캐시 비교용) |
+| `builtAt` | timestamp | 필수 | 만든 시각 |
+
+`items`의 각 요소:
+
+| 필드 | 타입 | 설명 |
+|---|---|---|
+| `id` | string | 행사 ID |
+| `title` | string | 행사명 |
+| `category` | string | 종류 |
+| `region` | string | 지역 코드 |
+| `startDate` / `endDate` | string | 기간 |
+| `imageUrl` | string | 썸네일 이미지 URL |
+
+**크기 점검**: Firestore 문서 하나는 최대 1MiB입니다. 요약 1개가 약 300바이트라 **약 3,000개까지** 들어갑니다. 목표인 월 100~150건의 20배 이상 여유가 있습니다.
+
+### 2-3. `featured/{weekStart}` — 주간 추천 `[Should]`
+
+- 문서 ID: 그 주 월요일 날짜 `2026-12-07`
+- 쓰는 곳: 관리자 (ADM-06)
+- 읽는 곳: 앱 홈 "이번 주 추천" (API-004)
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `weekStart` | string | 필수 | 월요일 날짜 |
+| `items` | array\<map\> | 필수 | 최대 3개. 각 `{ eventId, title, category, region, startDate, endDate, imageUrl, isSponsored, order }` |
+| `updatedAt` | timestamp | 필수 | |
+
+> `isSponsored=true`인 추천에는 앱에서 반드시 "광고" 라벨을 붙입니다 (US-018 AC2).
+
+### 2-4. `users/{uid}` — 익명 사용자
+
+- 문서 ID: Firebase 익명 로그인 UID
+- 쓰는 곳: 앱 (본인 문서만), 서버
+- 읽는 곳: 앱 (본인), 서버 (푸시 발송 시 토큰 조회)
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `platform` | string | 필수 | `ios` / `android` |
+| `appVersion` | string | 필수 | "1.0.0" |
+| `fcmToken` | string | 선택 | 푸시 토큰 (알림 허용 시). 제보 등록 알림에만 사용 `[Should]` |
+| `createdAt` | timestamp | 필수 | 첫 실행 시각 |
+| `lastSeenAt` | timestamp | 필수 | 마지막 실행 시각 (하루 1번만 갱신해 쓰기 횟수 절약) |
+
+### 2-5. `users/{uid}/saves/{eventId}` — 찜
+
+- 문서 ID: 행사 ID (같은 행사를 두 번 찜할 수 없음)
+- 쓰는 곳: 앱 (본인)
+- 읽는 곳: 앱 (본인), 서버 (NSM 집계, 주최측 리포트)
+- **오프라인**: Firestore 휴대폰 캐시 덕분에 인터넷 없이도 찜·해제·목록 보기가 되고, 연결되면 자동으로 서버에 반영됩니다 (US-007 AC3).
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `eventId` | string | 필수 | 행사 ID |
+| `title` | string | 필수 | 찜할 때의 행사명 (오프라인 표시용) |
+| `category` | string | 필수 | |
+| `region` | string | 필수 | |
+| `startDate` / `endDate` | string | 필수 | 찜할 때의 기간 (알림 예약 기준) |
+| `imageUrl` | string | 선택 | |
+| `address` | string | 선택 | |
+| `savedAt` | timestamp | 필수 | 찜한 시각 (주간 찜 수 NSM 집계 기준) |
+| `syncedAt` | timestamp | 선택 | 행사 원본과 마지막으로 비교한 시각 (PRD SCR-006 "1시간" 규칙) |
+| `changed` | string | 선택 | 최근 비교 결과: `period`(기간 바뀜) / `removed`(내려감) |
+
+> **찜을 서버에 두는 이유**: ① 주간 찜 수(NSM)를 정확히 셀 수 있음 ② 주최측에 "이 팝업을 N명이 찜했어요" 리포트를 줄 수 있음 (blueprint 5-1 B2B 수익) ③ 나중에 소셜 로그인을 붙이면 휴대폰을 바꿔도 찜이 유지됨.
+
+### 2-6. `reports/{eventId}_{uid}_{yyyymmdd}` — 정보 오류 신고 `[Should]`
+
+- 문서 ID 규칙 덕분에 **같은 사람이 같은 행사를 하루 2번 신고할 수 없습니다** (US-016 AC3). 이미 있으면 보안 규칙이 거부합니다.
+- 쓰는 곳: 앱 (만들기만), 관리자 (처리 상태 변경)
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `eventId` | string | 필수 | |
+| `uid` | string | 필수 | 신고한 사용자 |
+| `reason` | string | 필수 | `period` / `place` / `hours` / `ended` / `other` |
+| `memo` | string | 선택 | 기타 사유 (최대 100자) |
+| `status` | string | 필수 | `open`(접수) / `resolved`(수정함) / `rejected`(문제없음) |
+| `createdAt` | timestamp | 필수 | |
+| `resolvedAt` | timestamp | 선택 | |
+
+### 2-7. `submissions/{autoId}` — 행사 제보 `[Should]`
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `uid` | string | 필수 | 제보자 |
+| `title` | string | 필수 | 행사명 (최대 50자) |
+| `url` | string | 필수 | 링크 (`http://` 또는 `https://`로 시작) |
+| `region` | string | 선택 | 지역 코드 또는 `unknown` |
+| `status` | string | 필수 | `pending`(대기) / `registered`(등록됨) / `rejected`(반려) |
+| `eventId` | string | 선택 | 등록되면 연결된 행사 ID |
+| `notifiedAt` | timestamp | 선택 | 제보자에게 등록 알림을 보낸 시각 |
+| `createdAt` | timestamp | 필수 | |
+
+### 2-8. `premiumInterests/{uid}` — 프리미엄 출시 알림 신청 `[Should]`
+
+- 문서 ID가 UID라 1인 1회만 신청됩니다 (US-019 AC3).
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `uid` | string | 필수 | |
+| `createdAt` | timestamp | 필수 | |
+
+### 2-9. `popupCandidates/{urlHash}` — 팝업 후보 (운영용)
+
+- 문서 ID: 원문 URL의 SHA-1 해시 앞 20자 → 같은 글이 다시 수집돼도 중복되지 않음
+- 쓰는 곳: FN-02 팝업 후보 수집, 관리자 (ADM-03)
+- 앱은 접근 불가
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `keyword` | string | 필수 | 검색어 (예: "성수 팝업스토어") |
+| `region` | string | 필수 | 검색어의 지역 코드 |
+| `title` | string | 필수 | 검색 결과 제목 (HTML 태그 제거) |
+| `url` | string | 필수 | 원문 링크 |
+| `channel` | string | 필수 | `naver_blog` / `naver_news` / `web` |
+| `postedAt` | string | 선택 | 원문 게시일 `YYYY-MM-DD` |
+| `collectedAt` | timestamp | 필수 | 수집 시각 |
+| `status` | string | 필수 | `new`(새 후보) / `registered`(등록함) / `rejected`(팝업 아님) / `duplicate`(이미 있음) |
+| `eventId` | string | 선택 | 등록 시 연결된 행사 ID |
+| `reviewedAt` | timestamp | 선택 | 운영자 검토 시각 |
+
+> blueprint 6-3 스크래핑 원칙에 따라 **제목과 링크만 저장**합니다. 블로그 본문·사진·작성자 정보는 저장하지 않습니다.
+
+### 2-10. `jobRuns/{함수이름}_{예정시각}` — 예약 작업 실행 기록 (운영용)
+
+예약 실행은 재시도 등으로 같은 실행이 두 번 처리될 수 있습니다. 문서 ID를 `{함수이름}_{예정시각}`(예: `collectExhibitions_2026-12-12T05:00`)으로 먼저 만들고, 이미 있으면 건너뜁니다.
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `name` | string | 필수 | 함수 이름 (예: `collectExhibitions`) |
+| `scheduledAt` | timestamp | 필수 | 예정 시각 |
+| `startedAt` / `finishedAt` | timestamp | 필수/선택 | |
+| `result` | map | 선택 | `{ fetched, created, updated, skipped }` 같은 건수 |
+| `error` | string | 선택 | 실패 메시지 |
+
+### 2-11. `waitlist/{emailHash}` — 출시 전 사전 신청 (랜딩 페이지)
+
+- 쓰는 곳: 랜딩 페이지(WEB-02)가 부르는 Cloud Function `joinWaitlist`만. 브라우저에서 Firestore에 직접 쓰지 않음
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `email` | string | 필수 | 신청 이메일 (개인정보 → 처리방침에 명시, 출시 안내 후 삭제) |
+| `variant` | string | 필수 | 본 UVP 문구 버전 (A/B 테스트) |
+| `createdAt` | timestamp | 필수 | |
+
+---
+
+## 3. 핵심 설계 결정
+
+### 3-1. 기간이 겹치는 행사 찾기 → `months` 배열
+
+"12월에 하루라도 열리는 행사"는 `startDate ≤ 12/31 AND endDate ≥ 12/1`이라 조건이 두 필드에 걸칩니다. Firestore에서 이런 조건은 색인 설정이 까다롭고 비용도 큽니다. 그래서 서버가 저장할 때 **걸쳐 있는 달 목록(`months`)**을 미리 계산해 두고, 월 묶음을 만들 때 `months array-contains "2026-12"` 한 조건으로 찾습니다.
+
+### 3-2. 검색 → 두 글자 조각(`searchTokens`)
+
+Firestore에는 "글자가 포함된 문서 찾기" 기능이 없습니다. 그래서 서버가 `title`과 `brand`를 공백 없이 소문자로 바꾼 뒤 **두 글자씩 잘라** 저장합니다.
+
+- 예: "성수 팝업" → 공백 제거 "성수팝업" → ["성수", "수팝", "팝업"]
+- 앱 검색: 검색어의 **첫 두 글자 조각**으로 `searchTokens array-contains`를 조회한 뒤, 전체 검색어가 포함됐는지는 앱에서 한 번 더 거릅니다.
+- 행사 수가 수천 건 수준인 동안은 충분합니다. 1만 건을 넘으면 Algolia 같은 검색 서비스(Firebase 확장 기능 있음)를 검토합니다.
+
+### 3-3. 리스트 보기 → 따로 읽지 않음
+
+홈은 이번 달 6주 달력에 걸친 월 묶음(최대 3개)을 이미 읽습니다. 리스트 보기의 기간(오늘·이번 주말·이번 주·이번 달)은 모두 **오늘부터 이번 달 말 또는 이번 주 일요일까지**라 이 범위 안에 들어갑니다. 그래서 리스트는 **앱이 받아 둔 묶음에서 계산**하고 추가 읽기가 없습니다 (API-005).
+
+> 사용자가 캘린더에서 다른 달로 넘겨 둔 상태에서 리스트로 바꿔도, 리스트는 항상 "오늘 기준"이므로 이번 달 묶음(캐시)을 씁니다.
+
+### 3-4. 읽기 비용 추정
+
+| 동작 | 읽는 문서 수 |
+|---|---|
+| 앱 실행 → 홈 (6주 달력이 걸치는 달 최대 3개 + 추천 1) | 최대 4 |
+| 달 넘기기 (처음 보는 달) | 1 |
+| 행사 상세 1번 | 1 |
+| 내 캘린더 갱신 (찜 20개 기준, 30개씩 조회) | 20 |
+| 검색 1번 (결과 20개) | 최대 20 |
+
+→ 1회 사용에 대략 **10~40번** 읽습니다. 행사를 하나씩 읽는 구조(1회 150번 이상)보다 4~15배 적습니다. 비용 추정은 api.md 8절에 있습니다.
+
+---
+
+## 4. 보안 규칙 (Firestore Security Rules) 초안
+
+```javascript
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isMe(uid) { return signedIn() && request.auth.uid == uid; }
+    function isAdmin() { return signedIn() && request.auth.token.admin == true; }
+
+    // 행사·월 묶음·추천: 누구나 읽기, 앱은 쓰기 불가 (서버는 Admin SDK라 규칙 무시)
+    match /events/{id} {
+      // 목록 조회는 반드시 where('status', '==', 'published')를 붙여야 규칙을 통과함
+      // 숨김·삭제된 행사는 읽기 거부 → 앱은 "찾을 수 없음/정보가 내려감"으로 처리
+      allow read: if resource.data.status == 'published';
+      allow write: if false;
+    }
+    match /calendars/{month} { allow read: if true; allow write: if false; }
+    match /featured/{week}   { allow read: if true; allow write: if false; }
+
+    // 내 정보와 찜: 본인만
+    match /users/{uid} {
+      allow read, write: if isMe(uid);
+      match /saves/{eventId} {
+        allow read, delete: if isMe(uid);
+        allow create, update: if isMe(uid)
+          && request.resource.data.eventId == eventId
+          && request.resource.data.keys().hasOnly(
+               ['eventId','title','category','region','startDate','endDate',
+                'imageUrl','address','savedAt','syncedAt','changed']);
+      }
+    }
+
+    // 신고: 만들기만, 문서 ID에 내 UID가 들어가야 함, 덮어쓰기 불가
+    match /reports/{reportId} {
+      allow create: if signedIn()
+        && reportId == request.resource.data.eventId + '_' + request.auth.uid + '_' + request.resource.data.day
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.reason in ['period','place','hours','ended','other']
+        && (!('memo' in request.resource.data) || request.resource.data.memo.size() <= 100);
+      allow read, update: if isAdmin();   // 관리자 웹에서 신고 처리 (ADM-04)
+      allow delete: if false;
+    }
+
+    // 제보: 만들기 + 내 것 읽기
+    match /submissions/{id} {
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.title.size() <= 50
+        && request.resource.data.url.matches('^https?://.+');
+      allow read: if (signedIn() && resource.data.uid == request.auth.uid) || isAdmin();
+      allow update, delete: if false;   // 상태 변경은 ADM-05 함수가 처리 (푸시 발송 포함)
+    }
+
+    // 프리미엄 신청: 내 UID 문서 1개만 만들기
+    match /premiumInterests/{uid} {
+      allow create: if isMe(uid);
+      allow read: if isMe(uid);
+      allow update, delete: if false;
+    }
+
+    // 운영용: 앱 접근 불가
+    match /popupCandidates/{id} { allow read, update: if isAdmin(); allow create, delete: if false; }  // ADM-03
+    match /jobRuns/{id}         { allow read, write: if false; }
+    match /waitlist/{id}        { allow read, write: if false; }
+  }
+}
+```
+
+> - `reports` 문서에는 규칙 검사를 위해 `day`(`yyyymmdd`) 필드를 함께 저장합니다.
+> - Cloud Functions는 Admin SDK를 쓰므로 위 규칙의 영향을 받지 않습니다. 같은 프로젝트 권한으로 동작해 **서비스 계정 키 파일을 만들거나 보관하지 않습니다.**
+> - 관리자 권한(`admin: true`)은 사용자 지정 클레임으로만 부여합니다 (api.md 5-2).
+> - 배포 전에 Firebase 에뮬레이터로 규칙을 테스트합니다.
+
+---
+
+## 5. 색인 (Composite Index)
+
+| 컬렉션 | 필드 | 용도 |
+|---|---|---|
+| `events` | `searchTokens` (배열 포함) + `status` + `endDate` 내림차순 | 검색 (API-003) |
+| `events` | `months` (배열 포함) + `status` | 월 묶음 만들기 (FN-03, 서버) |
+| `events` | `source` + `sourceId` | 공공 API 중복 확인 (FN-01, 서버) |
+| `events` | `status` + `updatedAt` 내림차순 | sitemap 생성 (WEB-05) |
+| `popupCandidates` | `status` + `collectedAt` 내림차순 | 관리자 후보 목록 |
+| `reports` | `status` + `createdAt` 내림차순 | 관리자 신고 목록 |
+| `submissions` | `status` + `createdAt` 내림차순 | 관리자 제보 목록 |
+| `saves` (컬렉션 그룹) | `savedAt` | 주간 찜 수 집계 (NSM) |
+| `saves` (컬렉션 그룹) | `eventId` | 행사별 찜 수 (주최측 리포트) |
+
+색인 정의는 `firestore.indexes.json`으로 관리하고 Firebase CLI로 배포합니다.
+
+---
+
+## 6. 휴대폰 저장소 (LS, `shared_preferences`)
+
+서버에 둘 필요가 없는 화면 설정값만 휴대폰에 둡니다. 앱을 지우면 함께 사라집니다.
+
+| ID | 키 | 내용 | 기본값 |
+|---|---|---|---|
+| LS-01 | `onboarding_done` | 온보딩 완료 여부 | false |
+| LS-02 | `selected_regions` | 선택 지역 코드 목록 (빈 배열 = 전체 지역) | [] |
+| LS-03 | `selected_category` | 종류 필터 (`all` / `exhibition` / `popup`) | all |
+| LS-05 | `notify_enabled` | 앱 안의 종료 알림 켜기 여부 | true |
+| LS-06 | `notify_prompt_shown` | 알림 허용 안내(SCR-018)를 보여줬는지 | false |
+| LS-07 | `premium_applied` | 프리미엄 신청 여부 (서버 확인 전 빠른 표시용) | false |
+| LS-08 | `report_log` | 오늘 신고한 행사 ID 목록 (시트 열 때 바로 "이미 알려주셨어요" 표시용) | [] |
+| LS-10 | `launch_count` | 앱 실행 횟수 (iOS 추적 허용 질문 시점 판단, api.md 3-3) | 0 |
+| LS-11 | `att_prompted` | iOS 추적 허용 질문을 했는지 (iOS만) | false |
+| LS-12 | `home_view_mode` | 홈 보기 방식 (`calendar` / `list`). 값이 없으면 원격 설정 `home_default_view`(기본 `calendar`) 사용 | 없음 |
+| LS-13 | `list_period` | 리스트 보기 기간 (`today` / `weekend` / `week` / `month`) | `week` |
+| LS-14 | `list_sort` | 리스트 보기 정렬 (`ending` 종료 임박순 / `newest` 새로 열린 순) | `ending` |
+
+> **광고 관련 데이터는 서버 DB에 저장하지 않습니다.** 광고 동의 상태는 Google UMP SDK가, 추적 허용 여부는 iOS가 직접 관리합니다. 광고 노출·수익은 AdMob과 Firebase Analytics(`ad_impression`)에서 집계합니다.
+
+> PRD v0.1의 LS-04(찜)은 `users/{uid}/saves`로, LS-09(기기 ID)는 Firebase 익명 로그인 UID로 옮겼습니다. 번호는 다른 문서와 맞추기 위해 비워 둡니다.
+
+**로컬 알림 (NOTI-01)**: 종료 3일 전 알림은 서버 푸시가 아니라 휴대폰에서 예약합니다 (`flutter_local_notifications`). 찜 목록(`saves`)을 기준으로 앱 실행·찜·해제·기간 변경 때마다 다시 계산합니다.
+
+---
+
+## 7. 코드표
+
+**지역 (`region`)**
+
+| 코드 | 이름 | 코드 | 이름 |
+|---|---|---|---|
+| `seongsu` | 성수 | `euljiro` | 을지로 |
+| `yongsan` | 용산 | `apgujeong` | 압구정 |
+| `hongdae` | 홍대 | `sinsa` | 신사 |
+| `hapjeong` | 합정 | `samseong` | 삼성 |
+| `songpa` | 송파 | `gangnam` | 강남 |
+| `jongno` | 종로 | `unknown` | 잘 모르겠어요 (제보 전용) |
+
+> 공공 API 전시는 주소의 구·동으로 지역을 정합니다. 11개 지역에 해당하지 않으면 **저장하지 않습니다** (blueprint v0.3 범위).
+
+**종류 (`category`)**: `exhibition` 전시 / `popup` 팝업
+
+**신고 사유 (`reason`)**: `period` 기간 / `place` 장소 / `hours` 운영 시간 / `ended` 이미 끝남 / `other` 기타
+
+---
+
+## 8. 데이터 수명
+
+| 데이터 | 보관 |
+|---|---|
+| `events` | 계속 보관 (검색의 "끝났어요" 구역, 찜 기록에 필요). 종료 1년이 지나면 `status=deleted` 검토 |
+| `calendars` | 지난 달도 보관 (달력을 뒤로 넘길 때 필요). 13개월보다 오래된 묶음은 삭제 |
+| `popupCandidates` | `rejected`·`duplicate`는 90일 뒤 삭제 |
+| `jobRuns` | 30일 뒤 삭제 (Firestore TTL 정책 사용) |
+| `users`, `saves` | 사용자가 앱을 지워도 서버에 남음 → 마지막 실행(`lastSeenAt`) 후 1년이 지나면 삭제. **개인정보 처리방침에 명시** |

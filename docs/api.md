@@ -1,0 +1,452 @@
+# 오프아워(Offhour) API 설계
+
+| 항목 | 내용 |
+|---|---|
+| 문서 버전 | v0.3 (초안) — Vercel 제거, **Firebase 통합**, **Google AdMob** 추가, SEO 점검표, **홈 리스트 보기**(API-005 재정의, ADS-04, 원격 설정 키) 추가, 광고는 1차 업데이트로 |
+| 작성일 | 2026-12-12 |
+| 근거 문서 | [blueprint.md](./blueprint.md), [prd.md](./prd.md), [db.md](./db.md) |
+| 기술 기반 | 앱: Flutter + Firebase SDK + Google Mobile Ads(AdMob) / 웹·서버: Firebase Hosting + Cloud Functions(2세대, 서울) |
+
+> **용어**: 여기서 "API"는 HTTP 주소만 뜻하지 않습니다. 앱이 Firestore를 직접 읽고 쓰는 동작에도 API 번호를 붙였습니다. PRD의 `API-001` 같은 번호가 그대로 이 문서의 항목을 가리킵니다.
+
+---
+
+## 0. 전체 구조
+
+```
+┌──────────────────── Flutter 앱 (iOS·Android) ────────────────────┐
+│ Firebase: Auth(익명) · Firestore · Analytics · Crashlytics ·       │
+│           Messaging · Remote Config                                │
+│ Google Mobile Ads(AdMob) + UMP(동의 메시지) · 로컬 알림(NOTI-01)    │
+└──────┬──────────────────────────────────────────────┬─────────────┘
+       │ ① 읽기·쓰기 (보안 규칙)  API-001~011            │ ④ 광고 요청 ADS-01~04
+       ▼                                                ▼
+┌──────────────── Google Firebase 프로젝트 (하나) ────────────┐   Google AdMob
+│ Cloud Firestore (서울 asia-northeast3)                       │   (Firebase와 연결 →
+│ Authentication · Cloud Messaging · Remote Config · Analytics │    광고 수익이 Analytics에 집계)
+│                                                              │
+│ Cloud Functions 2세대 (서울)        ◄── ③ Admin 권한(키 불필요)│
+│  ├ 예약 실행  FN-01~03 (Cloud Scheduler)                     │
+│  ├ 관리자 호출 ADM-01~07 (onCall, 관리자 권한 확인)           │
+│  └ 웹 렌더링  WEB-01 공유 페이지 · sitemap.xml (onRequest)    │
+│                                                              │
+│ Firebase Hosting                                             │
+│  ├ offhour.app       랜딩·약관·app-ads.txt·robots.txt (정적)  │
+│  │                   /e/** → WEB-01 함수 (CDN 캐시)           │
+│  └ admin.offhour.app 관리자 웹 (Flutter web, 검색 노출 차단)  │
+└──────┬───────────────────────────────────────────────────────┘
+       │ ② 외부 데이터 수집 (함수에서만)
+       ▼
+  EXT-01 서울시 문화행사 · EXT-02 한눈에보는문화정보 ·
+  EXT-03 네이버 검색 · EXT-04 카카오 로컬
+```
+
+**왜 Firebase 하나로 합쳤나 (v0.1의 Vercel 대비)**
+
+| 기준 | 결과 |
+|---|---|
+| 비용 | Vercel 무료 요금제는 비상업용만 허용 → 광고 수익이 있는 오프아워는 Pro(월 $20 수준) 필요. Firebase는 종량제(Blaze)에서도 이 규모면 대부분 무료 구간 안 (8절) |
+| 보안 | Cloud Functions는 같은 프로젝트 권한으로 Firestore에 접근 → **서비스 계정 키 파일을 어디에도 보관하지 않음** |
+| 운영 | `firebase deploy` 한 번에 웹·함수·보안 규칙·색인 배포. 콘솔·청구서·로그가 한 곳 |
+| AdMob | 같은 Google 계열이라 AdMob ↔ Firebase 연결로 광고 수익·노출을 Analytics에서 사용자 행동과 함께 분석 |
+| 속도 | 함수·DB 모두 서울 리전 |
+
+> Firebase 요금제는 처음부터 **Blaze(종량제)**를 씁니다. Cloud Functions 사용에 필요하며, 무료 한도는 무료 요금제(Spark)와 같고 넘은 만큼만 과금됩니다. **예산 알림을 반드시 설정**합니다 (8절).
+
+**프로젝트 2개 운영 권장**: `offhour-dev`(개발·테스트 광고) / `offhour-prod`(실서비스). Flutter는 `flutterfire configure`로 두 설정 파일을 만들어 빌드 종류(flavor)별로 씁니다.
+
+---
+
+## 1. 결과 코드 규약
+
+Firestore·Cloud Functions 호출 결과를 PRD의 상태 표기에 맞춥니다. Flutter에서는 `FirebaseException.code`를 아래 5가지로 바꾸는 공통 함수 `toResult()`를 씁니다.
+
+| PRD 표기 | 결과 | Firestore 판단 | Cloud Functions 호출(onCall) 판단 |
+|---|---|---|---|
+| 200 | `OK` | 읽기 성공 | 성공 응답 |
+| 201 | `CREATED` | 쓰기 성공 | 성공 응답 |
+| 404 | `NOT_FOUND` | 문서 없음(`exists == false`) 또는 숨김·삭제 행사 읽기 거부(`permission-denied`) | `not-found` |
+| 409 | `CONFLICT` | 이미 있는 문서를 만들려다 거부(`permission-denied`, 신고·프리미엄 신청) | `already-exists` |
+| 4xx/5xx | `ERROR_NETWORK` / `ERROR_SERVER` | `unavailable`, `deadline-exceeded` → 네트워크 / 그 외 → 서버 | 같음 |
+
+> Firestore는 인터넷이 끊기면 쓰기를 휴대폰에 쌓아 두었다가 연결되면 보냅니다. 따라서 **찜(API-011)은 오프라인에서도 성공 처리**합니다. 신고·제보·프리미엄 신청은 결과를 바로 알려줘야 하므로 10초 기다리고 넘으면 `ERROR_NETWORK`로 처리합니다.
+
+---
+
+## 2. 앱 API (Firebase 직접 호출)
+
+### AUTH-01. 익명 로그인
+| 항목 | 내용 |
+|---|---|
+| 방식 | `FirebaseAuth.instance.signInAnonymously()` |
+| 호출 시점 | SCR-001 스플래시. 이미 로그인돼 있으면(`currentUser != null`) 호출하지 않음 |
+| 결과 | `uid` — 이후 모든 쓰기의 주인 |
+| 실패 | 오프라인 첫 실행이면 실패 → 홈으로 그대로 진행, 연결되면 재시도. 로그인 전 찜 시도 시 "연결이 불안정해요. 다시 시도해 주세요" |
+| 비고 | 앱을 지우면 UID가 사라짐 (userstory W-002에서 감수하기로 함) |
+
+### API-001. 월 묶음 읽기 (홈 캘린더)
+| 항목 | 내용 |
+|---|---|
+| 방식 | 문서 읽기 `calendars/{yyyy-mm}` |
+| 입력 | 6주 달력이 걸치는 달 (최대 3개) |
+| 출력 | `items[]` (행사 요약) — db.md 2-2 |
+| 앱 처리 | 묶음을 합쳐 ID 기준 중복 제거 → 종류(LS-03)·지역(LS-02) 필터 → 날짜별 운영 중 개수 계산 |
+| 오류 | 문서 없음 → 그 달 0건 / 네트워크 → 캐시가 있으면 캐시 표시, 없으면 에러 뷰 |
+| 사용 화면 | SCR-003, SCR-004 |
+| 읽기 비용 | 1~3 |
+
+### API-002. 행사 상세
+| 항목 | 내용 |
+|---|---|
+| 방식 | 문서 읽기 `events/{eventId}` |
+| 오류 | 문서 없음 또는 숨김·삭제(`permission-denied`) → `NOT_FOUND` |
+| 사용 화면 | SCR-014 |
+| 읽기 비용 | 1 |
+
+### API-003. 검색 `[Should]`
+| 항목 | 내용 |
+|---|---|
+| 방식 | 조회 `events` where `searchTokens array-contains {첫 두 글자}` and `status == "published"` orderBy `endDate desc` limit 20 (다음 페이지 `startAfterDocument`) |
+| 앱 처리 | `title+brand`에 검색어 전체가 들어간 것만 남김 → 진행 중 / 열릴 예정 / 끝났어요로 구분 |
+| 출력 | 행사 목록 + `hasNext` (받은 문서가 20개면 true) |
+| 사용 화면 | SCR-005 |
+| 읽기 비용 | 최대 20 |
+
+### API-004. 이번 주 추천 `[Should]`
+| 항목 | 내용 |
+|---|---|
+| 방식 | 문서 읽기 `featured/{이번 주 월요일}` |
+| 오류 | 없음·실패 → 구역 숨김 (오류 표시 안 함) |
+| 사용 화면 | SCR-003 |
+| 읽기 비용 | 1 |
+
+### API-005. 리스트 보기 데이터 (v0.3: "이번 주 종료"를 대체)
+| 항목 | 내용 |
+|---|---|
+| 방식 | **추가 호출 없음.** API-001로 받은 이번 달 묶음에서 앱이 계산 |
+| 기간 (LS-13) | 기간의 시작은 항상 오늘. `today`: 오늘 운영 중 / `weekend`: 다가오는 토·일 중 하루라도 운영 (오늘이 토요일이면 토·일, 일요일이면 오늘만) / `week`: 오늘~이번 주 일요일 중 하루라도 운영 / `month`: 오늘~이번 달 말일 중 하루라도 운영 |
+| 공통 조건 | `endDate ≥ 오늘` (끝난 행사 제외) + 종류(LS-03)·지역(LS-02) 필터 |
+| 정렬 (LS-14) | `ending`: `endDate` 오름차순 → 같으면 이름순 / `newest`: `startDate` 내림차순 → 같으면 `endDate` 오름차순 (기간 안에 시작 예정인 행사는 "n일 뒤 시작" 배지) |
+| 사용 화면 | SCR-003 리스트 보기 |
+| 읽기 비용 | 0 |
+
+### API-006. 정보 오류 신고 `[Should]`
+| 항목 | 내용 |
+|---|---|
+| 방식 | 문서 만들기 `reports/{eventId}_{uid}_{yyyymmdd}` |
+| 입력 | `eventId`, `uid`, `reason`, `memo`(선택, 100자), `day`(yyyymmdd), `status="open"`, `createdAt` |
+| 결과 | `CREATED` / 같은 날 이미 신고 → `CONFLICT` |
+| 사용 화면 | SCR-015 |
+
+### API-007. 행사 제보 `[Should]`
+| 항목 | 내용 |
+|---|---|
+| 방식 | 문서 추가 `submissions` (자동 ID) |
+| 입력 | `uid`, `title`(50자), `url`(http/https), `region`, `status="pending"`, `createdAt` |
+| 후속 | 운영자가 등록하면 ADM-05가 제보자에게 푸시 |
+| 사용 화면 | SCR-016 |
+
+### API-008. 프리미엄 출시 알림 신청 `[Should]`
+| 항목 | 내용 |
+|---|---|
+| 방식 | 문서 만들기 `premiumInterests/{uid}` |
+| 결과 | `CREATED` / 이미 있음 → `CONFLICT` (둘 다 "신청 완료" 표시) |
+| 사용 화면 | SCR-009 |
+
+### API-009. 사용자 정보 갱신
+| 항목 | 내용 |
+|---|---|
+| 방식 | 병합 쓰기 `users/{uid}` |
+| 입력 | `platform`, `appVersion`, `lastSeenAt`, 첫 실행이면 `createdAt` |
+| 호출 시점 | SCR-001, **하루 1번만** |
+
+### API-010. 찜한 행사 최신 정보 비교
+| 항목 | 내용 |
+|---|---|
+| 방식 | 조회 `events` where `documentId in [최대 30개]` and `status == "published"`. 30개씩 나눠 조회 |
+| 앱 처리 | 결과에 없는 찜 → `changed="removed"` / 기간이 다르면 찜 기간 갱신 + `changed="period"` + 알림 재예약 / `syncedAt` 갱신 |
+| 호출 시점 | SCR-006 진입 시 마지막 비교 후 1시간 경과, 당겨서 새로고침 |
+| 읽기 비용 | 찜 개수만큼 |
+
+### API-011. 찜 저장·해제·목록 (PRD의 "SAVES")
+| 동작 | 방식 |
+|---|---|
+| 목록 (실시간) | `users/{uid}/saves` 구독 1개를 앱 전체가 공유 → 모든 화면 하트가 함께 바뀜 |
+| 찜 | `users/{uid}/saves/{eventId}`에 요약 + `savedAt: serverTimestamp()` |
+| 해제 | 같은 문서 삭제 |
+| 되돌리기 | 삭제했던 데이터로 다시 쓰기 (`savedAt` 원래 값 유지) |
+| 오프라인 | 휴대폰 캐시에 즉시 반영, 연결되면 자동 전송 → 항상 성공 처리 |
+| 함께 하는 일 | 로컬 알림(NOTI-01) 예약·취소, `event_save` 분석 이벤트 |
+| 사용 화면 | SCR-004, SCR-005, SCR-006, SCR-014 |
+
+### PUSH-01. 푸시 토큰 등록 `[Should]`
+| 항목 | 내용 |
+|---|---|
+| 방식 | 알림 권한 허용 후 `FirebaseMessaging.instance.getToken()` → `users/{uid}.fcmToken`, `onTokenRefresh` 시 갱신 |
+| 용도 | 제보 등록 완료 알림(US-017 AC3)에만 사용. 종료 3일 전 알림은 로컬 알림 |
+
+### RC-01. 원격 설정 (Firebase Remote Config)
+앱 업데이트 없이 광고와 실험을 켜고 끄기 위해 씁니다. 스플래시에서 `fetchAndActivate()`를 **기다리지 않고** 요청하고, 이번 실행에는 지난번 받아 둔 값(없으면 기본값)을 씁니다.
+
+| 키 | 타입 | 앱 기본값 | 설명 |
+|---|---|---|---|
+| `ads_enabled` | bool | **false** | 광고 전체 켜기. 출시 후 4주는 false로 기준 리텐션 측정 → 이후 true (blueprint 5-1) |
+| `ads_day_list_native_position` | int | 6 | 날짜별 행사 목록에서 네이티브 광고가 들어갈 순서 (5개 이하면 맨 아래) |
+| `ads_detail_banner_enabled` | bool | true | 행사 상세 배너 켜기 |
+| `ads_search_native_enabled` | bool | false | 검색 결과 네이티브 광고 켜기 `[Should]` |
+| `ads_list_native_first_position` | int | 6 | 리스트 보기 첫 네이티브 광고 자리 |
+| `ads_list_native_interval` | int | 12 | 리스트 보기에서 첫 광고 이후 몇 개마다 광고 1개를 넣을지 |
+| `home_default_view` | string | `"calendar"` | 홈 기본 보기 (`calendar`/`list`). 사용자가 직접 고른 적이 없을 때만 적용 → 기본 보기 A/B 실험용 (blueprint H1) |
+| `att_prompt_min_launch` | int | 2 | iOS 추적 허용 질문을 보여줄 최소 실행 횟수 |
+| `min_supported_version` | string | "1.0.0" | 이보다 낮은 앱은 업데이트 안내 (Could) |
+
+> **광고 끔 대조군**: Remote Config 조건 "사용자 무작위 백분위 0~10%"에 `ads_enabled=false`를 주면, 광고를 안 보는 10% 사용자와 리텐션을 비교할 수 있습니다 (blueprint 7-2 가드레일 지표).
+
+### 분석·오류 수집
+| 항목 | 내용 |
+|---|---|
+| Firebase Analytics | `app_open`, `event_view`, `event_save`(매개변수 `view_mode`: calendar/list/search/detail), `notification_open`, `share_click`, `premium_view`, **`view_mode_change`**(바뀐 보기), **`list_filter_change`**(기간·정렬) + AdMob 연결 시 자동 수집되는 `ad_impression`(광고 수익 값 포함) |
+| Firebase Crashlytics | 앱 오류 자동 수집. `toResult()`가 `ERROR_SERVER`를 만들 때도 기록 |
+
+---
+
+## 3. 광고 (Google AdMob)
+
+### 3-1. 광고 단위 (모두 1차 업데이트, US-025·026)
+
+> v0.3: 광고(US-025)는 첫 출시가 아니라 **1차 업데이트(출시 약 2주 뒤)**에 넣고, 꺼진 상태(`ads_enabled=false`)로 배포한 뒤 출시 4주 시점에 켭니다. 첫 출시 빌드에는 `google_mobile_ads`를 넣지 않습니다.
+
+| ID | 위치 (화면) | 형식 | Flutter 구현 | 우선순위 |
+|---|---|---|---|---|
+| ADS-01 | 날짜별 행사 목록 (SCR-004) | **네이티브 광고** 1개, 목록 6번째 자리 | `NativeAd` + `NativeTemplateStyle`(템플릿 `small`) — iOS·Android 네이티브 코드 없이 사용 | Should (1차 업데이트) |
+| ADS-02 | 행사 상세 (SCR-014) | **인라인 적응형 배너** 1개, 본문 맨 아래 (버튼들 아래) | `BannerAd` + `AdSize.getCurrentOrientationInlineAdaptiveBannerAdSize(화면 너비)` | Should (1차 업데이트) |
+| ADS-03 | 검색 결과 (SCR-005) | 네이티브 광고 1개, 결과 6번째 자리 | ADS-01과 같은 위젯 | Should |
+| ADS-04 | 홈 리스트 보기 (SCR-003) | 네이티브 광고, 6번째 자리 + 이후 12개마다 1개 (원격 설정으로 조정). 결과 5개 이하면 없음 | ADS-01과 같은 위젯. 광고 객체는 화면에 보일 때 요청하고 최대 3개까지만 동시에 유지 | Should (1차 업데이트) |
+
+**광고를 넣지 않는 곳**: 스플래시, 온보딩, **홈 캘린더 보기**, **내 캘린더**, 설정, 시트·다이얼로그(날짜별 행사 목록 시트 제외), 알림. 캘린더 화면과 내 캘린더는 핵심 경험(찾기·다시 보기)이라 광고로 방해하지 않습니다.
+
+**쓰지 않는 광고 형식 (MVP)**: 전면 광고, 앱 오프닝 광고, 보상형 광고. 화면 전체를 가려 리텐션을 해칠 위험이 커서 제외합니다. 광고 수익이 부족할 때 검토합니다.
+
+광고 단위 ID는 AdMob 콘솔에서 iOS·Android 각각 발급합니다 (1차 업데이트: 날짜별 목록·리스트 보기는 같은 네이티브 단위를 써도 되지만, 성과 비교를 위해 위치별로 따로 발급 권장 → 3개 위치 × 2개 OS = 6개). 개발 빌드는 **Google 테스트 광고 단위 ID**만 씁니다.
+
+### 3-2. 앱 시작 시 광고 준비 순서 (SCR-001)
+
+```
+1. UMP(User Messaging Platform) 동의 정보 갱신
+   ConsentInformation.instance.requestConsentInfoUpdate(...)
+   └ 한국 사용자는 보통 동의 메시지 대상이 아니지만, 해외 사용자·규정 변경에 대비해 항상 호출
+2. 동의 메시지가 필요하면 표시 (loadAndShowConsentFormIfRequired)
+3. canRequestAds() == true 이고 RC-01 ads_enabled == true 일 때만
+   MobileAds.instance.initialize()  ← 기다리지 않음 (홈 진입을 막지 않음)
+```
+
+### 3-3. iOS 추적 허용 (ATT) 흐름
+
+- 맞춤형 광고에 필요한 iOS 광고 식별자를 쓰려면 **앱 추적 투명성(ATT) 권한 질문**이 필요합니다.
+- **첫 실행에서는 묻지 않습니다** (US-001 가입·질문 없이 시작). 실행 횟수가 `att_prompt_min_launch`(기본 2) 이상일 때, 홈이 보인 뒤 1회 묻습니다.
+- 질문 전에 **UMP의 "IDFA 설명 메시지"**(AdMob 콘솔 > 개인 정보 보호 및 메시지에서 문구 작성)를 먼저 보여주고, 이어서 iOS 시스템 창이 뜹니다. 앱 안에 별도 화면을 만들 필요가 없습니다.
+- **한 번 실행에 시스템 권한 질문은 1개만**: 같은 실행에서 알림 허용 안내(SCR-018)가 이미 나왔다면 ATT는 다음 실행으로 미룹니다.
+- 거부해도 광고는 나옵니다 (맞춤형이 아닌 광고).
+
+### 3-4. 광고 정책·품질 규칙
+
+| 규칙 | 내용 |
+|---|---|
+| 광고 표시 | 네이티브 광고에는 반드시 "광고" 라벨 (템플릿에 포함). 행사 카드와 헷갈리지 않게 배경색을 다르게 |
+| 실수 클릭 방지 | 광고와 버튼(찜·길찾기·공유) 사이 최소 16px 간격. 광고를 버튼 바로 옆에 두지 않음 |
+| 빈자리 없음 | 광고를 못 받으면 그 자리를 **아예 접음** (빈 칸·로딩 표시 남기지 않음) |
+| 미리 불러오기 | 화면에 들어오기 전에 요청하고, 화면을 떠나면 `dispose()`로 메모리 해제 |
+| 자기 광고 클릭 금지 | 개발·운영자는 실서비스 광고를 누르지 않음 (계정 정지 사유). 테스트 기기 등록 |
+| 콘텐츠 등급 | `RequestConfiguration(maxAdContentRating: MaxAdContentRating.t)` — 성인용 광고 차단 |
+| 프리미엄 | 프리미엄이 출시되면 프리미엄 사용자는 광고 없음 (US-019 "광고 없이 보기") |
+
+### 3-5. 출시 전 필수 설정
+
+| 항목 | 내용 |
+|---|---|
+| `app-ads.txt` | `https://offhour.app/app-ads.txt`에 `google.com, pub-{게시자 ID}, DIRECT, f08c47fec0942fa0` 한 줄. Firebase Hosting `public/` 폴더에 둠. **앱스토어·플레이스토어 등록 정보의 "개발자 웹사이트"를 `https://offhour.app`으로** 적어야 AdMob이 확인함 |
+| iOS `Info.plist` | `GADApplicationIdentifier`(AdMob 앱 ID), `NSUserTrackingUsageDescription`(추적 허용 설명 문구), `SKAdNetworkItems`(Google 안내 목록) |
+| Android `AndroidManifest.xml` | `com.google.android.gms.ads.APPLICATION_ID` 메타데이터 |
+| 스토어 개인정보 항목 | 플레이 콘솔: "광고 포함" 표시, 광고 ID 사용 신고, 데이터 보안 양식 / 앱스토어: 개인정보 라벨(식별자·사용 데이터 → 광고 목적) |
+| 개인정보 처리방침 | AdMob(광고 식별자, 기기 정보) 수집·제3자 제공 내용 추가 (SCR-012, WEB-03) |
+| AdMob ↔ Firebase 연결 | AdMob 콘솔에서 앱을 Firebase 프로젝트에 연결 → 광고 수익을 Analytics에서 확인 |
+| 승인 | AdMob 앱 검토는 스토어에 앱이 게시된 뒤 진행됨. 승인 전에는 광고 노출이 제한될 수 있음 |
+
+---
+
+## 4. 웹 (Firebase Hosting + Cloud Functions)
+
+| ID | 주소 (가칭 `offhour.app`) | 만드는 방법 | 내용 |
+|---|---|---|---|
+| WEB-01 | `/e/{eventId}` | Hosting → Cloud Function `ssrEvent`(서울)로 연결, 서버에서 HTML 생성. `Cache-Control: public, max-age=300, s-maxage=3600` 으로 CDN 캐시 | 공유·행사 페이지. 이미지·이름·기간·주소·운영 시간 + 앱 설치 버튼. 미리보기(OG) 태그, 구조화 데이터(JSON-LD). 종료된 행사는 "끝난 행사예요" + 같은 지역 진행 중 행사 링크. 없는 행사는 404 페이지 |
+| WEB-02 | `/` | 정적 HTML (+ Firebase JS SDK) | 랜딩 페이지. UVP 문구 A/B, 사전 신청 폼 → 호출 함수 `joinWaitlist`(ADM이 아닌 공개 onCall, App Check 적용) |
+| WEB-03 | `/legal/terms`, `/legal/privacy` | 정적 HTML | 이용약관·개인정보 처리방침 공개 주소 (스토어 심사 필수) |
+| WEB-04 | `admin.offhour.app` | **Flutter web** 빌드를 Hosting 두 번째 사이트에 배포 | 관리자 웹 (5절). Google 로그인 + 관리자 권한 |
+| WEB-05 | `/sitemap.xml` | Cloud Function `sitemap`, CDN 6시간 캐시 | 공개 행사 페이지·랜딩 주소 목록 |
+| WEB-06 | `/robots.txt`, `/app-ads.txt` | 정적 파일 | 검색 로봇 규칙, AdMob 판매자 확인 |
+
+> **공개 웹 페이지는 Flutter web으로 만들지 않습니다.** Flutter web은 화면을 그림처럼 그려서 검색엔진과 카카오톡이 내용을 읽기 어렵습니다. 검색 노출이 필요 없는 관리자 웹만 Flutter web으로 만들어 앱의 데이터 모델 코드를 재사용합니다.
+
+**`firebase.json` 예시**
+
+```json
+{
+  "hosting": [
+    {
+      "target": "web",
+      "public": "web/public",
+      "cleanUrls": true,
+      "rewrites": [
+        { "source": "/e/**",        "function": { "functionId": "ssrEvent", "region": "asia-northeast3" } },
+        { "source": "/sitemap.xml", "function": { "functionId": "sitemap",  "region": "asia-northeast3" } }
+      ]
+    },
+    {
+      "target": "admin",
+      "public": "admin/build/web",
+      "rewrites": [{ "source": "**", "destination": "/index.html" }],
+      "headers": [{ "source": "**", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }] }]
+    }
+  ],
+  "functions": [{ "source": "functions", "runtime": "nodejs22" }],
+  "firestore": { "rules": "firestore.rules", "indexes": "firestore.indexes.json" }
+}
+```
+
+> Hosting 주소를 서울 리전 함수로 연결하는 설정(`region`)은 배포 전에 에뮬레이터·스테이징으로 꼭 확인합니다 `[확인 필요]`.
+
+### 4-1. SEO 점검표
+
+**MVP (출시 전 필수)**
+
+| # | 항목 | 적용 위치 |
+|---|---|---|
+| 1 | 공개 페이지는 **서버 생성 HTML 또는 정적 HTML** (본문이 HTML에 들어 있어야 함) | WEB-01, 02, 03 |
+| 2 | 페이지별 고유 `<title>`·`<meta name="description">`. 예: "○○ 성수 팝업스토어 (12.1~12.20) \| 오프아워" | WEB-01, 02 |
+| 3 | 미리보기 태그: `og:title`, `og:description`, `og:image`(1200×630 권장), `og:url`, `og:type`. 카카오톡 미리보기도 이 태그 사용 | WEB-01, 02 |
+| 4 | `<html lang="ko">`, `<link rel="canonical">`, https, 도메인 하나로 통일 (`www` 쓰지 않음) | 전체 |
+| 5 | 구조화 데이터 JSON-LD `Event`: `name`, `startDate`, `endDate`, `eventStatus`, `eventAttendanceMode`(오프라인), `location`(`Place` + 주소), `image`, `organizer` | WEB-01 |
+| 6 | `sitemap.xml` (공개 행사 + 랜딩), `robots.txt`에 sitemap 주소 표기, 관리자 사이트는 `noindex` + 검색 차단 | WEB-05, 06, 04 |
+| 7 | **네이버 서치어드바이저**와 **구글 서치 콘솔**에 사이트 등록 + sitemap 제출 (한국은 네이버 비중이 커서 필수) | 운영 |
+| 8 | 종료된 행사 페이지는 지우지 않고 "끝난 행사예요" + 같은 지역 진행 중 행사 링크 (사라진 페이지·404 줄이기). 숨김·삭제 행사는 404 | WEB-01 |
+| 9 | iOS 스마트 앱 배너 `<meta name="apple-itunes-app" content="app-id=...">`, 안드로이드는 설치 버튼 | WEB-01, 02 |
+| 10 | 빠른 로딩: 서버 HTML + CDN 캐시, 이미지 `width`·`height` 지정, `loading="lazy"`(첫 이미지 제외) | WEB-01 |
+
+**다음 단계 (효과 큼, Could)**: 지역별·월별 목록 페이지(`/seongsu`, `/popup/2026-12`)로 "성수 팝업", "12월 서울 전시" 같은 검색어 직접 공략. blueprint 5-3의 "무료 획득 채널 필수" 결론과 맞닿아 있습니다.
+
+---
+
+## 5. 서버 함수 (Cloud Functions 2세대, `asia-northeast3`)
+
+공통: TypeScript, Firebase Admin SDK(키 파일 없이 프로젝트 권한 사용), 외부 API 키는 **Secret Manager**(`defineSecret`)에 보관.
+
+### 5-1. 예약 실행 (Cloud Scheduler) — 3개
+
+| ID | 함수 이름 | 일정 (Asia/Seoul) | 하는 일 |
+|---|---|---|---|
+| FN-01 | `collectExhibitions` | 매일 05:00 | EXT-01·02에서 서울 전시 수집 → 11개 지역만 → `events/{source}_{sourceId}`에 저장(새로 만들기·갱신) → `months`·`searchTokens` 계산 → **마지막에 바뀐 달의 월 묶음을 한 번에 다시 만듦** |
+| FN-02 | `collectPopupCandidates` | 매주 월요일 07:00 | 11개 지역 × "팝업"·"팝업스토어" = 검색어 22개로 EXT-03 조회 → 최근 14일 글만 → 제목·링크만 `popupCandidates`에 저장 |
+| FN-03 | `nightlyMaintenance` | 매일 04:00 | ① 지난달·이번 달·다음 2달 월 묶음 다시 만들기(안전망) ② db.md 8절 수명 규칙 적용 |
+
+```typescript
+// functions/src/jobs/collectExhibitions.ts (형태 예시)
+export const collectExhibitions = onSchedule(
+  { schedule: "0 5 * * *", timeZone: "Asia/Seoul", region: "asia-northeast3",
+    secrets: [SEOUL_OPENAPI_KEY, DATA_GO_KR_KEY, KAKAO_REST_KEY],
+    retryCount: 1, timeoutSeconds: 540, memory: "512MiB" },
+  async (event) => { /* jobRuns/{event.jobName}_{scheduleTime} 기록 → 중복 실행이면 건너뜀 */ }
+);
+```
+
+- 같은 실행이 두 번 처리되지 않도록 `jobRuns/{함수이름}_{예정시각}`을 먼저 만들고, 이미 있으면 건너뜁니다 (db.md 2-10).
+- **월 묶음은 Firestore 트리거로 자동 재생성하지 않습니다.** FN-01이 행사 100건을 쓰면 트리거가 100번 돌며 매번 한 달치를 다시 읽어 읽기 비용이 커지기 때문입니다. 대신 FN-01 끝, 관리자 작업(ADM-01·02) 직후, FN-03 안전망에서 같은 코드(`rebuildCalendars(months)`)를 직접 부릅니다.
+- 수동 실행: Google Cloud 콘솔 > Cloud Scheduler > "강제 실행", 또는 로컬 에뮬레이터.
+
+### 5-2. 관리자 호출 (onCall) — 관리자 웹(WEB-04)이 부름
+
+모든 함수는 `request.auth.token.admin === true`를 확인하고, 아니면 `permission-denied`.
+
+| ID | 함수 이름 | 하는 일 | DB 변화 |
+|---|---|---|---|
+| ADM-01 | `adminSaveEvent` | 행사 등록·수정. 입력 검증(기간, 지역 코드, URL) → `months`·`searchTokens` 계산 → EXT-04로 좌표·지역 확인 → 저장 → 월 묶음 재생성 | `events`, `calendars` |
+| ADM-02 | `adminSetEventStatus` | 숨김·삭제·복구 | `events.status`, `calendars` |
+| ADM-03 | (함수 없음) | 팝업 후보 목록·상태 변경은 관리자 웹이 Firestore를 **직접** 읽고 씀 (보안 규칙의 관리자 허용) | `popupCandidates` |
+| ADM-04 | (함수 없음) | 신고 목록·처리도 직접 | `reports` |
+| ADM-05 | `adminResolveSubmission` | 제보 처리. "등록됨"이면 제보자 `fcmToken`으로 FCM 푸시 "제보하신 {행사명}이 등록됐어요" | `submissions` |
+| ADM-06 | `adminSetFeatured` | 주간 추천 최대 3개 지정 (행사 요약 복사), 광고 여부 | `featured` |
+| ADM-07 | `adminWeeklyStats` | 주간 지표: 주간 찜 수(NSM), 출처별 행사 수, 후보→등록 비율, 신고·제보 수, 프리미엄 신청 수 (Firestore `count()` 집계) | 읽기만 |
+
+**관리자 계정 만들기**: 운영자가 관리자 웹에 Google로 한 번 로그인 → 개발자가 Admin SDK 스크립트로 그 UID에 `admin: true` 사용자 지정 클레임을 설정.
+
+### 5-3. 웹용 함수 (onRequest)
+
+| ID | 함수 이름 | 내용 |
+|---|---|---|
+| WEB-01 | `ssrEvent` | `events/{id}` 읽어 HTML 생성 (4절). `maxInstances: 10`으로 과다 실행 방지 |
+| WEB-05 | `sitemap` | `status == "published"` 행사 ID·`updatedAt`으로 sitemap 생성 |
+| WEB-02 | `joinWaitlist` (onCall) | 랜딩 사전 신청 저장 (`waitlist`). App Check로 자동화 스팸 차단 |
+
+---
+
+## 6. 외부 API
+
+| ID | 이름 | 쓰는 곳 | 비밀 값 (Secret Manager) | 확인할 것 |
+|---|---|---|---|---|
+| EXT-01 | 서울시 문화행사 정보 (`culturalEventInfo`) | FN-01 | `SEOUL_OPENAPI_KEY` | 한 번에 받는 최대 건수, 전시 분류 값, 호출 한도 `[확인 필요]` |
+| EXT-02 | 한눈에보는문화정보 조회서비스 | FN-01 | `DATA_GO_KR_KEY` (Decoding 키) | 지역·분야 파라미터, 호출 한도 `[확인 필요]` |
+| EXT-03 | 네이버 검색 API (블로그·뉴스) | FN-02 | `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET` | 호출 한도, 상업적 이용 조건 `[확인 필요]` |
+| EXT-04 | 카카오 로컬 API (주소→좌표) | FN-01, ADM-01 | `KAKAO_REST_KEY` | 호출 한도 `[확인 필요]` |
+
+---
+
+## 7. 설정 값과 비밀 값
+
+| 위치 | 항목 | 내용 |
+|---|---|---|
+| Secret Manager | 외부 API 키 5개 | `firebase functions:secrets:set 이름`으로 등록. 코드·Git에 넣지 않음 |
+| (없음) | 서비스 계정 키 | **필요 없음.** Cloud Functions가 프로젝트 권한으로 동작 |
+| Flutter | `firebase_options_dev.dart`, `firebase_options_prod.dart` | `flutterfire configure`로 생성. 공개돼도 되는 값 (보안은 보안 규칙 담당) |
+| Flutter | AdMob 앱 ID·광고 단위 ID | 빌드 종류별 설정 파일. dev는 Google 테스트 ID |
+| Firebase | App Check | 앱: App Attest(iOS)·Play Integrity(Android), 웹: reCAPTCHA Enterprise. Firestore·Functions에 적용해 위조 요청 차단 (출시 직전 강제 적용) |
+
+---
+
+## 8. 비용 추정 (Firebase Blaze, 출시 6개월 목표 MAU 1만)
+
+| 항목 | 무료 한도 (Blaze에도 동일 적용) | 오프아워 예상 | 판단 |
+|---|---|---|---|
+| Firestore 읽기 | 하루 5만 건 | 1회 사용 약 30건 × 하루 사용 횟수 | 하루 약 1,600회 사용까지 무료, 넘으면 소액 과금 |
+| Firestore 쓰기 | 하루 2만 건 | 하루 수백~수천 | 무료 |
+| Hosting 전송량 | 월 약 10GB | 공유 페이지 1회 약 30KB (이미지는 원본 주소 사용) → 월 30만 회 이상 가능 | 무료 |
+| Cloud Functions | 월 200만 회 호출 | 예약 실행 월 약 70회 + 공유 페이지(CDN 캐시로 대부분 함수 미호출) + 관리자 호출 | 무료 |
+| Cloud Scheduler | 계정당 작업 3개 무료 | **3개** (FN-01~03을 3개로 맞춤) | 무료 |
+| Secret Manager | 활성 비밀 값 6개 무료 | 5개 | 무료 |
+| 빌드·저장 (Cloud Build·Artifact Registry) | 무료 구간 있음 | 함수 배포 시 소량 | 월 수십~수백 원 |
+| Auth(익명)·FCM·Analytics·Crashlytics·Remote Config | 무료 | | 무료 |
+| **합계** | | | **월 0원~수천 원** (Vercel Pro 안 대비 월 약 2.8만 원 절약) |
+
+- 위 무료 한도는 공식 요금 페이지 기준이며, 결정 전에 최신 값을 다시 확인합니다 `[확인 필요]`.
+- **예산 알림**: Google Cloud 결제 > 예산에서 월 1만 원 예산 + 50%·90%·100% 알림 설정. 함수마다 `maxInstances` 지정, 함수가 자기 자신을 다시 실행시키는 구조(무한 반복) 금지.
+- **AdMob 수익은 비용과 별개로** AdMob에서 지급됩니다 (blueprint 5-3).
+
+---
+
+## 9. 화면 ↔ API 매핑
+
+| 화면 | 쓰는 API |
+|---|---|
+| SCR-001 스플래시 | AUTH-01, API-009, API-011(알림 재예약용), RC-01, 광고 준비(3-2), ATT(3-3, 2번째 실행부터) |
+| SCR-002 온보딩 지역 선택 | 없음 (LS-01, LS-02) |
+| SCR-003 홈 | API-001, API-004, API-005(리스트 보기), RC-01 `home_default_view`, **ADS-04**(리스트 보기만, Should) |
+| SCR-004 날짜별 행사 목록 | API-001(홈 데이터 재사용), API-011, **ADS-01** |
+| SCR-005 검색 | API-003, API-011, **ADS-03** `[Should]` |
+| SCR-006 내 캘린더 | API-011, API-010 (광고 없음) |
+| SCR-007 설정 | 없음 |
+| SCR-008 알림 설정 | 없음 (LS-05, 로컬 알림) |
+| SCR-009 프리미엄 소개 | API-008 |
+| SCR-010~013 앱 정보·문서 | 없음 |
+| SCR-014 행사 상세 | API-002, API-011, WEB-01(공유 링크), **ADS-02** |
+| SCR-015 정보 오류 신고 | API-006 |
+| SCR-016 행사 제보 | API-007, PUSH-01 |
+| SCR-017 지역 선택 | 없음 (LS-02) |
+| SCR-018 알림 허용 안내 | PUSH-01 `[Should]` |
