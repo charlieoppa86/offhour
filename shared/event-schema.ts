@@ -1,10 +1,12 @@
 import { z } from "zod";
-import { REGION_CODES } from "./regions";
+import regionsData from "./regions.json";
+
+const REGION_CODES = regionsData.regions.map((r) => r.code) as [string, ...string[]];
 
 /**
  * ADM-01 adminSaveEvent 입력 (db.md 2-1 events 중 사람이 입력하는 필드).
  * months·searchTokens·geo·source·createdAt 등은 서버가 채웁니다.
- * TODO: functions/ 를 만들면 이 스키마를 함께 쓰도록 shared 패키지로 옮깁니다.
+ * 관리자 웹(폼 검사)과 Cloud Functions(adminSaveEvent 서버 검사)가 이 파일 하나를 함께 씁니다.
  */
 const ymd = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "YYYY-MM-DD 형식으로 입력해 주세요");
 const optionalUrl = z
@@ -16,6 +18,9 @@ const optionalText = z
   .string()
   .trim()
   .transform((v) => v || undefined);
+
+export const EVENT_STATUSES = ["published", "hidden", "deleted"] as const;
+export type EventStatus = (typeof EVENT_STATUSES)[number];
 
 export const eventInputSchema = z
   .object({

@@ -1,4 +1,4 @@
-import data from "../../../shared/regions.json";
+import data from "@shared/regions.json";
 
 export type Region = { code: string; name: string };
 

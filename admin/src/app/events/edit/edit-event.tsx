@@ -4,7 +4,7 @@ import { doc, getDoc, getFirestore } from "firebase/firestore";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { EventForm } from "@/components/event-form";
-import { emptyEventForm, type EventFormValues } from "@/lib/event-schema";
+import { emptyEventForm, type EventFormValues } from "@shared/event-schema";
 import { getFirebaseApp } from "@/lib/firebase";
 
 type LoadState =

@@ -1,0 +1,8 @@
+{
+  "name": "offhour-shared",
+  "private": true,
+  "description": "관리자 웹(admin)과 Cloud Functions(functions)가 함께 쓰는 코드·값. 앱(Dart)은 regions.json만 읽습니다.",
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
+}

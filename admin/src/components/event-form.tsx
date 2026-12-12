@@ -7,7 +7,7 @@ import {
   eventInputSchema,
   type EventFormValues,
   type EventInput,
-} from "@/lib/event-schema";
+} from "@shared/event-schema";
 import { FUNCTIONS_REGION, getFirebaseApp } from "@/lib/firebase";
 import { CATEGORIES, REGIONS } from "@/lib/regions";
 
