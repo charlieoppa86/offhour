@@ -1,0 +1,42 @@
+@import "tailwindcss";
+
+/* docs/DESIGN.md 14절 웹 토큰 (다크 전용) */
+:root {
+  color-scheme: dark;
+  --bg: #0f0f12;
+  --surface1: #1c1c22;
+  --surface2: #24242b;
+  --surface3: #2c2c34;
+  --border: #2e2e36;
+  --border-strong: #44444f;
+  --text1: #f5f5f7;
+  --text2: #a1a1aa;
+  --text3: #8b8b94;
+  --primary: #d4ff3a;
+  --on-primary: #0f0f12;
+  --urgent: #ff6b4a;
+  --error: #ff4d6d;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface1: var(--surface1);
+  --color-surface2: var(--surface2);
+  --color-surface3: var(--surface3);
+  --color-line: var(--border);
+  --color-line-strong: var(--border-strong);
+  --color-text1: var(--text1);
+  --color-text2: var(--text2);
+  --color-text3: var(--text3);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-urgent: var(--urgent);
+  --color-error: var(--error);
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, system-ui, sans-serif;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text1);
+  font-family: var(--font-sans);
+}

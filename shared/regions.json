@@ -1,0 +1,16 @@
+{
+  "_comment": "지역 코드 (db.md 7절). 앱(Dart)·관리자 웹·Cloud Functions가 함께 읽습니다. unknown은 제보 전용이라 여기 넣지 않습니다.",
+  "regions": [
+    { "code": "seongsu", "name": "성수" },
+    { "code": "yongsan", "name": "용산" },
+    { "code": "hongdae", "name": "홍대" },
+    { "code": "hapjeong", "name": "합정" },
+    { "code": "songpa", "name": "송파" },
+    { "code": "jongno", "name": "종로" },
+    { "code": "euljiro", "name": "을지로" },
+    { "code": "apgujeong", "name": "압구정" },
+    { "code": "sinsa", "name": "신사" },
+    { "code": "samseong", "name": "삼성" },
+    { "code": "gangnam", "name": "강남" }
+  ]
+}

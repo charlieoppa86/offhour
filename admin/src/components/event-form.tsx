@@ -1,0 +1,160 @@
+"use client";
+
+import { getFunctions, httpsCallable } from "firebase/functions";
+import { useState, type ReactNode } from "react";
+import {
+  emptyEventForm,
+  eventInputSchema,
+  type EventFormValues,
+  type EventInput,
+} from "@/lib/event-schema";
+import { FUNCTIONS_REGION, getFirebaseApp } from "@/lib/firebase";
+import { CATEGORIES, REGIONS } from "@/lib/regions";
+
+type Errors = Partial<Record<keyof EventFormValues, string>>;
+
+const inputClass =
+  "h-11 w-full rounded-xl border border-line bg-surface2 px-3 text-[15px] text-text1 outline-none focus:border-primary";
+
+function Field({ label, error, required, children }: {
+  label: string;
+  error?: string;
+  required?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <label className="block">
+      <span className="mb-1.5 block text-sm font-semibold text-text2">
+        {label}
+        {required && <span className="text-primary"> *</span>}
+      </span>
+      {children}
+      {error && <span className="mt-1 block text-[13px] text-error">{error}</span>}
+    </label>
+  );
+}
+
+/**
+ * 행사 등록·수정 폼. 저장은 반드시 ADM-01 adminSaveEvent 함수로만 합니다
+ * (월 묶음 calendars 재생성이 함수 안에 있음, docs/api.md 4-2절).
+ */
+export function EventForm({ eventId, initial = emptyEventForm }: {
+  eventId?: string;
+  initial?: EventFormValues;
+}) {
+  const [values, setValues] = useState<EventFormValues>(initial);
+  const [errors, setErrors] = useState<Errors>({});
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+
+  const set = (key: keyof EventFormValues) =>
+    (e: { target: { value: string } }) => setValues((v) => ({ ...v, [key]: e.target.value }));
+
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setMessage(null);
+    const parsed = eventInputSchema.safeParse(values);
+    if (!parsed.success) {
+      const next: Errors = {};
+      for (const issue of parsed.error.issues) {
+        const key = issue.path[0] as keyof EventFormValues;
+        next[key] ??= issue.message;
+      }
+      setErrors(next);
+      return;
+    }
+    setErrors({});
+
+    const app = getFirebaseApp();
+    if (!app) return;
+    setSaving(true);
+    try {
+      const save = httpsCallable<{ eventId?: string; event: EventInput }, { eventId: string }>(
+        getFunctions(app, FUNCTIONS_REGION),
+        "adminSaveEvent",
+      );
+      const res = await save({ eventId, event: parsed.data });
+      setMessage({ kind: "ok", text: `저장했어요 (${res.data.eventId})` });
+    } catch (err) {
+      setMessage({ kind: "error", text: `저장하지 못했어요: ${(err as Error).message}` });
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <form onSubmit={onSubmit} noValidate className="max-w-2xl space-y-5">
+      <Field label="행사명" required error={errors.title}>
+        <input className={inputClass} value={values.title} onChange={set("title")} maxLength={80} />
+      </Field>
+
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field label="종류" required error={errors.category}>
+          <div className="flex gap-2">
+            {CATEGORIES.map((c) => (
+              <button
+                key={c.code}
+                type="button"
+                onClick={() => setValues((v) => ({ ...v, category: c.code }))}
+                className={`h-11 flex-1 rounded-full border text-sm font-semibold ${
+                  values.category === c.code
+                    ? "border-primary bg-primary text-on-primary"
+                    : "border-line text-text2"
+                }`}
+              >
+                {c.name}
+              </button>
+            ))}
+          </div>
+        </Field>
+        <Field label="지역" required error={errors.region}>
+          <select className={inputClass} value={values.region} onChange={set("region")}>
+            <option value="">선택</option>
+            {REGIONS.map((r) => (
+              <option key={r.code} value={r.code}>{r.name}</option>
+            ))}
+          </select>
+        </Field>
+      </div>
+
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field label="시작일" required error={errors.startDate}>
+          <input type="date" className={inputClass} value={values.startDate} onChange={set("startDate")} />
+        </Field>
+        <Field label="종료일" required error={errors.endDate}>
+          <input type="date" className={inputClass} value={values.endDate} onChange={set("endDate")} />
+        </Field>
+      </div>
+
+      <Field label="주소 (도로명)" required error={errors.address}>
+        <input className={inputClass} value={values.address} onChange={set("address")} />
+      </Field>
+      <Field label="운영 시간" error={errors.openingHours}>
+        <input className={inputClass} value={values.openingHours} onChange={set("openingHours")} placeholder="11:00~20:00 (월 휴무)" />
+      </Field>
+      <Field label="브랜드·주최" error={errors.brand}>
+        <input className={inputClass} value={values.brand} onChange={set("brand")} />
+      </Field>
+      <Field label="대표 이미지 URL (4:5 권장)" error={errors.imageUrl}>
+        <input type="url" className={inputClass} value={values.imageUrl} onChange={set("imageUrl")} />
+      </Field>
+      <Field label="공식 페이지 URL" error={errors.officialUrl}>
+        <input type="url" className={inputClass} value={values.officialUrl} onChange={set("officialUrl")} />
+      </Field>
+      <Field label="정보 출처 (앱에 표시)" required error={errors.sourceName}>
+        <input className={inputClass} value={values.sourceName} onChange={set("sourceName")} placeholder="브랜드 공식 인스타그램" />
+      </Field>
+
+      {message && (
+        <p className={`text-sm ${message.kind === "ok" ? "text-primary" : "text-error"}`}>{message.text}</p>
+      )}
+      <button
+        type="submit"
+        disabled={saving}
+        className="h-[52px] w-full rounded-xl bg-primary text-sm font-semibold text-on-primary disabled:bg-surface2 disabled:text-text3 sm:w-48"
+      >
+        {saving ? "저장 중…" : eventId ? "수정 저장" : "등록"}
+      </button>
+    </form>
+  );
+}
