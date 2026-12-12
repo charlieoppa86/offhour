@@ -44,7 +44,9 @@ Riverpod 3은 **새 값이 이전 값과 `==`로 같으면 알림을 보내지 �
 | 2-9. 이벤트 처리에서는 `ref.read` | `onPressed: () => ref.read(x.notifier).set(..)` | `build` 밖에서 `watch`하지 않음 |
 | 2-10. 외부 의존은 provider로 감싼다 | `firestoreProvider`, `uidProvider`, `sharedPreferencesProvider` | 테스트에서 override (`test/helpers.dart`) |
 
-> 확인 테스트: `test/rebuild_scope_test.dart` — 찜 하나를 바꾸면 다른 하트 provider는 알림을 받지 않음, 결과가 같으면 리스트·개수 알림 없음.
+> 확인 테스트: `test/rebuild_scope_test.dart` — 찜 하나를 바꾸면 다른 하트 provider는 알림을 받지 않음, 결과가 같으면 리스트·개수 알림 없음. `test/calendar_test.dart` — 필터를 바꾸면 숫자가 바뀐 날짜 칸만 알림.
+>
+> 테스트 주의: Riverpod 3는 **구독자가 없는 provider를 일시정지**합니다. `ProviderContainer`로 스트림 provider를 기다릴 때는 먼저 `c.listen(...)`을 겁니다.
 
 ---
 
@@ -72,6 +74,13 @@ HomeScreen (구독 없음)
 │  ├ CategoryChips ............. categoryFilterProvider
 │  └ RegionFilterChip .......... selectedRegionsProvider
 └ HomeViewBody ................. homeViewProvider
+   ├ (캘린더) MonthHeader ....... focusedMonthProvider · todayProvider.select(이번 달인지)
+   │  CalendarPager ............ (구독 없음, 달이 바뀌면 ref.listen으로 페이지만 이동)
+   │  └ MonthGrid(달) (구독 없음)
+   │     └ DayCell(날짜) ...... dayCountProvider(날짜) · todayProvider.select(오늘/지난 날)
+   │                            · openedDayProvider.select(이 날짜인지)
+   │  CalendarStatus ........... monthIsEmptyProvider(달) · 에러 여부만 select
+   │  DaySheet(시트) ........... dayEventsProvider(날짜) / 헤더는 개수만 select
    └ (리스트) ListControls (구독 없음)
       ├ ListPeriodChips ........ listPeriodProvider
       ├ ListCount .............. listViewEventsProvider.select(개수)

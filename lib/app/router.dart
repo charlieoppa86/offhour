@@ -5,12 +5,15 @@ import 'package:material_ui/material_ui.dart';
 import '../features/onboarding/region_onboarding_screen.dart';
 import '../core/local_keys.dart';
 import '../core/providers.dart';
+import '../core/seoul_time.dart';
 import '../features/home/home_screen.dart';
+import '../features/home/widgets/day_sheet.dart';
 import '../shared/widgets/placeholder_screen.dart';
 import 'main_shell.dart';
+import 'sheet_page.dart';
 
 /// 라우트 표는 ia.md 2절 "Flutter 라우트 매핑"과 같습니다.
-/// 바텀시트·다이얼로그 화면(SCR-004·015·017·018)은 지금은 페이지로 두고,
+/// 바텀시트·다이얼로그 화면(SCR-015·017·018)은 지금은 페이지로 두고,
 /// 화면을 만들 때 시트/다이얼로그 Page로 바꿉니다.
 final rootNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -55,7 +58,17 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: '/home',
                 builder: (_, _) => const HomeScreen(),
                 routes: [
-                  page('day/:date', 'SCR-004', '날짜별 행사 목록'),
+                  // SCR-004: 탭 바 위로 덮는 바텀시트
+                  GoRoute(
+                    path: 'day/:date',
+                    parentNavigatorKey: rootNavigatorKey,
+                    pageBuilder: (_, state) => SheetPage(
+                      key: state.pageKey,
+                      child: DaySheet(
+                        day: SeoulTime.parseYmd(state.pathParameters['date']!),
+                      ),
+                    ),
+                  ),
                   page('search', 'SCR-005', '검색'),
                 ],
               ),

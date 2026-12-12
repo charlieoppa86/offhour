@@ -1,9 +1,12 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/home/calendar_providers.dart';
+
 /// 하단 탭 바 (CMP-06). 탭마다 화면 기록을 따로 유지합니다.
-class MainShell extends StatelessWidget {
+class MainShell extends ConsumerWidget {
   const MainShell({super.key, required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
@@ -15,7 +18,7 @@ class MainShell extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       body: navigationShell,
       bottomNavigationBar: DecoratedBox(
@@ -28,10 +31,14 @@ class MainShell extends StatelessWidget {
         ),
         child: NavigationBar(
           selectedIndex: navigationShell.currentIndex,
-          onDestinationSelected: (i) => navigationShell.goBranch(
-            i,
-            initialLocation: i == navigationShell.currentIndex,
-          ),
+          onDestinationSelected: (i) {
+            final again = i == navigationShell.currentIndex;
+            // 홈 탭을 다시 누르면 캘린더도 이번 달로 (SCR-003 C-08)
+            if (again && i == 0) {
+              ref.read(focusedMonthProvider.notifier).goToday();
+            }
+            navigationShell.goBranch(i, initialLocation: again);
+          },
           destinations: [
             for (final t in _tabs)
               NavigationDestination(

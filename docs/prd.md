@@ -367,7 +367,7 @@
 | C-03 | 종류 필터 (`SegmentedButton`) | 전체 / 전시 / 팝업. 두 보기 공통 | LS-03 | onSelectionChanged: LS-03 저장 → 현재 보기 즉시 갱신 |
 | C-04 | 지역 필터 칩 (`ActionChip` + 아래 화살표 아이콘) | "전체 지역" 또는 "성수, 용산" (3개 이상이면 "성수 외 2곳"). 두 보기 공통 | LS-02 | onTap: SCR-017 바텀시트 열기 |
 | C-05 | 월 헤더 (`Row`) — **캘린더 보기** | "2026년 12월" + 이전/다음 `IconButton` + "오늘" `TextButton`(이번 달이 아닐 때만) | 표시 중인 달 | onTap: 달 이동 / 오늘로 복귀 |
-| C-06 | 월간 캘린더 (`table_calendar` `TableCalendar`) — **캘린더 보기** | 날짜 칸마다 숫자 + 그날 운영 중인 행사 수 작은 배지(0이면 없음). 오늘은 원형 강조. 지난 날은 흐리게 | API-001 결과를 필터로 거른 값 | onDaySelected: SCR-004 열기 / onPageChanged: 달 이동 |
+| C-06 | 월간 캘린더 (직접 만든 `PageView` 달력, 일요일 시작 — DESIGN 8-3) — **캘린더 보기** | 날짜 칸마다 숫자 + 그날 운영 중인 행사 수 작은 배지(0이면 없음). 오늘은 원형 강조. 지난 날은 흐리게 | API-001 결과를 필터로 거른 값 | onDaySelected: SCR-004 열기 / onPageChanged: 달 이동 |
 | C-11 | 기간 칩 (`ChoiceChip` 4개, 가로 스크롤) — **리스트 보기** | 오늘 / 이번 주말 / 이번 주 / 이번 달 (기본 이번 주) | LS-13 | onSelected: LS-13 저장 → 리스트 즉시 갱신, `list_filter_change` 기록 |
 | C-12 | 정렬 (`MenuAnchor` + `TextButton`, 예: "종료 임박순 ▾") + 개수 텍스트("12곳") — **리스트 보기** | 종료 임박순 / 새로 열린 순 (기본 종료 임박순) | LS-14 | onSelected: LS-14 저장 → 정렬 즉시 변경 |
 | C-13 | 행사 리스트 (`SliverList.builder` + CMP-01) — **리스트 보기** | 썸네일(4:5, 72×90)·행사명·"종류 · 지역"·기간·D-n 배지(CMP-03, D-7 이하는 "곧 종료" 강조)·찜 하트(CMP-02). 시작 전 행사는 "n일 뒤 시작" | API-005 (API-001 묶음에서 계산) | onTap: SCR-014 이동 / 하트: 찜 토글 |
@@ -1621,7 +1621,7 @@
 |---|---|
 | 라우팅 (탭별 기록 유지, 알림 진입) | `go_router` |
 | 상태 관리 (찜 상태 공유) | `flutter_riverpod` |
-| 월간 캘린더 | `table_calendar` |
+| 월간 캘린더 | 직접 구현 (`PageView`, DESIGN 8-3) |
 | 이미지 캐시 | `cached_network_image` |
 | Firebase 기본 | `firebase_core`, `firebase_auth` (익명 로그인), `cloud_firestore` (DB, 오프라인 캐시 기본 켜짐) |
 | 기기 저장소 (화면 설정값) | `shared_preferences` |

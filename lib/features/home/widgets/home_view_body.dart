@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../home_providers.dart';
+import 'calendar_view.dart';
 import 'event_list_sliver.dart';
 import 'list_controls.dart';
 
@@ -21,11 +22,7 @@ class HomeViewBody extends ConsumerWidget {
           SliverPadding(padding: EdgeInsets.only(bottom: 24)),
         ],
       ),
-      // TODO(SCR-003 캘린더 보기): table_calendar + 날짜별 행사 수
-      HomeView.calendar => const SliverFillRemaining(
-        hasScrollBody: false,
-        child: Center(child: Text('캘린더 보기는 다음 단계에서 만들어요')),
-      ),
+      HomeView.calendar => const CalendarViewSlivers(),
     };
   }
 }
