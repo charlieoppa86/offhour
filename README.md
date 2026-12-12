@@ -38,5 +38,6 @@ assets/
    - `lib/main.dart`의 `Firebase.initializeApp` 주석 해제
    - dev/prod 빌드 종류(flavor) 나누기
 2. **광고 (1차 업데이트)**: `google_mobile_ads`는 AdMob 앱 ID가 없으면 시작할 때 앱이 멈추므로, AdMob 앱을 만든 뒤 추가합니다 (api.md 3-5절).
-3. **Should 패키지**: `firebase_messaging`, `add_2_calendar`는 해당 기능을 만들 때 추가합니다.
-4. 앱 아이콘, 스플래시 로고 (`dart run flutter_native_splash:create`)
+3. **관리자 웹**: `admin/`에 Next.js(정적 내보내기)로 만듭니다. Google 로그인 + `admin` 권한 (api.md 4-2절).
+4. **Should 패키지**: `firebase_messaging`, `add_2_calendar`는 해당 기능을 만들 때 추가합니다.
+5. 앱 아이콘, 스플래시 로고 (`dart run flutter_native_splash:create`)

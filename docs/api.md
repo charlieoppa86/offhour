@@ -2,10 +2,10 @@
 
 | 항목 | 내용 |
 |---|---|
-| 문서 버전 | v0.3 (초안) — Vercel 제거, **Firebase 통합**, **Google AdMob** 추가, SEO 점검표, **홈 리스트 보기**(API-005 재정의, ADS-04, 원격 설정 키) 추가, 광고는 1차 업데이트로 |
+| 문서 버전 | v0.4 (초안) — 관리자 웹을 **Next.js(정적 내보내기)**로 변경, 관리자 웹 상세(4-2) 추가 · v0.3: Vercel 제거, **Firebase 통합**, **Google AdMob** 추가, SEO 점검표, **홈 리스트 보기**(API-005 재정의, ADS-04, 원격 설정 키) 추가, 광고는 1차 업데이트로 |
 | 작성일 | 2026-12-12 |
 | 근거 문서 | [blueprint.md](./blueprint.md), [prd.md](./prd.md), [db.md](./db.md) |
-| 기술 기반 | 앱: Flutter + Firebase SDK + Google Mobile Ads(AdMob) / 웹·서버: Firebase Hosting + Cloud Functions(2세대, 서울) |
+| 기술 기반 | 앱: Flutter + Firebase SDK + Google Mobile Ads(AdMob) / 웹·서버: Firebase Hosting + Cloud Functions(2세대, 서울) / 관리자 웹: Next.js 정적 내보내기 + Firebase JS SDK |
 
 > **용어**: 여기서 "API"는 HTTP 주소만 뜻하지 않습니다. 앱이 Firestore를 직접 읽고 쓰는 동작에도 API 번호를 붙였습니다. PRD의 `API-001` 같은 번호가 그대로 이 문서의 항목을 가리킵니다.
 
@@ -33,7 +33,7 @@
 │ Firebase Hosting                                             │
 │  ├ offhour.app       랜딩·약관·app-ads.txt·robots.txt (정적)  │
 │  │                   /e/** → WEB-01 함수 (CDN 캐시)           │
-│  └ admin.offhour.app 관리자 웹 (Flutter web, 검색 노출 차단)  │
+│  └ admin.offhour.app 관리자 웹 (Next.js 정적, 검색 노출 차단) │
 └──────┬───────────────────────────────────────────────────────┘
        │ ② 외부 데이터 수집 (함수에서만)
        ▼
@@ -281,11 +281,11 @@ Firestore·Cloud Functions 호출 결과를 PRD의 상태 표기에 맞춥니다
 | WEB-01 | `/e/{eventId}` | Hosting → Cloud Function `ssrEvent`(서울)로 연결, 서버에서 HTML 생성. `Cache-Control: public, max-age=300, s-maxage=3600` 으로 CDN 캐시 | 공유·행사 페이지. 이미지·이름·기간·주소·운영 시간 + 앱 설치 버튼. 미리보기(OG) 태그, 구조화 데이터(JSON-LD). 종료된 행사는 "끝난 행사예요" + 같은 지역 진행 중 행사 링크. 없는 행사는 404 페이지 |
 | WEB-02 | `/` | 정적 HTML (+ Firebase JS SDK) | 랜딩 페이지. UVP 문구 A/B, 사전 신청 폼 → 호출 함수 `joinWaitlist`(ADM이 아닌 공개 onCall, App Check 적용) |
 | WEB-03 | `/legal/terms`, `/legal/privacy` | 정적 HTML | 이용약관·개인정보 처리방침 공개 주소 (스토어 심사 필수) |
-| WEB-04 | `admin.offhour.app` | **Flutter web** 빌드를 Hosting 두 번째 사이트에 배포 | 관리자 웹 (5절). Google 로그인 + 관리자 권한 |
+| WEB-04 | `admin.offhour.app` | **Next.js 정적 내보내기**(`output: 'export'`) 결과를 Hosting 두 번째 사이트에 배포 | 관리자 웹 (4-2절, 5절). Google 로그인 + 관리자 권한 |
 | WEB-05 | `/sitemap.xml` | Cloud Function `sitemap`, CDN 6시간 캐시 | 공개 행사 페이지·랜딩 주소 목록 |
 | WEB-06 | `/robots.txt`, `/app-ads.txt` | 정적 파일 | 검색 로봇 규칙, AdMob 판매자 확인 |
 
-> **공개 웹 페이지는 Flutter web으로 만들지 않습니다.** Flutter web은 화면을 그림처럼 그려서 검색엔진과 카카오톡이 내용을 읽기 어렵습니다. 검색 노출이 필요 없는 관리자 웹만 Flutter web으로 만들어 앱의 데이터 모델 코드를 재사용합니다.
+> **웹은 Flutter web으로 만들지 않습니다.** 공개 웹은 검색엔진과 카카오톡이 내용을 읽어야 해서 서버 생성·정적 HTML로 만듭니다. 관리자 웹은 복사·붙여넣기가 많은 입력 작업이라 일반 웹 입력창(한글 입력, 붙여넣기, 자동완성)이 자연스러운 Next.js로 만듭니다 (4-2절).
 
 **`firebase.json` 예시**
 
@@ -303,8 +303,8 @@ Firestore·Cloud Functions 호출 결과를 PRD의 상태 표기에 맞춥니다
     },
     {
       "target": "admin",
-      "public": "admin/build/web",
-      "rewrites": [{ "source": "**", "destination": "/index.html" }],
+      "public": "admin/out",
+      "cleanUrls": true,
       "headers": [{ "source": "**", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }] }]
     }
   ],
@@ -314,6 +314,34 @@ Firestore·Cloud Functions 호출 결과를 PRD의 상태 표기에 맞춥니다
 ```
 
 > Hosting 주소를 서울 리전 함수로 연결하는 설정(`region`)은 배포 전에 에뮬레이터·스테이징으로 꼭 확인합니다 `[확인 필요]`.
+> 관리자 사이트는 Next.js가 페이지마다 HTML 파일을 만들므로 `index.html`로 몰아 보내는 설정(`rewrites`)을 쓰지 않고 `cleanUrls`로 `/events` → `events.html`을 연결합니다.
+
+### 4-2. 관리자 웹 (WEB-04)
+
+| 항목 | 결정 |
+|---|---|
+| 만드는 방법 | **Next.js (App Router) + TypeScript**, `output: 'export'`로 정적 파일만 만들어 Firebase Hosting에 올림. 서버 기능(서버 렌더링, API 라우트, 서버 액션)은 쓰지 않음 → Vercel·Node 서버 불필요, 추가 비용 없음 |
+| 왜 Next.js인가 | ① 입력 작업이 중심(팝업 1건 5분, 블로그·인스타에서 복사·붙여넣기)이라 일반 웹 입력창이 유리 ② 표·폼 라이브러리가 풍부 ③ Cloud Functions와 같은 TypeScript라 **입력 검증 스키마를 함께 씀** ④ 휴대폰 브라우저 첫 로딩이 가벼움 |
+| 로그인 | **Google 로그인 하나만** (Firebase Auth `signInWithPopup`). 이메일 로그인은 구글 계정이 없는 운영자가 생길 때 추가하고, 그때도 스스로 가입은 끄고 콘솔에서 계정을 만듦 |
+| 권한 | 로그인과 권한은 별개. `admin: true` 사용자 지정 클레임이 있어야 함 (5-2 "관리자 계정 만들기"). 화면은 `getIdTokenResult()`로 클레임이 없으면 "권한 없음" 화면만 보여주고, **실제 차단은 Cloud Functions와 보안 규칙**이 함 (페이지 코드는 공개돼도 됨) |
+| 데이터 쓰기 | 행사 등록·수정·숨김은 **반드시 ADM-01·02 함수로만** (월 묶음 `calendars` 재생성이 함수 안에 있음). Firebase 콘솔에서 `events`를 직접 고치지 않음. 팝업 후보·신고(ADM-03·04)만 Firestore 직접 읽기·쓰기 |
+| 주소 | 동적 경로(`/events/[id]`)는 정적 내보내기에서 미리 만들 수 없으므로 **검색 매개변수**를 씀: `/events`, `/events/edit?id={eventId}`, `/events/new`, `/candidates`, `/reports`, `/submissions`, `/featured` |
+| 휴대폰 대응 | 반응형. 넓은 화면은 목록 + 편집 패널, 좁은 화면은 목록 → 편집 순서. 휴대폰 "홈 화면에 추가"로 앱처럼 사용. 휴대폰 우선 기능: 행사 숨김·종료 처리, 날짜·운영 시간 빠른 수정 |
+| 공통 값 | 지역 코드 11개 등은 저장소 루트 `shared/regions.json` 하나에 두고 앱(Dart)·관리자 웹·Cloud Functions(TS)가 함께 읽음. 입력 검증 스키마(zod)는 `functions`와 `admin`이 공유 |
+| 검색 차단 | `X-Robots-Tag: noindex, nofollow` 헤더 (위 `firebase.json`) + `robots.txt`에서 전체 차단 |
+| 보호 | App Check(reCAPTCHA Enterprise) 적용 (7절) |
+| 배포 | `cd admin && npm run build` → `firebase deploy --only hosting:admin` |
+
+**저장소 구조**
+
+```
+offhour_app/
+  lib/         사용자 앱 (Flutter)
+  admin/       관리자 웹 (Next.js, 정적 내보내기 → admin/out)
+  functions/   Cloud Functions (TypeScript)
+  web/public/  공개 웹 정적 파일 (랜딩·약관·robots.txt·app-ads.txt)
+  shared/      앱·웹·함수 공통 값 (regions.json 등)
+```
 
 ### 4-1. SEO 점검표
 
@@ -407,6 +435,7 @@ export const collectExhibitions = onSchedule(
 | (없음) | 서비스 계정 키 | **필요 없음.** Cloud Functions가 프로젝트 권한으로 동작 |
 | Flutter | `firebase_options_dev.dart`, `firebase_options_prod.dart` | `flutterfire configure`로 생성. 공개돼도 되는 값 (보안은 보안 규칙 담당) |
 | Flutter | AdMob 앱 ID·광고 단위 ID | 빌드 종류별 설정 파일. dev는 Google 테스트 ID |
+| 관리자 웹 | `.env.development`, `.env.production` | `NEXT_PUBLIC_FIREBASE_*` (dev/prod 프로젝트 웹 앱 설정). 공개돼도 되는 값 |
 | Firebase | App Check | 앱: App Attest(iOS)·Play Integrity(Android), 웹: reCAPTCHA Enterprise. Firestore·Functions에 적용해 위조 요청 차단 (출시 직전 강제 적용) |
 
 ---
