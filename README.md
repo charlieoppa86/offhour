@@ -28,7 +28,7 @@ assets/
   legal/                 이용약관·개인정보 처리방침·데이터 출처 (본문 작성 필요)
 ```
 
-지금 화면은 스플래시 → 온보딩 → 홈 흐름만 동작하고, 나머지는 화면 ID만 보이는 자리 표시(`PlaceholderScreen`)입니다.
+지금은 온보딩 → 홈(리스트 보기 + 찜 하트)이 동작하고, 나머지는 화면 ID만 보이는 자리 표시(`PlaceholderScreen`)입니다. 구조·성능 규칙은 [docs/architecture.md](docs/architecture.md).
 
 ## Firebase
 

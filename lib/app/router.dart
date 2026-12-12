@@ -3,7 +3,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/onboarding/region_onboarding_screen.dart';
-import '../features/splash/splash_screen.dart';
+import '../core/local_keys.dart';
+import '../core/providers.dart';
+import '../features/home/home_screen.dart';
 import '../shared/widgets/placeholder_screen.dart';
 import 'main_shell.dart';
 
@@ -29,11 +31,16 @@ final routerProvider = Provider<GoRouter>((ref) {
     );
   }
 
+  // SCR-001 스플래시는 네이티브 스플래시만 씁니다. 첫 화면을 여기서 바로 정해
+  // Flutter 스플래시 화면을 한 번 더 그리지 않습니다 (docs/architecture.md 4절).
+  final onboarded =
+      ref.read(sharedPreferencesProvider).getBool(LocalKeys.onboardingDone) ??
+      false;
+
   return GoRouter(
     navigatorKey: rootNavigatorKey,
-    initialLocation: '/splash',
+    initialLocation: onboarded ? '/home' : '/onboarding/region',
     routes: [
-      GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
       GoRoute(
         path: '/onboarding/region',
         builder: (_, _) => const RegionOnboardingScreen(),
@@ -46,16 +53,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/home',
-                builder: (context, _) => PlaceholderScreen(
-                  screenId: 'SCR-003',
-                  title: '홈',
-                  showAppBar: false,
-                  links: [
-                    ('날짜별 행사 목록', () => context.go('/home/day/2026-12-14')),
-                    ('검색', () => context.go('/home/search')),
-                    ('행사 상세', () => context.push('/event/sample')),
-                  ],
-                ),
+                builder: (_, _) => const HomeScreen(),
                 routes: [
                   page('day/:date', 'SCR-004', '날짜별 행사 목록'),
                   page('search', 'SCR-005', '검색'),

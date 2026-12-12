@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/foundation.dart';
@@ -7,20 +9,26 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/app.dart';
+import 'core/auth.dart';
 import 'core/providers.dart';
-import 'core/seoul_time.dart';
 import 'firebase_options.dart';
 
+/// 시작 속도 원칙 (docs/architecture.md 4절)
+/// 1. 첫 화면에 꼭 필요한 것만 기다리고, 그것들은 동시에 시작합니다.
+/// 2. 로그인·오류 수집 설정처럼 첫 화면과 상관없는 일은 기다리지 않습니다.
+/// 3. 스플래시는 네이티브 스플래시 하나만 씁니다 (Flutter 스플래시 화면 없음).
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  SeoulTime.init();
-  await initializeDateFormatting('ko_KR');
 
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  final (_, prefs, _) = await (
+    Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform),
+    SharedPreferences.getInstance(),
+    initializeDateFormatting('ko_KR'),
+  ).wait;
 
-  // 앱 오류 자동 수집 (api.md "분석·오류 수집"). 디버그 빌드에서는 보내지 않음.
-  await FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(
-    !kDebugMode,
+  // 앱 오류 자동 수집. 디버그 빌드에서는 보내지 않음.
+  unawaited(
+    FirebaseCrashlytics.instance.setCrashlyticsCollectionEnabled(!kDebugMode),
   );
   FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;
   PlatformDispatcher.instance.onError = (error, stack) {
@@ -28,7 +36,9 @@ Future<void> main() async {
     return true;
   };
 
-  final prefs = await SharedPreferences.getInstance();
+  // AUTH-01: 기다리지 않음. 홈의 행사 데이터는 로그인 없이 읽고,
+  // 찜처럼 로그인이 필요한 곳은 uidProvider가 준비되면 자동으로 이어집니다.
+  unawaited(ensureAnonymousSignIn());
 
   runApp(
     ProviderScope(

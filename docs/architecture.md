@@ -1,0 +1,107 @@
+# 오프아워(Offhour) Flutter 앱 구조 · 성능 규칙
+
+| 항목 | 내용 |
+|---|---|
+| 문서 버전 | v0.1 |
+| 작성일 | 2026-12-13 |
+| 목표 | 빠른 시작, 바뀐 값만 다시 그리기, 가벼운 스크롤 |
+| 기준 코드 | 홈 리스트 보기(`lib/features/home/`), 찜 하트(`lib/shared/widgets/save_button.dart`) |
+
+---
+
+## 1. 폴더 구조
+
+```
+lib/
+  main.dart            시작 (4절)
+  app/                 앱 루트, 라우터, 하단 탭 셸
+  core/                서울 날짜, 기기 저장소 키, 공용 provider(Firebase·uid·오늘)
+  data/                데이터 모델(불변·값 비교), Firestore 읽기 provider
+  features/<기능>/
+    <기능>_providers.dart   그 기능의 상태·파생 값
+    <기능>_screen.dart      조각 배치만 (상태 구독 없음)
+    widgets/                변경 단위별로 나눈 위젯
+  shared/widgets/      여러 화면이 쓰는 공통 컴포넌트 (CMP-xx)
+  theme/               DESIGN.md 13절 테마
+```
+
+---
+
+## 2. 상태 관리 (Riverpod 3)
+
+Riverpod 3은 **새 값이 이전 값과 `==`로 같으면 알림을 보내지 않습니다.** 이 성질을 이용해 "바뀐 값만 다시 그리기"를 만듭니다.
+
+| 규칙 | 이렇게 | 이유 |
+|---|---|---|
+| 2-1. 값마다 provider를 나눈다 | 홈 설정은 `homeViewProvider`, `categoryFilterProvider`, `listPeriodProvider`, `listSortProvider`, `selectedRegionsProvider`로 따로 | 기간을 바꿔도 정렬 버튼·종류 칩은 다시 그려지지 않음 |
+| 2-2. 모델은 불변 + 값 비교 | `EventSummary`는 `@immutable` + `==`/`hashCode` | 서버 문서가 다시 와도 내용이 같으면 알림 없음 |
+| 2-3. 목록·집합은 `IList`/`ISet` | `fast_immutable_collections`. 일반 `List`는 내용이 같아도 `==`가 다름 | 파생 목록을 다시 계산해도 결과가 같으면 알림 없음 |
+| 2-4. 필요한 부분만 `select` | `ref.watch(listViewEventsProvider.select((a) => a.value?.length))` | 개수 글자는 순서가 바뀌어도 다시 그려지지 않음 |
+| 2-5. 항목 단위 상태는 `family` | `isSavedProvider(eventId)` → `bool` | 찜을 누르면 **그 행사의 하트 하나만** 다시 그려짐 |
+| 2-6. 파생 값은 provider로 | 필터·기간·정렬 적용 결과는 `listViewEventsProvider`가 계산 | 위젯 `build`에서 계산하지 않음 (다시 그릴 때마다 계산하는 낭비 방지) |
+| 2-7. 날짜에 기대는 값은 `todayProvider` | 자정에 한 번만 바뀜 | D-n 배지가 하루 한 번만 다시 그려짐 |
+| 2-8. 쓰기는 기다리지 않는다 | Firestore 쓰기는 휴대폰 캐시에 즉시 반영 → 구독 중인 provider가 바로 바뀜 | 오프라인에서도 즉시 반응 (`SavesController.toggle`) |
+| 2-9. 이벤트 처리에서는 `ref.read` | `onPressed: () => ref.read(x.notifier).set(..)` | `build` 밖에서 `watch`하지 않음 |
+| 2-10. 외부 의존은 provider로 감싼다 | `firestoreProvider`, `uidProvider`, `sharedPreferencesProvider` | 테스트에서 override (`test/helpers.dart`) |
+
+> 확인 테스트: `test/rebuild_scope_test.dart` — 찜 하나를 바꾸면 다른 하트 provider는 알림을 받지 않음, 결과가 같으면 리스트·개수 알림 없음.
+
+---
+
+## 3. 위젯
+
+| 규칙 | 이렇게 |
+|---|---|
+| 3-1. 정적 위젯은 모두 `const` | `prefer_const_*` 린트를 **경고**로 올려 둠 (`analysis_options.yaml`). `flutter analyze` 경고 0이 기준 |
+| 3-2. 화면은 배치만 | `HomeScreen`은 `StatelessWidget` + `const` 조각 목록. 상태를 구독하지 않음 |
+| 3-3. 구독은 가장 작은 위젯에서 | 바뀌는 부분만 `ConsumerWidget`으로 떼어 냄: `ViewModeToggle`, `CategoryChips`, `RegionFilterChip`, `ListPeriodChips`, `ListSortButton`, `ListCount`, `EventListSliver`, `SaveButton`, `DnBadge` |
+| 3-4. 공통 아이템은 상태 없이 | `EventListTile`은 `StatelessWidget`. 안의 `SaveButton`·`DnBadge`만 각자 구독 |
+| 3-5. 긴 목록은 builder + 높이 고정 | `SliverFixedExtentList` + `SliverChildBuilderDelegate`, `itemExtent = EventListTile.extent(114)` → 보이는 것만 만들고, 크기를 재지 않음 |
+| 3-6. 목록 아이템에 `ValueKey(id)` | + `findChildIndexCallback`: 순서가 바뀌어도 아이템을 새로 만들지 않고 옮김 |
+| 3-7. 이미지는 보이는 크기로 디코딩 | `CachedNetworkImage(memCacheWidth: 너비 × 화면 배율)` |
+| 3-8. 가벼운 위젯 사용 | 색만 칠하면 `ColoredBox`, 여백만 있으면 `SizedBox`/`Padding` (린트 `use_colored_box`, `sized_box_for_whitespace`) |
+| 3-9. `build`에서 무거운 일 금지 | 정렬·필터·날짜 계산은 provider에서. `build`는 값을 그리기만 |
+
+**홈 화면 구독 지도**
+
+```
+HomeScreen (구독 없음)
+├ HomeTopBar (구독 없음)
+│  └ ViewModeToggle ............ homeViewProvider
+├ HomeFilterBar (구독 없음)
+│  ├ CategoryChips ............. categoryFilterProvider
+│  └ RegionFilterChip .......... selectedRegionsProvider
+└ HomeViewBody ................. homeViewProvider
+   └ (리스트) ListControls (구독 없음)
+      ├ ListPeriodChips ........ listPeriodProvider
+      ├ ListCount .............. listViewEventsProvider.select(개수)
+      ├ ListSortButton ......... listSortProvider
+      └ EventListSliver ........ listViewEventsProvider
+         └ EventListTile (구독 없음)
+            ├ DnBadge .......... todayProvider
+            └ SaveButton ....... isSavedProvider(id)
+```
+
+---
+
+## 4. 시작 속도
+
+| 규칙 | 이렇게 |
+|---|---|
+| 4-1. 첫 화면에 꼭 필요한 것만, 동시에 기다림 | `Firebase.initializeApp`, `SharedPreferences`, 날짜 형식을 `(a, b, c).wait`로 병렬 |
+| 4-2. 첫 화면과 상관없는 일은 기다리지 않음 | 익명 로그인(AUTH-01), Crashlytics 설정은 `unawaited`. 홈 데이터는 로그인 없이 읽고, 찜은 `uidProvider`가 준비되면 이어짐 |
+| 4-3. 스플래시는 네이티브 하나 | Flutter 스플래시 화면 없음. 라우터가 첫 화면(`/home` 또는 `/onboarding/region`)을 바로 정함 |
+| 4-4. 무거운 초기화는 쓸 때 | 서울 시간은 UTC+9 고정 계산(시간대 DB 안 읽음). `timezone` DB는 로컬 알림 예약 때 초기화. 지역 코드는 상수(`data/regions.dart`) |
+| 4-5. Firestore 캐시 활용 | 휴대폰 캐시가 기본으로 켜져 있어, 두 번째 실행부터 홈이 캐시로 바로 그려짐 |
+| 4-6. 성능 확인은 프로필 빌드로 | `flutter run --profile` + DevTools의 "Track widget rebuilds". 디버그 빌드는 느린 게 정상 |
+
+---
+
+## 5. 새 화면을 만들 때 점검표
+
+- [ ] 화면 위젯은 배치만 하고 `const` 조각으로 이뤄져 있는가
+- [ ] 바뀌는 값마다 가장 작은 `ConsumerWidget`이 그 값만 구독하는가 (필요하면 `select`)
+- [ ] 목록·모델이 값 비교(`IList`, `==`)인가
+- [ ] 계산은 provider에 있고 `build`에는 없는가
+- [ ] 긴 목록은 builder + 고정 높이(가능하면) + `ValueKey`인가
+- [ ] `flutter analyze` 경고 0, 바뀐 값만 알리는지 provider 테스트가 있는가
