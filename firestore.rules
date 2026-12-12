@@ -1,0 +1,67 @@
+// docs/db.md 4절. 바꿀 때는 문서도 함께 고칩니다.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isMe(uid) { return signedIn() && request.auth.uid == uid; }
+    function isAdmin() { return signedIn() && request.auth.token.admin == true; }
+
+    // 행사·월 묶음·추천: 누구나 읽기, 앱은 쓰기 불가 (서버는 Admin SDK라 규칙 무시)
+    match /events/{id} {
+      // 목록 조회는 반드시 where('status', '==', 'published')를 붙여야 규칙을 통과함
+      // 숨김·삭제된 행사는 읽기 거부 → 앱은 "찾을 수 없음/정보가 내려감"으로 처리
+      allow read: if resource.data.status == 'published' || isAdmin();  // 관리자는 숨김·삭제 행사도 읽음 (수정 화면)
+      allow write: if false;
+    }
+    match /calendars/{month} { allow read: if true; allow write: if false; }
+    match /featured/{week}   { allow read: if true; allow write: if false; }
+
+    // 내 정보와 찜: 본인만
+    match /users/{uid} {
+      allow read, write: if isMe(uid);
+      match /saves/{eventId} {
+        allow read, delete: if isMe(uid);
+        allow create, update: if isMe(uid)
+          && request.resource.data.eventId == eventId
+          && request.resource.data.keys().hasOnly(
+               ['eventId','title','category','region','startDate','endDate',
+                'imageUrl','address','savedAt','syncedAt','changed']);
+      }
+    }
+
+    // 신고: 만들기만, 문서 ID에 내 UID가 들어가야 함, 덮어쓰기 불가
+    match /reports/{reportId} {
+      allow create: if signedIn()
+        && reportId == request.resource.data.eventId + '_' + request.auth.uid + '_' + request.resource.data.day
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.reason in ['period','place','hours','ended','other']
+        && (!('memo' in request.resource.data) || request.resource.data.memo.size() <= 100);
+      allow read, update: if isAdmin();   // 관리자 웹에서 신고 처리 (ADM-04)
+      allow delete: if false;
+    }
+
+    // 제보: 만들기 + 내 것 읽기
+    match /submissions/{id} {
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.title.size() <= 50
+        && request.resource.data.url.matches('^https?://.+');
+      allow read: if (signedIn() && resource.data.uid == request.auth.uid) || isAdmin();
+      allow update, delete: if false;   // 상태 변경은 ADM-05 함수가 처리 (푸시 발송 포함)
+    }
+
+    // 프리미엄 신청: 내 UID 문서 1개만 만들기
+    match /premiumInterests/{uid} {
+      allow create: if isMe(uid);
+      allow read: if isMe(uid);
+      allow update, delete: if false;
+    }
+
+    // 운영용: 앱 접근 불가
+    match /popupCandidates/{id} { allow read, update: if isAdmin(); allow create, delete: if false; }  // ADM-03
+    match /jobRuns/{id}         { allow read, write: if false; }
+    match /waitlist/{id}        { allow read, write: if false; }
+  }
+}

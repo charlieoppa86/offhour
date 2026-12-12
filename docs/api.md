@@ -53,7 +53,7 @@
 
 > Firebase 요금제는 처음부터 **Blaze(종량제)**를 씁니다. Cloud Functions 사용에 필요하며, 무료 한도는 무료 요금제(Spark)와 같고 넘은 만큼만 과금됩니다. **예산 알림을 반드시 설정**합니다 (8절).
 
-**프로젝트 2개 운영 권장**: `offhour-dev`(개발·테스트 광고) / `offhour-prod`(실서비스). Flutter는 `flutterfire configure`로 두 설정 파일을 만들어 빌드 종류(flavor)별로 씁니다.
+**현재: 프로젝트 1개 `offhour-2026`** (Firestore 서울 `asia-northeast3`, 앱 ID `app.offhour`, 관리자 웹 앱 `offhour-admin`). 출시 전에 개발용 프로젝트를 따로 두는 것을 권장합니다(`offhour-dev` / 실서비스) — 그때 `flutterfire configure`로 두 설정 파일을 만들어 빌드 종류(flavor)별로 씁니다.
 
 ---
 

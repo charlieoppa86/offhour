@@ -3,7 +3,7 @@
 Next.js 정적 내보내기(`output: 'export'`) → Firebase Hosting `admin.offhour.app`. 설계는 [docs/api.md 4-2절](../docs/api.md).
 
 ```bash
-cp .env.example .env.development   # Firebase 웹 앱 설정 값 채우기
+cp .env.example .env.local         # Firebase 웹 앱(offhour-admin) 설정 값 채우기
 npm install
 npm run dev                         # http://localhost:3000
 npm run build                       # → out/

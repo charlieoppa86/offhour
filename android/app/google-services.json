@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "589911135102",
+    "project_id": "offhour-2026",
+    "storage_bucket": "offhour-2026.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:589911135102:android:e9518f022c5b264f1d192f",
+        "android_client_info": {
+          "package_name": "app.offhour"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCIabTqO_mwkq5gGUHRYeqJ56fqOMW4R-Q"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

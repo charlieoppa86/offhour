@@ -300,7 +300,7 @@ service cloud.firestore {
     match /events/{id} {
       // 목록 조회는 반드시 where('status', '==', 'published')를 붙여야 규칙을 통과함
       // 숨김·삭제된 행사는 읽기 거부 → 앱은 "찾을 수 없음/정보가 내려감"으로 처리
-      allow read: if resource.data.status == 'published';
+      allow read: if resource.data.status == 'published' || isAdmin();  // 관리자는 숨김·삭제 행사도 읽음 (수정 화면)
       allow write: if false;
     }
     match /calendars/{month} { allow read: if true; allow write: if false; }

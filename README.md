@@ -30,14 +30,18 @@ assets/
 
 지금 화면은 스플래시 → 온보딩 → 홈 흐름만 동작하고, 나머지는 화면 ID만 보이는 자리 표시(`PlaceholderScreen`)입니다.
 
+## Firebase
+
+- 프로젝트: `offhour-2026` (Firestore 서울 `asia-northeast3`)
+- 앱 설정: `lib/firebase_options.dart`, `android/app/google-services.json`, `ios/Runner/GoogleService-Info.plist` (`flutterfire configure`로 생성, 공개돼도 되는 값)
+- 보안 규칙·색인: `firestore.rules`, `firestore.indexes.json` → `firebase deploy --only firestore`
+- 관리자 권한 주기: `cd scripts && npm install && npm run set-admin -- <이메일>` (처음 한 번 `gcloud auth application-default login` 필요)
+
 ## 남은 설정
 
-1. **Firebase 연결** (api.md 0절)
-   - 콘솔에서 `offhour-dev`, `offhour-prod` 프로젝트 생성 (Blaze 요금제, 예산 알림)
-   - `flutterfire configure --project=offhour-dev`
-   - `lib/main.dart`의 `Firebase.initializeApp` 주석 해제
-   - dev/prod 빌드 종류(flavor) 나누기
+1. **Firebase 콘솔에서 직접**: Authentication "시작하기" → 로그인 방법에서 **익명**, **Google** 사용 설정
 2. **광고 (1차 업데이트)**: `google_mobile_ads`는 AdMob 앱 ID가 없으면 시작할 때 앱이 멈추므로, AdMob 앱을 만든 뒤 추가합니다 (api.md 3-5절).
-3. **관리자 웹**: `admin/`에 Next.js(정적 내보내기)로 만듭니다. Google 로그인 + `admin` 권한 (api.md 4-2절).
+3. **Cloud Functions**: Blaze 요금제로 바꾼 뒤 `functions/` 추가 (ADM-01 `adminSaveEvent` 등). 관리자 웹 저장 기능은 이 함수가 있어야 동작합니다.
 4. **Should 패키지**: `firebase_messaging`, `add_2_calendar`는 해당 기능을 만들 때 추가합니다.
 5. 앱 아이콘, 스플래시 로고 (`dart run flutter_native_splash:create`)
+6. 출시 전 개발용 Firebase 프로젝트 분리 (dev/prod flavor)

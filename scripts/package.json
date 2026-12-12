@@ -1,0 +1,11 @@
+{
+  "name": "offhour-scripts",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "set-admin": "node set-admin-claim.mjs"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.6.0"
+  }
+}

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:offhour/app/app.dart';
+import 'package:offhour/core/auth.dart';
 import 'package:offhour/core/providers.dart';
 import 'package:offhour/core/seoul_time.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -13,7 +14,10 @@ Future<void> pumpApp(
   final prefs = await SharedPreferences.getInstance();
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        anonymousSignInProvider.overrideWithValue(() async {}),
+      ],
       child: const OffhourApp(),
     ),
   );
