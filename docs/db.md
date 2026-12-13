@@ -288,6 +288,8 @@ Firestore에는 "글자가 포함된 문서 찾기" 기능이 없습니다. 그�
 
 ## 4. 보안 규칙 (Firestore Security Rules) 초안
 
+> 실제 규칙은 루트의 `firestore.rules`. 바꾸면 `cd rules-test && npm install && npm test`로 검사합니다 (Firestore 에뮬레이터, 실제 프로젝트에 접속하지 않음). 앱·관리자 웹이 보내는 문서 모양을 바꿀 때도 테스트의 예시 데이터를 함께 고칩니다.
+
 ```javascript
 rules_version = '2';
 service cloud.firestore {

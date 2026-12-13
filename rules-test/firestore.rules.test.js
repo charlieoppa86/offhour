@@ -1,0 +1,269 @@
+// firestore.rules 검사 (db.md 4절). `npm test`가 Firestore 에뮬레이터를 띄워 실행합니다.
+// 앱·관리자 웹이 실제로 보내는 모양 그대로 써서, 규칙과 코드가 어긋나면 여기서 잡히게 합니다.
+import { after, before, beforeEach, describe, test } from 'node:test';
+import { readFileSync } from 'node:fs';
+import {
+  assertFails,
+  assertSucceeds,
+  initializeTestEnvironment,
+} from '@firebase/rules-unit-testing';
+import {
+  collection,
+  deleteDoc,
+  deleteField,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  serverTimestamp,
+  setDoc,
+  Timestamp,
+  updateDoc,
+  where,
+  documentId,
+  setLogLevel,
+} from 'firebase/firestore';
+
+// "거부되어야 하는" 검사마다 SDK가 PERMISSION_DENIED 경고를 찍어 결과가 묻히므로 끔
+setLogLevel('silent');
+
+let env;
+/** 익명 로그인한 앱 사용자 */
+const app = (uid = 'u1') => env.authenticatedContext(uid).firestore();
+/** 관리자 (custom claim admin=true) */
+const admin = () => env.authenticatedContext('boss', { admin: true }).firestore();
+/** 로그인 전 */
+const guest = () => env.unauthenticatedContext().firestore();
+
+/** 규칙을 끄고 미리 넣어 둘 데이터 */
+const seed = (fn) => env.withSecurityRulesDisabled((c) => fn(c.firestore()));
+
+before(async () => {
+  const [host, port] = (process.env.FIRESTORE_EMULATOR_HOST ?? '127.0.0.1:8080').split(':');
+  env = await initializeTestEnvironment({
+    projectId: 'demo-offhour',
+    firestore: {
+      rules: readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8'),
+      host,
+      port: Number(port),
+    },
+  });
+});
+beforeEach(() => env.clearFirestore());
+after(() => env.cleanup());
+
+describe('events: 공개된 행사만 읽기, 쓰기는 서버만', () => {
+  beforeEach(() =>
+    seed(async (db) => {
+      await setDoc(doc(db, 'events/pub'), { status: 'published', title: '공개' });
+      await setDoc(doc(db, 'events/hid'), { status: 'hidden', title: '숨김' });
+      await setDoc(doc(db, 'events/del'), { status: 'deleted', title: '삭제' });
+    }),
+  );
+
+  test('공개 행사 문서 읽기 (API-002 상세)', () =>
+    assertSucceeds(getDoc(doc(guest(), 'events/pub'))));
+
+  test('숨김·삭제·없는 행사는 거부 → 앱은 "찾을 수 없음"으로 처리', async () => {
+    await assertFails(getDoc(doc(app(), 'events/hid')));
+    await assertFails(getDoc(doc(app(), 'events/del')));
+    await assertFails(getDoc(doc(app(), 'events/nope')));
+  });
+
+  test('목록 조회는 status == published 조건이 있어야 함', async () => {
+    await assertSucceeds(
+      getDocs(query(collection(app(), 'events'), where('status', '==', 'published'))),
+    );
+    await assertFails(getDocs(collection(app(), 'events')));
+  });
+
+  test('주의: documentId in 조회는 문서마다 검사 → 하나라도 숨김이면 전체 거부 (그래서 API-010은 한 건씩 읽음)', async () => {
+    const q = (ids) =>
+      query(
+        collection(app(), 'events'),
+        where(documentId(), 'in', ids),
+        where('status', '==', 'published'),
+      );
+    await assertSucceeds(getDocs(q(['pub'])));
+    await assertFails(getDocs(q(['pub', 'hid'])));
+  });
+
+  test('관리자는 숨김·삭제 행사도 읽음 (수정 화면)', () =>
+    assertSucceeds(getDoc(doc(admin(), 'events/hid'))));
+
+  test('앱·관리자 모두 직접 쓰기 불가 (Cloud Functions만)', async () => {
+    await assertFails(setDoc(doc(app(), 'events/new'), { status: 'published' }));
+    await assertFails(setDoc(doc(admin(), 'events/new'), { status: 'published' }));
+  });
+});
+
+describe('calendars · featured: 누구나 읽기, 쓰기 불가', () => {
+  test('읽기 허용, 쓰기 거부', async () => {
+    await assertSucceeds(getDoc(doc(guest(), 'calendars/2026-12')));
+    await assertSucceeds(getDoc(doc(guest(), 'featured/2026-W51')));
+    await assertFails(setDoc(doc(app(), 'calendars/2026-12'), { items: [] }));
+  });
+});
+
+describe('users/{uid}/saves: 본인 찜만', () => {
+  /** SavesController.toggle()이 쓰는 모양 */
+  const save = (eventId = 'ev1') => ({
+    eventId,
+    title: '행사',
+    category: 'popup',
+    region: 'seongsu',
+    startDate: '2026-12-01',
+    endDate: '2026-12-20',
+    imageUrl: '',
+    savedAt: serverTimestamp(),
+  });
+
+  test('찜 만들기·목록·지우기', async () => {
+    const db = app('u1');
+    await assertSucceeds(setDoc(doc(db, 'users/u1/saves/ev1'), save()));
+    await assertSucceeds(getDocs(collection(db, 'users/u1/saves')));
+    await assertSucceeds(deleteDoc(doc(db, 'users/u1/saves/ev1')));
+  });
+
+  test('남의 찜은 읽기·쓰기 불가', async () => {
+    await seed((db) => setDoc(doc(db, 'users/u2/saves/ev1'), save()));
+    await assertFails(getDocs(collection(app('u1'), 'users/u2/saves')));
+    await assertFails(setDoc(doc(app('u1'), 'users/u2/saves/ev2'), save('ev2')));
+    await assertFails(deleteDoc(doc(app('u1'), 'users/u2/saves/ev1')));
+  });
+
+  test('문서 ID와 eventId가 다르거나, 정해진 칸 밖이면 거부', async () => {
+    await assertFails(setDoc(doc(app(), 'users/u1/saves/ev1'), save('other')));
+    await assertFails(setDoc(doc(app(), 'users/u1/saves/ev1'), { ...save(), hack: true }));
+  });
+
+  test('API-010 비교 결과 쓰기 (기간 변경·내려감·다시 공개)', async () => {
+    const ref = doc(app(), 'users/u1/saves/ev1');
+    await assertSucceeds(setDoc(ref, save()));
+    await assertSucceeds(
+      updateDoc(ref, {
+        startDate: '2026-12-01',
+        endDate: '2026-12-15',
+        changed: 'period',
+        syncedAt: Timestamp.now(),
+      }),
+    );
+    await assertSucceeds(updateDoc(ref, { changed: 'removed', syncedAt: Timestamp.now() }));
+    await assertSucceeds(updateDoc(ref, { changed: deleteField(), syncedAt: Timestamp.now() }));
+  });
+
+  test('로그인 전에는 불가', () =>
+    assertFails(setDoc(doc(guest(), 'users/u1/saves/ev1'), save())));
+});
+
+describe('reports: 정보 오류 신고 (SCR-015)', () => {
+  /** FirestoreReportGateway가 쓰는 모양 */
+  const report = (extra = {}) => ({
+    eventId: 'ev1',
+    uid: 'u1',
+    reason: 'ended',
+    day: '20261216',
+    status: 'open',
+    createdAt: serverTimestamp(),
+    ...extra,
+  });
+
+  test('신고 만들기', () =>
+    assertSucceeds(setDoc(doc(app(), 'reports/ev1_u1_20261216'), report())));
+
+  test('같은 날 두 번째 신고는 거부 (덮어쓰기 = 수정)', async () => {
+    await assertSucceeds(setDoc(doc(app(), 'reports/ev1_u1_20261216'), report()));
+    await assertFails(
+      setDoc(doc(app(), 'reports/ev1_u1_20261216'), report({ reason: 'place' })),
+    );
+  });
+
+  test('다음 날에는 다시 신고 가능', async () => {
+    await assertSucceeds(setDoc(doc(app(), 'reports/ev1_u1_20261216'), report()));
+    await assertSucceeds(
+      setDoc(doc(app(), 'reports/ev1_u1_20261217'), report({ day: '20261217' })),
+    );
+  });
+
+  test('기타 메모는 100자까지', async () => {
+    await assertSucceeds(
+      setDoc(
+        doc(app(), 'reports/ev2_u1_20261216'),
+        report({ eventId: 'ev2', reason: 'other', memo: '가'.repeat(100) }),
+      ),
+    );
+    await assertFails(
+      setDoc(
+        doc(app(), 'reports/ev3_u1_20261216'),
+        report({ eventId: 'ev3', reason: 'other', memo: '가'.repeat(101) }),
+      ),
+    );
+  });
+
+  test('남의 이름으로, 문서 ID가 규칙과 다르게, 모르는 사유로는 거부', async () => {
+    await assertFails(
+      setDoc(doc(app('u1'), 'reports/ev1_u2_20261216'), report({ uid: 'u2' })),
+    );
+    await assertFails(setDoc(doc(app(), 'reports/anything'), report()));
+    await assertFails(
+      setDoc(doc(app(), 'reports/ev1_u1_20261216'), report({ reason: 'spam' })),
+    );
+  });
+
+  test('신고 읽기·처리는 관리자만, 지우기는 아무도', async () => {
+    await seed((db) => setDoc(doc(db, 'reports/ev1_u1_20261216'), report()));
+    await assertFails(getDoc(doc(app(), 'reports/ev1_u1_20261216')));
+    await assertSucceeds(getDoc(doc(admin(), 'reports/ev1_u1_20261216')));
+    await assertSucceeds(
+      updateDoc(doc(admin(), 'reports/ev1_u1_20261216'), { status: 'resolved' }),
+    );
+    await assertFails(deleteDoc(doc(admin(), 'reports/ev1_u1_20261216')));
+  });
+});
+
+describe('submissions: 행사 제보 (SCR-016)', () => {
+  const submission = (extra = {}) => ({
+    uid: 'u1',
+    title: '성수 새 팝업',
+    url: 'https://instagram.com/p/abc',
+    region: 'seongsu',
+    status: 'pending',
+    createdAt: serverTimestamp(),
+    ...extra,
+  });
+
+  test('제보 만들기, 내 제보만 읽기', async () => {
+    const ref = doc(collection(app('u1'), 'submissions'));
+    await assertSucceeds(setDoc(ref, submission()));
+    await assertSucceeds(getDoc(ref));
+    await assertFails(getDoc(doc(app('u2'), 'submissions', ref.id)));
+  });
+
+  test('잘못된 제보는 거부 (남의 이름·링크 형식·제목 길이·상태)', async () => {
+    const add = (data) => setDoc(doc(collection(app('u1'), 'submissions')), data);
+    await assertFails(add(submission({ uid: 'u2' })));
+    await assertFails(add(submission({ url: 'instagram.com/p/abc' })));
+    await assertFails(add(submission({ title: '가'.repeat(51) })));
+    await assertFails(add(submission({ status: 'approved' })));
+  });
+
+  test('앱은 제보를 고치거나 지울 수 없음', async () => {
+    await seed((db) => setDoc(doc(db, 'submissions/s1'), submission()));
+    await assertFails(updateDoc(doc(app('u1'), 'submissions/s1'), { title: '수정' }));
+    await assertFails(deleteDoc(doc(app('u1'), 'submissions/s1')));
+  });
+});
+
+describe('premiumInterests: 프리미엄 신청 (내 UID 문서 1개)', () => {
+  test('내 문서만 만들기, 덮어쓰기 불가', async () => {
+    await assertSucceeds(
+      setDoc(doc(app('u1'), 'premiumInterests/u1'), { createdAt: serverTimestamp() }),
+    );
+    await assertFails(
+      setDoc(doc(app('u1'), 'premiumInterests/u1'), { createdAt: serverTimestamp() }),
+    );
+    await assertFails(
+      setDoc(doc(app('u1'), 'premiumInterests/u2'), { createdAt: serverTimestamp() }),
+    );
+  });
+});

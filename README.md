@@ -35,6 +35,7 @@ assets/
 - 프로젝트: `offhour-2026` (Firestore 서울 `asia-northeast3`)
 - 앱 설정: `lib/firebase_options.dart`, `android/app/google-services.json`, `ios/Runner/GoogleService-Info.plist` (`flutterfire configure`로 생성, 공개돼도 되는 값)
 - 보안 규칙·색인: `firestore.rules`, `firestore.indexes.json` → `firebase deploy --only firestore`
+  - 규칙 테스트: `cd rules-test && npm install && npm test` (Firestore 에뮬레이터. Java 필요 — 없으면 Android Studio의 Java를 자동으로 씀)
 - Cloud Functions: `functions/` (TypeScript, 서울 리전). `cd functions && npm test` → `firebase deploy --only functions`
   - 호출 함수(onCall)는 Cloud Run에 `allUsers` 호출 권한이 필요합니다. 새 함수를 배포했는데 403이 나면 확인하세요. 권한 확인은 함수 안의 `requireAdmin`이 합니다.
 - 관리자 권한 주기: `cd scripts && npm install && npm run set-admin -- <이메일>` (처음 한 번 `gcloud auth application-default login` 필요)
