@@ -1,0 +1,73 @@
+import 'package:fast_immutable_collections/fast_immutable_collections.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../shared/widgets/region_chips.dart';
+import '../home/home_providers.dart';
+
+/// SCR-017 지역 선택 (바텀시트, /region-select).
+///
+/// 칩을 눌러도 시트 안의 임시 선택만 바뀌고, "적용"을 눌러야 저장(LS-02)합니다.
+/// 끌어내리거나 바깥을 눌러 닫으면 변경을 버립니다.
+/// 저장값은 홈 지역 칩·설정 "관심 지역"이 함께 씁니다(selectedRegionsProvider).
+class RegionSelectSheet extends ConsumerStatefulWidget {
+  const RegionSelectSheet({super.key});
+
+  @override
+  ConsumerState<RegionSelectSheet> createState() => _RegionSelectSheetState();
+}
+
+class _RegionSelectSheetState extends ConsumerState<RegionSelectSheet> {
+  // 열 때 한 번만 읽습니다 (적용 전에는 홈 상태를 건드리지 않음).
+  late ISet<String> _draft = ref.read(selectedRegionsProvider);
+
+  void _toggle(String code) => setState(
+    () =>
+        _draft = _draft.contains(code) ? _draft.remove(code) : _draft.add(code),
+  );
+
+  void _apply() {
+    ref.read(selectedRegionsProvider.notifier).set(normalizeRegions(_draft));
+    context.pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final count = _draft.length;
+    return SafeArea(
+      top: false,
+      minimum: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Semantics(
+                  header: true,
+                  child: Text('어느 지역을 볼까요?', style: textTheme.titleLarge),
+                ),
+              ),
+              TextButton(
+                onPressed: _draft.isEmpty
+                    ? null
+                    : () => setState(() => _draft = const ISetConst({})),
+                child: const Text('전체 지역'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          RegionChips(selected: _draft, onToggle: _toggle),
+          const SizedBox(height: 24),
+          FilledButton(
+            onPressed: _apply,
+            child: Text(count == 0 ? '전체 지역 보기' : '$count개 지역 보기'),
+          ),
+        ],
+      ),
+    );
+  }
+}

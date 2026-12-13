@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/onboarding/region_onboarding_screen.dart';
+import '../features/regions/region_select_sheet.dart';
 import '../core/local_keys.dart';
 import '../core/providers.dart';
 import '../core/seoul_time.dart';
@@ -13,7 +14,7 @@ import 'main_shell.dart';
 import 'sheet_page.dart';
 
 /// 라우트 표는 ia.md 2절 "Flutter 라우트 매핑"과 같습니다.
-/// 바텀시트·다이얼로그 화면(SCR-015·017·018)은 지금은 페이지로 두고,
+/// 바텀시트·다이얼로그 화면(SCR-015·018)은 지금은 페이지로 두고,
 /// 화면을 만들 때 시트/다이얼로그 Page로 바꿉니다.
 final rootNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -129,7 +130,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         routes: [page('report', 'SCR-015', '정보 오류 신고', root: true)],
       ),
       page('/submit', 'SCR-016', '행사 제보', root: true),
-      page('/region-select', 'SCR-017', '지역 선택', root: true),
+      // SCR-017: 홈 지역 칩·설정 "관심 지역"에서 여는 바텀시트
+      GoRoute(
+        path: '/region-select',
+        parentNavigatorKey: rootNavigatorKey,
+        pageBuilder: (_, state) =>
+            SheetPage(key: state.pageKey, child: const RegionSelectSheet()),
+      ),
       page('/permission/notification', 'SCR-018', '알림 허용 안내', root: true),
     ],
   );
