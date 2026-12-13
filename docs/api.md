@@ -436,7 +436,20 @@ export const collectExhibitions = onSchedule(
 | Flutter | `firebase_options_dev.dart`, `firebase_options_prod.dart` | `flutterfire configure`로 생성. 공개돼도 되는 값 (보안은 보안 규칙 담당) |
 | Flutter | AdMob 앱 ID·광고 단위 ID | 빌드 종류별 설정 파일. dev는 Google 테스트 ID |
 | 관리자 웹 | `.env.development`, `.env.production` | `NEXT_PUBLIC_FIREBASE_*` (dev/prod 프로젝트 웹 앱 설정). 공개돼도 되는 값 |
+| Google Cloud | Firebase API 키 3개 제한 | 앱 설정 파일의 API 키는 **비밀이 아니지만**(앱 안에 그대로 들어감) 공개 저장소에 올라가므로 아래처럼 묶어 둠. 키를 훔쳐도 다른 앱·사이트·다른 API에는 못 씀 (2026-12-13 적용) |
 | Firebase | App Check | 앱: App Attest(iOS)·Play Integrity(Android), 웹: reCAPTCHA Enterprise. Firestore·Functions에 적용해 위조 요청 차단 (출시 직전 강제 적용) |
+
+**API 키 제한 (Google Cloud 콘솔 > API 및 서비스 > 사용자 인증 정보)**
+
+| 키 | 앱·사이트 제한 | 허용 API (3개 키 공통) |
+|---|---|---|
+| iOS key | 번들 ID `app.offhour` | Firestore(`firestore`·`datastore`), Auth(`identitytoolkit`·`securetoken`), `firebaseinstallations`, `fcmregistrations`, `firebaseremoteconfig`·`firebaseremoteconfigrealtime`, `firebase`, `firebaseappcheck`, `firebasestorage`, `firebaserules`, `cloudconfig` |
+| Android key | 패키지 `app.offhour` + 디버그 키 SHA-1 | (위와 같음) |
+| Browser key | `localhost:3000`, `127.0.0.1:3000`, `offhour-2026.firebaseapp.com`, `offhour-2026.web.app`, `admin.offhour.app` | (위와 같음) |
+
+- 뺀 API: Vertex AI(`firebasevertexai`)·ML·Cloud SQL 등 과금되거나 쓰지 않는 것. **앱에 새 Firebase 기능을 붙여 요청이 `API_KEY_SERVICE_BLOCKED`로 실패하면 그 API를 허용 목록에 추가**합니다.
+- **출시 전 할 일**: Android 출시(업로드) 키와 Play 앱 서명 키의 SHA-1을 Android key에 추가. 관리자 웹 주소가 바뀌면 Browser key에 추가.
+- GitHub 비밀 값 검사 경고(Google API Key 2건)는 위 제한을 근거로 "고치지 않음"으로 닫음. 서비스 계정 키·Secret Manager 값은 절대 저장소에 넣지 않음 (`.env*`는 `.gitignore`).
 
 ---
 

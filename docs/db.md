@@ -370,7 +370,8 @@ service cloud.firestore {
 | `events` | `searchTokens` (배열 포함) + `status` + `endDate` 내림차순 | 검색 (API-003) |
 | `events` | `months` (배열 포함) + `status` | 월 묶음 만들기 (FN-03, 서버) |
 | `events` | `source` + `sourceId` | 공공 API 중복 확인 (FN-01, 서버) |
-| `events` | `status` + `updatedAt` 내림차순 | sitemap 생성 (WEB-05) |
+| `events` | `status` + `updatedAt` 내림차순 | sitemap 생성 (WEB-05), 관리자 행사 목록 |
+| `events` | `status` + `category` (+ `region`) + `updatedAt` 내림차순 | 관리자 행사 목록 종류·지역 필터 (색인 3개: 종류, 지역, 종류+지역) |
 | `popupCandidates` | `status` + `collectedAt` 내림차순 | 관리자 후보 목록 |
 | `reports` | `status` + `createdAt` 내림차순 | 관리자 신고 목록 |
 | `submissions` | `status` + `createdAt` 내림차순 | 관리자 제보 목록 |
