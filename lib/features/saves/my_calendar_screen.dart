@@ -66,7 +66,7 @@ class _MyCalendarScreenState extends ConsumerState<MyCalendarScreen> {
                 if (s.upcoming.isNotEmpty) ...[
                   const _SectionTitle('가볼 곳'),
                   SliverFixedExtentList(
-                    itemExtent: EventListTile.extent,
+                    itemExtent: EventListTile.extentOf(context),
                     delegate: SliverChildBuilderDelegate(
                       (_, i) => _SavedTile(
                         key: ValueKey(s.upcoming[i].summary.id),
@@ -143,7 +143,7 @@ class _EndedSection extends StatelessWidget {
           Opacity(
             opacity: 0.5,
             child: SizedBox(
-              height: EventListTile.extent,
+              height: EventListTile.extentOf(context),
               child: _SavedTile(key: ValueKey(s.summary.id), saved: s),
             ),
           ),

@@ -119,7 +119,7 @@ class DaySheetList extends ConsumerWidget {
         child: StatusView(title: emptyText(ref.watch(categoryFilterProvider))),
       ),
       AsyncData(:final value) => SliverFixedExtentList(
-        itemExtent: EventListTile.extent,
+        itemExtent: EventListTile.extentOf(context),
         delegate: SliverChildBuilderDelegate(
           (context, i) =>
               EventListTile(key: ValueKey(value[i].id), event: value[i]),

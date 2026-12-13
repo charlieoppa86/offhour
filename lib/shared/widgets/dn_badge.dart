@@ -7,6 +7,12 @@ import '../../theme/offhour_theme.dart';
 
 /// CMP-03 D-n 배지 (DESIGN.md 8-5). 오늘 날짜만 구독하므로 하루 한 번만 다시 그려집니다.
 class DnBadge extends ConsumerWidget {
+  /// 배지 높이: 기본 22, 글자가 커지면 labelMedium 한 줄(16) + 위아래 3만큼 늘어남.
+  static double heightFor(TextScaler s) {
+    final h = s.scale(12) * 16 / 12 + 6;
+    return h > 22 ? h : 22;
+  }
+
   const DnBadge({super.key, required this.startDate, required this.endDate});
 
   final DateTime startDate;
@@ -32,7 +38,7 @@ class DnBadge extends ConsumerWidget {
     final ended = daysToEnd < 0;
 
     return Container(
-      height: 22,
+      height: heightFor(MediaQuery.textScalerOf(context)),
       padding: const EdgeInsets.symmetric(horizontal: 8),
       alignment: Alignment.center,
       decoration: BoxDecoration(

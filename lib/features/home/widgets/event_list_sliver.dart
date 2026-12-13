@@ -21,7 +21,7 @@ class EventListSliver extends ConsumerWidget {
         '이 기간에 열리는 곳이 없어요',
       ),
       AsyncData(:final value) => SliverFixedExtentList(
-        itemExtent: EventListTile.extent,
+        itemExtent: EventListTile.extentOf(context),
         delegate: SliverChildBuilderDelegate(
           (context, i) {
             final e = value[i];

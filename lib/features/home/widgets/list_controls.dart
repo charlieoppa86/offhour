@@ -15,7 +15,19 @@ class ListControls extends StatelessWidget {
         ListPeriodChips(),
         Padding(
           padding: EdgeInsets.fromLTRB(20, 4, 12, 4),
-          child: Row(children: [ListCount(), Spacer(), ListSortButton()]),
+          child: Row(
+            children: [
+              ListCount(),
+              SizedBox(width: 8),
+              // 큰 글자에서는 정렬 버튼이 남은 폭 안에서 줄어듭니다 (넘치지 않게).
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  child: ListSortButton(),
+                ),
+              ),
+            ],
+          ),
         ),
       ],
     );
@@ -86,7 +98,11 @@ class ListSortButton extends ConsumerWidget {
       builder: (context, controller, _) => TextButton(
         onPressed: () =>
             controller.isOpen ? controller.close() : controller.open(),
-        child: Text('${sort.label} ▾'),
+        child: Text(
+          '${sort.label} ▾',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
       ),
     );
   }

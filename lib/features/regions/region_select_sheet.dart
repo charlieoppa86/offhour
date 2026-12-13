@@ -60,7 +60,12 @@ class _RegionSelectSheetState extends ConsumerState<RegionSelectSheet> {
             ],
           ),
           const SizedBox(height: 12),
-          RegionChips(selected: _draft, onToggle: _toggle),
+          // 작은 화면·큰 글자에서는 칩 영역만 스크롤 (제목·적용 버튼은 고정)
+          Flexible(
+            child: SingleChildScrollView(
+              child: RegionChips(selected: _draft, onToggle: _toggle),
+            ),
+          ),
           const SizedBox(height: 24),
           FilledButton(
             onPressed: _apply,

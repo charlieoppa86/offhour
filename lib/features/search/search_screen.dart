@@ -201,7 +201,7 @@ class _ResultList extends ConsumerWidget {
           ),
         ),
         SliverFixedExtentList(
-          itemExtent: EventListTile.extent,
+          itemExtent: EventListTile.extentOf(context),
           delegate: SliverChildBuilderDelegate((_, i) {
             final tile = EventListTile(
               key: ValueKey(hits[i].event.id),

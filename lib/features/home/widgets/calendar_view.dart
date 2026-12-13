@@ -44,11 +44,17 @@ class MonthHeader extends ConsumerWidget {
       padding: const EdgeInsets.fromLTRB(20, 8, 8, 4),
       child: Row(
         children: [
-          Text(
-            '${month.year}년 ${month.month}월',
-            style: Theme.of(context).textTheme.titleLarge,
+          // 좁은 화면·큰 글자에서는 제목을 줄여서 버튼이 밀려나지 않게 합니다.
+          Expanded(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                '${month.year}년 ${month.month}월',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+            ),
           ),
-          const Spacer(),
           if (!isThisMonth)
             TextButton(onPressed: notifier.goToday, child: const Text('오늘')),
           IconButton(
@@ -72,7 +78,7 @@ class MonthHeader extends ConsumerWidget {
 class CalendarPager extends ConsumerStatefulWidget {
   const CalendarPager({super.key});
 
-  /// 요일 머리 20 + 6주 × 56 (DESIGN 8-3). 달마다 주 수가 달라도 높이를 고정해 화면이 출렁이지 않게 합니다.
+  /// 요일 머리 20 + 6주 × 72 (DESIGN 8-3). 달마다 주 수가 달라도 높이를 고정해 화면이 출렁이지 않게 합니다.
   static const double height = 20 + 6 * DayCell.height;
 
   @override
@@ -192,12 +198,16 @@ class MonthGrid extends StatelessWidget {
 }
 
 /// 날짜 칸 하나. 자기 날의 행사 수, 오늘/지난 날 여부, 시트가 열렸는지만 구독합니다.
+/// 화면에는 행사가 있는지만 점으로 보이고, 개수는 스크린 리더 안내에만 씁니다 (DESIGN 8-3).
 class DayCell extends ConsumerWidget {
   const DayCell({super.key, required this.day});
 
   final DateTime day;
 
-  static const double height = 56;
+  static const double height = 72;
+
+  /// 행사 있음 점 지름
+  static const double dotSize = 5;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -246,14 +256,15 @@ class DayCell extends ConsumerWidget {
               ),
               child: number,
             ),
-            SizedBox(
-              height: 14,
+            const SizedBox(height: 6),
+            SizedBox.square(
+              dimension: dotSize,
               child: count == null || count == 0
                   ? null
-                  : Text(
-                      '$count',
-                      style: textTheme.labelSmall?.copyWith(
-                        color: colors.text2,
+                  : DecoratedBox(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: isPast ? colors.text3 : colors.text2,
                       ),
                     ),
             ),

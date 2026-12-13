@@ -121,6 +121,19 @@ void main() {
     expect(find.text('오늘'), findsNothing); // 이번 달이면 "오늘" 버튼 없음
     expect(find.byType(DayCell), findsNWidgets(31));
 
+    // 행사 수는 숫자가 아니라 점으로: 행사 있는 날(17일)은 점 1개, 없는 날(7일)은 없음
+    Finder dot(int day) => find.descendant(
+      of: find.byWidgetPredicate(
+        (w) => w is DayCell && w.day == DateTime.utc(2026, 12, day),
+      ),
+      matching: find.byWidgetPredicate(
+        (w) => w is SizedBox && w.width == DayCell.dotSize && w.child != null,
+      ),
+    );
+    expect(dot(17), findsOneWidget);
+    expect(dot(7), findsNothing);
+    expect(tester.getSize(find.byType(DayCell).first).height, DayCell.height);
+
     await tester.tap(find.bySemanticsLabel('12월 16일, 행사 2곳'));
     await tester.pumpAndSettle();
     expect(find.byType(DaySheet), findsOneWidget);

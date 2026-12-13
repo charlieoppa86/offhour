@@ -132,9 +132,9 @@ class _TileSkeleton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const SizedBox(
-      height: EventListTile.extent,
-      child: Padding(
+    return SizedBox(
+      height: EventListTile.extentOf(context),
+      child: const Padding(
         padding: EdgeInsets.fromLTRB(20, 12, 20, 12),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
