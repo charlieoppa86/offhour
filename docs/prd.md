@@ -89,6 +89,8 @@
 > 이전 버전의 LS-04(찜)은 SAVES(API-011)로, LS-09(기기 ID)는 Firebase 익명 로그인 UID(AUTH-01)로 옮겨 번호를 비워 둡니다.
 
 **로컬 알림 (NOTI-01)**: 찜한 행사마다 `endDate - 3일`, **오전 10:00 (Asia/Seoul)**에 1건 예약. 알림 ID는 행사 ID에서 만든 정수. 알림을 누르면 `/event/:eventId`로 이동합니다. (`flutter_local_notifications` + `timezone`)
+- 문구: 제목 `{행사명}`, 본문 "3일 뒤 끝나요. 놓치기 전에 다녀오세요"
+- 예약 방식: LS-05가 켜져 있고 기기 권한이 허용일 때, 찜 목록이 바뀔 때마다 **예약을 통째로 교체**(가까운 순 60개까지, iOS 한도 64). 꺼지거나 권한이 없으면 전부 취소. 안드로이드는 정확한 시각 권한 없이 예약해 몇 분 늦을 수 있음
 
 **분석 이벤트 (blueprint 7-3)**: `app_open`, `event_view`, `event_save`, `notification_open`, `share_click`
 

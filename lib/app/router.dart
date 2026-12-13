@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/notifications/notification_settings_screen.dart';
 import '../features/onboarding/region_onboarding_screen.dart';
 import '../features/regions/region_select_sheet.dart';
 import '../features/settings/settings_screen.dart';
@@ -94,7 +95,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: '/settings',
                 builder: (_, _) => const SettingsScreen(),
                 routes: [
-                  page('notifications', 'SCR-008', '알림 설정'),
+                  GoRoute(
+                    path: 'notifications',
+                    builder: (_, _) => const NotificationSettingsScreen(),
+                  ),
                   page('premium', 'SCR-009', '프리미엄 소개'),
                   page(
                     'about',

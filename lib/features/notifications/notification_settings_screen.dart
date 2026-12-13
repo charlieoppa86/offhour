@@ -1,0 +1,120 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_symbols_icons/symbols.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../theme/offhour_theme.dart';
+import 'notification_gateways.dart';
+import 'notification_providers.dart';
+
+/// SCR-008 알림 설정. 화면은 배치만 하고, 배너·토글이 각자 필요한 값만 구독합니다.
+class NotificationSettingsScreen extends StatelessWidget {
+  const NotificationSettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('알림')),
+      body: ListView(
+        children: const [PermissionBanner(), EndingReminderSwitch()],
+      ),
+    );
+  }
+}
+
+/// C-02 권한 안내 배너. 휴대폰 설정에서 알림이 꺼져 있을 때만 보입니다.
+/// 설정 앱에서 돌아오면 권한을 다시 확인해 저절로 사라집니다.
+class PermissionBanner extends ConsumerWidget {
+  const PermissionBanner({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final blocked = ref.watch(
+      notificationPermissionProvider.select(
+        (p) => p.value == NotiPermission.blocked,
+      ),
+    );
+    if (!blocked) return const SizedBox.shrink();
+
+    final colors = context.colors;
+    final textTheme = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surfaceContainerLow,
+          borderRadius: const BorderRadius.all(Radius.circular(12)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 16, 8, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Symbols.notifications_off, color: colors.text2),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      '휴대폰 설정에서 오프아워 알림이 꺼져 있어요',
+                      style: textTheme.bodyMedium,
+                    ),
+                  ),
+                ],
+              ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: () =>
+                      ref.read(permissionGatewayProvider).openSettings(),
+                  child: const Text('휴대폰 설정 열기'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// C-03 "끝나기 3일 전 알림" 토글.
+/// 켜져 보이는 건 LS-05와 기기 권한이 모두 켜졌을 때. 기기 권한이 거부돼 있으면 회색.
+class EndingReminderSwitch extends ConsumerWidget {
+  const EndingReminderSwitch({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final enabled = ref.watch(notifyEnabledProvider);
+    final permission = ref.watch(notificationPermissionProvider).value;
+    final usable = permission != null && permission != NotiPermission.blocked;
+
+    return SwitchListTile.adaptive(
+      title: const Text('끝나기 3일 전 알림'),
+      subtitle: const Text('찜한 행사가 끝나기 3일 전 오전 10시에 알려드려요'),
+      value: enabled && permission == NotiPermission.granted,
+      onChanged: usable ? (on) => _change(context, ref, on) : null,
+    );
+  }
+
+  Future<void> _change(BuildContext context, WidgetRef ref, bool on) async {
+    final messenger = ScaffoldMessenger.of(context);
+    void toast(String text) => messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(text), duration: const Duration(seconds: 2)),
+      );
+
+    if (!on) {
+      ref.read(notifyEnabledProvider.notifier).set(false); // → 예약 전부 취소
+      toast('알림을 껐어요');
+      return;
+    }
+    // 켜기: 저장값을 먼저 켜 두면, 나중에 휴대폰 설정에서 허용하고 돌아와도 바로 켜집니다 (UC-03).
+    ref.read(notifyEnabledProvider.notifier).set(true);
+    final result = await ref
+        .read(notificationPermissionProvider.notifier)
+        .request();
+    if (result == NotiPermission.granted) toast('알림을 켰어요'); // → 찜 목록 기준 재예약
+  }
+}

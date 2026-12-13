@@ -6,7 +6,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
+import '../../core/seoul_time.dart';
 import '../../data/event_summary.dart';
+import '../notifications/ending_reminders.dart';
 
 String _ymd(DateTime d) =>
     '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
@@ -21,6 +23,29 @@ final savedIdsProvider = StreamProvider<ISet<String>>((ref) {
       .collection('users/$uid/saves')
       .snapshots()
       .map((s) => s.docs.map((d) => d.id).toISet());
+});
+
+/// 찜한 행사의 종료 알림용 요약 (NOTI-01). 찜 문서에 저장해 둔 제목·종료일을 씁니다.
+/// 같은 쿼리라 Firestore가 savedIdsProvider와 한 구독으로 합쳐 처리합니다.
+final savedEndingsProvider = StreamProvider<IList<SavedEnding>>((ref) {
+  final uid = ref.watch(uidProvider).value;
+  if (uid == null) return Stream.value(const IListConst([]));
+  return ref
+      .watch(firestoreProvider)
+      .collection('users/$uid/saves')
+      .snapshots()
+      .map(
+        (s) => s.docs
+            .where((d) => d.data()['endDate'] is String)
+            .map(
+              (d) => SavedEnding(
+                eventId: d.id,
+                title: (d.data()['title'] as String?) ?? '찜한 행사',
+                endDate: SeoulTime.parseYmd(d.data()['endDate'] as String),
+              ),
+            )
+            .toIList(),
+      );
 });
 
 /// 행사 하나의 찜 여부.

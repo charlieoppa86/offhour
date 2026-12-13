@@ -6,6 +6,9 @@ import 'package:offhour/core/providers.dart';
 import 'package:offhour/core/seoul_time.dart';
 import 'package:offhour/data/calendar_repository.dart';
 import 'package:offhour/data/event_summary.dart';
+import 'package:offhour/features/notifications/ending_reminders.dart';
+import 'package:offhour/features/notifications/notification_gateways.dart';
+import 'package:offhour/features/notifications/notification_providers.dart';
 import 'package:offhour/features/saves/saves_providers.dart';
 
 /// 테스트 기준일: 2026-12-16 (수)
@@ -36,7 +39,15 @@ List<Override> fakeBackend({
   Map<String, List<EventSummary>> months = const {},
   Stream<ISet<String>>? savedIds,
   FakeSaves? saves,
+  List<SavedEnding> savedEndings = const [],
+  FakePermission? permission,
+  FakeScheduler? scheduler,
 }) => [
+  permissionGatewayProvider.overrideWithValue(
+    permission ?? FakePermission(NotiPermission.granted),
+  ),
+  reminderSchedulerProvider.overrideWithValue(scheduler ?? FakeScheduler()),
+  savedEndingsProvider.overrideWith((ref) => Stream.value(savedEndings.lock)),
   todayProvider.overrideWith(FixedToday.new),
   uidProvider.overrideWith((ref) => Stream.value('test-uid')),
   calendarMonthProvider.overrideWith(
@@ -73,4 +84,42 @@ class FakeSaves implements SavesController {
       yield* _changes.stream;
     }),
   ];
+}
+
+/// 기기 알림 권한 흉내. [afterRequest]: 시스템 창에서 사용자가 고른 결과.
+class FakePermission implements PermissionGateway {
+  FakePermission(this.current, {this.afterRequest = NotiPermission.granted});
+
+  NotiPermission current;
+  final NotiPermission afterRequest;
+  int requests = 0;
+  int settingsOpened = 0;
+
+  @override
+  Future<NotiPermission> status() async => current;
+
+  @override
+  Future<NotiPermission> request() async {
+    requests++;
+    if (current == NotiPermission.requestable) current = afterRequest;
+    return current;
+  }
+
+  @override
+  Future<void> openSettings() async => settingsOpened++;
+}
+
+/// 알림 예약 기록만 남깁니다.
+class FakeScheduler implements ReminderScheduler {
+  final plans = <IList<EndingReminder>>[];
+  void Function(String eventId)? onOpen;
+
+  IList<EndingReminder>? get last => plans.isEmpty ? null : plans.last;
+
+  @override
+  Future<void> init({required void Function(String eventId) onOpen}) async =>
+      this.onOpen = onOpen;
+
+  @override
+  Future<void> apply(IList<EndingReminder> plan) async => plans.add(plan);
 }

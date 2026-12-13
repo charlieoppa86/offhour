@@ -7,6 +7,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import '../../data/regions.dart';
 import '../../theme/offhour_theme.dart';
 import '../home/home_providers.dart';
+import '../notifications/notification_providers.dart';
 
 /// 앱 버전 (SCR-007 C-06). 한 번만 읽습니다.
 final appVersionProvider = FutureProvider<String>(
@@ -64,16 +65,23 @@ class _Trailing extends StatelessWidget {
   }
 }
 
-/// C-02 알림. TODO(SCR-008·NOTI-01): LS-05 + 기기 권한으로 "켜짐/꺼짐" 표시,
-/// 앱 복귀(AppLifecycleState.resumed) 때 다시 확인. 그 전까지는 상태 글자를 비워 둡니다(3절 에러 상태와 같음).
-class _NotificationTile extends StatelessWidget {
+/// C-02 알림 + "켜짐/꺼짐" (LS-05와 기기 권한이 모두 켜져야 켜짐, UC-02).
+/// 권한 확인 전이거나 실패하면 상태 글자를 비워 둡니다 (3절 에러 상태).
+class _NotificationTile extends ConsumerWidget {
   const _NotificationTile();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final active = ref.watch(notificationsActiveProvider);
     return ListTile(
       title: const Text('알림'),
-      trailing: const _Trailing(),
+      trailing: _Trailing(
+        text: switch (active) {
+          true => '켜짐',
+          false => '꺼짐',
+          null => null,
+        },
+      ),
       onTap: () => context.go('/settings/notifications'),
     );
   }
