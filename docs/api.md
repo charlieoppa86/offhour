@@ -372,7 +372,7 @@ offhour_app/
 
 | ID | 함수 이름 | 일정 (Asia/Seoul) | 하는 일 |
 |---|---|---|---|
-| FN-01 | `collectExhibitions` | 매일 05:00 | EXT-01·02에서 서울 전시 수집 → 11개 지역만 → `events/{source}_{sourceId}`에 저장(새로 만들기·갱신) → `months`·`searchTokens` 계산 → **마지막에 바뀐 달의 월 묶음을 한 번에 다시 만듦** |
+| FN-01 | `collectExhibitions` | 매일 05:00 | EXT-01·02에서 서울 전시 수집 → 11개 지역만 → `events/{source}_{sourceId}`에 저장(새로 만들기·갱신) → `months`·`searchTokens` 계산 → **마지막에 바뀐 달의 월 묶음을 한 번에 다시 만듦**. 코드 `functions/src/jobs/` (현재 EXT-01만) |
 | FN-02 | `collectPopupCandidates` | 매주 월요일 07:00 | 11개 지역 × "팝업"·"팝업스토어" = 검색어 22개로 EXT-03 조회 → 최근 14일 글만 → 제목·링크만 `popupCandidates`에 저장 |
 | FN-03 | `nightlyMaintenance` | 매일 04:00 | ① 지난달·이번 달·다음 2달 월 묶음 다시 만들기(안전망) ② db.md 8절 수명 규칙 적용 |
 
@@ -390,13 +390,20 @@ export const collectExhibitions = onSchedule(
 - **월 묶음은 Firestore 트리거로 자동 재생성하지 않습니다.** FN-01이 행사 100건을 쓰면 트리거가 100번 돌며 매번 한 달치를 다시 읽어 읽기 비용이 커지기 때문입니다. 대신 FN-01 끝, 관리자 작업(ADM-01·02) 직후, FN-03 안전망에서 같은 코드(`rebuildCalendars(months)`)를 직접 부릅니다.
 - 수동 실행: Google Cloud 콘솔 > Cloud Scheduler > "강제 실행", 또는 로컬 에뮬레이터.
 
+**FN-01 세부 규칙** (`functions/src/jobs/collect-exhibitions.ts`)
+- 지난 행사(`endDate < 오늘`)와 ID·날짜가 없는 행은 건너뜀. 행사명은 80자로 자름. 기관명 "기타"는 `brand`로 쓰지 않음. `officialUrl`은 `ORG_LINK`, 없으면 문화포털 링크.
+- 지역: 11개 지역 규칙이 없는 구는 카카오를 부르지 않고 제외 → 좌표가 예전과 같으면 저장된 지역·주소 재사용 → 카카오 `coord2regioncode`로 동 → `regionFromArea`, `coord2address`로 주소 `"도로명 주소 (장소명)"` → 카카오를 못 쓰면 구 전체 지역(용산·송파·종로)만 저장하고 나머지는 `unresolved`로 다음 실행에 재시도. 카카오 없이 저장한 주소는 `"서울 {구} {장소명}"`.
+- **운영자가 정한 것은 지킴**: `status`는 처음 만들 때만 `published`(숨김·삭제한 행사는 다시 공개하지 않음). `updatedBy`가 이 작업이 아니면(관리자 웹에서 고친 행사) 덮어쓰지 않음.
+- 바뀐 것이 없으면 쓰지 않음(`updatedAt`·월 묶음 그대로). 결과 건수 `{fetched, created, updated, unchanged, skipped: {ended, outside, unresolved, edited-by-admin, …}, kakaoCalls, months}`는 `jobRuns`에 기록.
+- 실패한 실행(`jobRuns.error`)은 재시도(retryCount 1)를 허용하고, 성공했거나 처리 중인 실행은 건너뜀.
+
 ### 5-2. 관리자 호출 (onCall) — 관리자 웹(WEB-04)이 부름
 
 모든 함수는 `request.auth.token.admin === true`를 확인하고, 아니면 `permission-denied`.
 
 | ID | 함수 이름 | 하는 일 | DB 변화 |
 |---|---|---|---|
-| ADM-01 | `adminSaveEvent` | 행사 등록·수정. 입력 검증(기간, 지역 코드, URL) → `months`·`searchTokens` 계산 → EXT-04로 좌표·지역 확인 → 저장 → 월 묶음 재생성 | `events`, `calendars` |
+| ADM-01 | `adminSaveEvent` | 행사 등록·수정. 입력 검증(기간, 지역 코드, URL) → `months`·`searchTokens` 계산 → EXT-04로 좌표·지역 확인 → 저장 → 월 묶음 재생성. 결과 `{eventId, geo: ok / not-found / failed / no-key / unchanged, suggestedRegion?}` — 좌표 변환이 실패해도 저장은 하고, 지역은 관리자가 고른 값을 쓰되 주소상 지역이 다르면 `suggestedRegion`(11개 밖이면 `null`)으로 알림. 주소·지역이 그대로이고 `geo`가 있으면 다시 부르지 않음 | `events`, `calendars` |
 | ADM-02 | `adminSetEventStatus` | 숨김·삭제·복구 | `events.status`, `calendars` |
 | ADM-03 | (함수 없음) | 팝업 후보 목록·상태 변경은 관리자 웹이 Firestore를 **직접** 읽고 씀 (보안 규칙의 관리자 허용) | `popupCandidates` |
 | ADM-04 | (함수 없음) | 신고 목록·처리도 직접. 같은 행사 신고를 묶어 보여 주고 한 번에 처리(`writeBatch`): "고쳤어요"=`resolved`, "문제없음"=`rejected` + `resolvedAt`. 첫 신고 후 24시간 지나면 빨간 표시 | `reports` |
@@ -420,10 +427,10 @@ export const collectExhibitions = onSchedule(
 
 | ID | 이름 | 쓰는 곳 | 비밀 값 (Secret Manager) | 확인할 것 |
 |---|---|---|---|---|
-| EXT-01 | 서울시 문화행사 정보 (`culturalEventInfo`) | FN-01 | `SEOUL_OPENAPI_KEY` | 한 번에 받는 최대 건수, 전시 분류 값, 호출 한도 `[확인 필요]` |
+| EXT-01 | 서울시 문화행사 정보 (`culturalEventInfo`) | FN-01 | `SEOUL_OPENAPI_KEY` | 확인됨(2026-12-13): 한 번에 최대 1,000건, 분류 `전시/미술`을 경로로 걸러 받음(약 340건 → 1회 호출). 주소 칸이 없고 `PLACE`(장소명)·`GUNAME`(구)·`LAT`/`LOT`(좌표)·`PRO_TIME`(운영 시간)이 옴. 원본 ID가 없어 `HMPG_ADDR`의 `cultcode`를 `sourceId`로 씀. `MAIN_IMG`(`thumb=Y`)는 750×1000. 오류 응답은 JSON을 요청해도 XML로 올 수 있음. 호출 한도 `[확인 필요]` |
 | EXT-02 | 한눈에보는문화정보 조회서비스 | FN-01 | `DATA_GO_KR_KEY` (Decoding 키) | 지역·분야 파라미터, 호출 한도 `[확인 필요]` |
 | EXT-03 | 네이버 검색 API (블로그·뉴스) | FN-02 | `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET` | 호출 한도, 상업적 이용 조건 `[확인 필요]` |
-| EXT-04 | 카카오 로컬 API (주소→좌표) | FN-01, ADM-01 | `KAKAO_REST_KEY` | 호출 한도 `[확인 필요]` |
+| EXT-04 | 카카오 로컬 API (주소→좌표·행정구역) | FN-01, ADM-01 | `KAKAO_REST_KEY` (Secret Manager) | 주소 검색 → (층·괄호 뗀 주소) → 키워드 검색 → `coord2regioncode`로 법정·행정동. 코드 `functions/src/lib/kakao.ts`. 호출 한도 `[확인 필요]` |
 
 ---
 

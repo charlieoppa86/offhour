@@ -1,10 +1,17 @@
-import { FieldValue, getFirestore } from "firebase-admin/firestore";
+import { FieldValue, GeoPoint, getFirestore } from "firebase-admin/firestore";
+import { logger } from "firebase-functions";
 import { HttpsError, onCall } from "firebase-functions/https";
+import { defineSecret } from "firebase-functions/params";
 import { z } from "zod";
 import { EVENT_STATUSES, eventInputSchema } from "../../../shared/event-schema";
+import { regionFromArea } from "../../../shared/region-areas";
 import { requireAdmin } from "../lib/auth";
 import { rebuildCalendars } from "../lib/calendars";
 import { monthsBetween, searchTokens } from "../lib/event-fields";
+import { geocodeAddress } from "../lib/kakao";
+
+/** EXT-04 카카오 로컬 API 키. `firebase functions:secrets:set KAKAO_REST_KEY` */
+const KAKAO_REST_KEY = defineSecret("KAKAO_REST_KEY");
 
 const OPTIONAL_FIELDS = ["brand", "openingHours", "imageUrl", "officialUrl"] as const;
 
@@ -15,10 +22,12 @@ const saveRequestSchema = z.object({
 
 /**
  * ADM-01 행사 등록·수정 (api.md 5-2).
- * 입력 검증 → months·searchTokens 계산 → 저장 → 바뀐 달의 월 묶음 재생성.
- * TODO(EXT-04): 카카오 로컬 API로 주소 → 좌표(geo) 변환. KAKAO_REST_KEY 발급 후 추가.
+ * 입력 검증 → months·searchTokens 계산 → EXT-04 좌표·지역 확인 → 저장 → 바뀐 달의 월 묶음 재생성.
+ *
+ * 좌표 변환이 실패해도 저장은 합니다 (geo는 선택 필드). 지역은 관리자가 고른 값을 그대로 쓰고,
+ * 주소로 정한 지역이 다르면 suggestedRegion으로 알려 줍니다 (null = 11개 지역 밖).
  */
-export const adminSaveEvent = onCall(async (request) => {
+export const adminSaveEvent = onCall({ secrets: [KAKAO_REST_KEY] }, async (request): Promise<SaveResult> => {
   const uid = requireAdmin(request);
 
   const req = saveRequestSchema.safeParse(request.data);
@@ -53,27 +62,74 @@ export const adminSaveEvent = onCall(async (request) => {
     if (!snap.exists) throw new HttpsError("not-found", "행사를 찾지 못했어요");
     const oldMonths: string[] = snap.get("months") ?? [];
 
+    // 주소·지역이 그대로이고 좌표가 이미 있으면 다시 부르지 않습니다.
+    const unchanged =
+      snap.get("address") === input.address && snap.get("region") === input.region && snap.get("geo");
+    const geo = unchanged ? ({ status: "unchanged" } as const) : await locate(input.address, input.region);
+
     const optional = Object.fromEntries(
       OPTIONAL_FIELDS.map((k) => [k, input[k] ?? FieldValue.delete()]),
     );
-    await ref.update({ ...computed, ...optional });
+    await ref.update({ ...computed, ...optional, ...geoField(geo, snap.get("address") !== input.address) });
     await rebuildCalendars([...oldMonths, ...months]);
-    return { eventId };
+    return result(eventId, geo, input.region);
   }
 
+  const geo = await locate(input.address, input.region);
   const optional = Object.fromEntries(
     OPTIONAL_FIELDS.filter((k) => input[k] !== undefined).map((k) => [k, input[k]]),
   );
   const ref = await db.collection("events").add({
     ...computed,
     ...optional,
+    ...geoField(geo, false),
     source: "manual",
     status: "published",
     createdAt: FieldValue.serverTimestamp(),
   });
   await rebuildCalendars(months);
-  return { eventId: ref.id };
+  return result(ref.id, geo, input.region);
 });
+
+type Located =
+  | { status: "ok"; lat: number; lng: number; region: string | null }
+  | { status: "not-found" | "failed" | "no-key" | "unchanged" };
+
+export type SaveResult = {
+  eventId: string;
+  /** 좌표 변환 결과 */
+  geo: Located["status"];
+  /** 주소로 정한 지역이 고른 지역과 다를 때만. null = 11개 지역 밖 */
+  suggestedRegion?: string | null;
+};
+
+async function locate(address: string, chosenRegion: string): Promise<Located> {
+  const key = KAKAO_REST_KEY.value();
+  if (!key) return { status: "no-key" };
+  try {
+    const found = await geocodeAddress(address, key);
+    if (!found) return { status: "not-found" };
+    const region = regionFromArea(found.area);
+    if (region !== chosenRegion) logger.info("주소 지역이 고른 지역과 달라요", { address, chosenRegion, region, area: found.area });
+    return { status: "ok", lat: found.lat, lng: found.lng, region };
+  } catch (err) {
+    logger.warn("카카오 좌표 변환 실패", { address, err: String(err) });
+    return { status: "failed" };
+  }
+}
+
+/** 찾았으면 geo 저장, 주소가 바뀌었는데 못 찾았으면 예전 좌표를 지움 (다른 곳을 가리키므로). */
+function geoField(geo: Located, addressChanged: boolean) {
+  if (geo.status === "ok") return { geo: new GeoPoint(geo.lat, geo.lng) };
+  if (addressChanged) return { geo: FieldValue.delete() };
+  return {};
+}
+
+function result(eventId: string, geo: Located, chosenRegion: string): SaveResult {
+  const out: SaveResult = { eventId, geo: geo.status };
+  if (geo.status === "ok" && geo.region !== chosenRegion) out.suggestedRegion = geo.region;
+  return out;
+}
 
 const statusRequestSchema = z.object({
   eventId: z.string().min(1),

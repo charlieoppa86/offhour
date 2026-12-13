@@ -242,6 +242,8 @@ Firestore
 | `startedAt` / `finishedAt` | timestamp | 필수/선택 | |
 | `result` | map | 선택 | `{ fetched, created, updated, skipped }` 같은 건수 |
 | `error` | string | 선택 | 실패 메시지 |
+| `attempts` | number | 필수 | 시도 횟수 (실패 후 재시도하면 늘어남) |
+| `expireAt` | timestamp | 필수 | 만든 지 30일 뒤. Firestore TTL 정책(`firestore.indexes.json`의 `fieldOverrides`)이 이 시각 뒤 자동 삭제 (8절) |
 
 ### 2-11. `waitlist/{emailHash}` — 출시 전 사전 신청 (랜딩 페이지)
 
@@ -436,6 +438,17 @@ service cloud.firestore {
 | `jongno` | 종로 | `unknown` | 잘 모르겠어요 (제보 전용) |
 
 > 공공 API 전시는 주소의 구·동으로 지역을 정합니다. 11개 지역에 해당하지 않으면 **저장하지 않습니다** (blueprint v0.3 범위).
+>
+> **구·동 → 지역 연결 표**: `shared/region-areas.json` (판정 함수 `shared/region-areas.ts`의 `regionFromArea`). 카카오 로컬 API(EXT-04)로 얻은 법정동·행정동 이름의 앞부분으로 맞추고, 위에서부터 처음 맞는 규칙을 씁니다. 요약:
+>
+> | 지역 | 범위 |
+> |---|---|
+> | 성수 | 성동구 성수동1·2가 |
+> | 홍대 / 합정 | 마포구 서교·동교·연남·상수동 / 합정·망원동 |
+> | 압구정 / 신사 / 삼성 | 강남구 압구정·청담동(행정동 압구정동에 속한 도산공원 일대 포함) / 신사동 / 삼성동 |
+> | 강남 | 강남구의 나머지 + 서초구 서초·반포동 |
+> | 용산 · 송파 · 종로 | 각 구 전체 |
+> | 을지로 | 중구 도심(을지로·충무로·명동·회현·소공·정동·서소문·광희동 등, DDP 포함). 신당·황학·중림·장충동은 밖 |
 
 **종류 (`category`)**: `exhibition` 전시 / `popup` 팝업
 

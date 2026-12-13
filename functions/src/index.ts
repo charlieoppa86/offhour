@@ -7,3 +7,4 @@ initializeApp();
 
 export { adminSaveEvent, adminSetEventStatus } from "./admin/events";
 export { adminResolveSubmission } from "./admin/submissions";
+export { collectExhibitions } from "./jobs/collect-exhibitions";

@@ -49,3 +49,7 @@ app.*.map.json
 
 # Node (scripts/)
 node_modules/
+
+# Cloud Functions 에뮬레이터용 비밀 값 (KAKAO_REST_KEY 등)
+functions/.secret.local
+functions/.env*.local

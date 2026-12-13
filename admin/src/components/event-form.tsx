@@ -13,6 +13,26 @@ import { CATEGORIES, REGIONS } from "@/lib/regions";
 
 type Errors = Partial<Record<keyof EventFormValues, string>>;
 
+/** ADM-01 결과 (functions/src/admin/events.ts SaveResult) */
+type SaveResult = {
+  eventId: string;
+  geo: "ok" | "not-found" | "failed" | "no-key" | "unchanged";
+  suggestedRegion?: string | null;
+};
+
+/** 좌표 변환(EXT-04) 결과 안내. 저장은 이미 끝났으니 확인만 부탁합니다. */
+function geoNote({ geo, suggestedRegion }: SaveResult): string {
+  if (geo === "not-found") return "주소를 지도에서 찾지 못했어요. 주소를 확인해 주세요";
+  if (geo === "failed") return "좌표 변환에 실패했어요 (다시 저장하면 재시도)";
+  if (geo === "no-key") return "카카오 키가 없어 좌표 변환을 건너뛰었어요";
+  if (suggestedRegion === null) return "주소가 11개 지역 밖이에요. 지역을 확인해 주세요";
+  if (suggestedRegion) {
+    const name = REGIONS.find((r) => r.code === suggestedRegion)?.name ?? suggestedRegion;
+    return `주소로 보면 '${name}' 지역이에요. 지역을 확인해 주세요`;
+  }
+  return "";
+}
+
 const inputClass =
   "h-11 w-full rounded-xl border border-line bg-surface2 px-3 text-[15px] text-text1 outline-none focus:border-primary";
 
@@ -71,16 +91,17 @@ export function EventForm({ eventId, initial = emptyEventForm, onSaved }: {
     if (!app) return;
     setSaving(true);
     try {
-      const save = httpsCallable<{ eventId?: string; event: EventInput }, { eventId: string }>(
+      const save = httpsCallable<{ eventId?: string; event: EventInput }, SaveResult>(
         getFunctions(app, FUNCTIONS_REGION),
         "adminSaveEvent",
       );
       const res = await save({ eventId, event: parsed.data });
-      setMessage({ kind: "ok", text: `저장했어요 (${res.data.eventId})` });
+      const saved = [`저장했어요 (${res.data.eventId})`, geoNote(res.data)].filter(Boolean).join(" · ");
+      setMessage({ kind: "ok", text: saved });
       if (onSaved) {
         try {
           const extra = await onSaved(res.data.eventId);
-          if (extra) setMessage({ kind: "ok", text: `저장했어요 (${res.data.eventId}) · ${extra}` });
+          if (extra) setMessage({ kind: "ok", text: `${saved} · ${extra}` });
         } catch (err) {
           setMessage({
             kind: "error",
