@@ -55,7 +55,7 @@
 | API-009 | 사용자 정보 갱신 | Firestore `users/{uid}` 병합 쓰기 (하루 1회) |
 | API-010 | 찜한 행사 최신 정보 비교 | Firestore `events` ID 목록 조회 (30개씩) |
 | API-011 | 찜 저장·해제·목록 (**SAVES**) | Firestore `users/{uid}/saves/{eventId}`. 오프라인에서도 동작 |
-| PUSH-01 | 푸시 토큰 등록 `[Should]` | Firebase Messaging → `users/{uid}.fcmToken` |
+| PUSH-01 | 푸시 주소 등록 `[Should]` | Firebase Messaging `register()` → `users/{uid}.fcmFid` (제보할 때, 알림 허용 시) |
 | WEB-01 | 공유 페이지 | Firebase Hosting + Cloud Function `https://offhour.app/e/{eventId}` (가칭 도메인) |
 | RC-01 | 원격 설정 | Firebase Remote Config (`ads_enabled` 등, 0-6 참고) |
 | ADS-01 | 날짜별 목록 네이티브 광고 `[Should]` | AdMob `NativeAd` 템플릿 (SCR-004) |

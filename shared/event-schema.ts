@@ -59,3 +59,24 @@ export const emptyEventForm: EventFormValues = {
   officialUrl: "",
   sourceName: "",
 };
+
+/** db.md 2-7 submissions.status */
+export const SUBMISSION_STATUSES = ["pending", "registered", "rejected"] as const;
+export type SubmissionStatus = (typeof SUBMISSION_STATUSES)[number];
+
+/**
+ * ADM-05 adminResolveSubmission 입력. 관리자 웹과 Cloud Functions가 함께 씁니다.
+ * 등록됨이면 연결할 행사 ID가 필요합니다 (제보자에게 보낼 알림이 그 행사를 가리킴).
+ */
+export const resolveSubmissionSchema = z.discriminatedUnion("status", [
+  z.object({
+    submissionId: z.string().min(1),
+    status: z.literal("registered"),
+    eventId: z.string().trim().min(1, "행사 ID를 입력해 주세요"),
+  }),
+  z.object({
+    submissionId: z.string().min(1),
+    status: z.literal("rejected"),
+  }),
+]);
+export type ResolveSubmissionInput = z.infer<typeof resolveSubmissionSchema>;

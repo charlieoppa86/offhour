@@ -6,3 +6,4 @@ setGlobalOptions({ region: "asia-northeast3", maxInstances: 10 });
 initializeApp();
 
 export { adminSaveEvent, adminSetEventStatus } from "./admin/events";
+export { adminResolveSubmission } from "./admin/submissions";

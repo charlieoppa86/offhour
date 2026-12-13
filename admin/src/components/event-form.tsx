@@ -38,9 +38,11 @@ function Field({ label, error, required, children }: {
  * 행사 등록·수정 폼. 저장은 반드시 ADM-01 adminSaveEvent 함수로만 합니다
  * (월 묶음 calendars 재생성이 함수 안에 있음, docs/api.md 4-2절).
  */
-export function EventForm({ eventId, initial = emptyEventForm }: {
+export function EventForm({ eventId, initial = emptyEventForm, onSaved }: {
   eventId?: string;
   initial?: EventFormValues;
+  /** 저장 직후 할 일 (예: 제보 처리). 돌려준 문구를 저장 안내 뒤에 붙입니다. 실패하면 오류로 보여 줍니다. */
+  onSaved?: (eventId: string) => Promise<string | void>;
 }) {
   const [values, setValues] = useState<EventFormValues>(initial);
   const [errors, setErrors] = useState<Errors>({});
@@ -75,6 +77,17 @@ export function EventForm({ eventId, initial = emptyEventForm }: {
       );
       const res = await save({ eventId, event: parsed.data });
       setMessage({ kind: "ok", text: `저장했어요 (${res.data.eventId})` });
+      if (onSaved) {
+        try {
+          const extra = await onSaved(res.data.eventId);
+          if (extra) setMessage({ kind: "ok", text: `저장했어요 (${res.data.eventId}) · ${extra}` });
+        } catch (err) {
+          setMessage({
+            kind: "error",
+            text: `행사는 저장했지만 (${res.data.eventId}) 다음 단계에 실패했어요: ${(err as Error).message}`,
+          });
+        }
+      }
     } catch (err) {
       setMessage({ kind: "error", text: `저장하지 못했어요: ${(err as Error).message}` });
     } finally {

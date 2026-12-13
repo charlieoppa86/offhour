@@ -303,6 +303,32 @@ describe('submissions: 행사 제보 (SCR-016)', () => {
     await assertFails(add(submission({ url: 'instagram.com/p/abc' })));
     await assertFails(add(submission({ title: '가'.repeat(51) })));
     await assertFails(add(submission({ status: 'approved' })));
+    await assertFails(add(submission({ title: '' })));
+    await assertFails(add(submission({ eventId: 'ev1' })));
+    await assertFails(add(submission({ createdAt: Timestamp.fromDate(new Date('2020-01-01')) })));
+  });
+
+  test('관리자는 대기 제보를 오래된 순으로 읽음 (ADM-05)', async () => {
+    await seed((db) => setDoc(doc(db, 'submissions/s1'), { ...submission(), createdAt: Timestamp.now() }));
+    await assertSucceeds(
+      getDocs(
+        query(
+          collection(admin(), 'submissions'),
+          where('status', '==', 'pending'),
+          orderBy('createdAt', 'asc'),
+          limit(200),
+        ),
+      ),
+    );
+    // 앱 사용자는 남의 것이 섞일 수 있는 목록 조회 불가
+    await assertFails(getDocs(query(collection(app('u1'), 'submissions'), where('status', '==', 'pending'))));
+  });
+
+  test('푸시 주소 저장 (PUSH-01): 내 users 문서에 fcmFid', async () => {
+    await assertSucceeds(
+      setDoc(doc(app('u1'), 'users/u1'), { fcmFid: 'fid', fcmFidAt: serverTimestamp() }, { merge: true }),
+    );
+    await assertFails(setDoc(doc(app('u1'), 'users/u2'), { fcmFid: 'fid' }, { merge: true }));
   });
 
   test('앱은 제보를 고치거나 지울 수 없음', async () => {

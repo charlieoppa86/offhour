@@ -18,6 +18,7 @@ import '../features/saves/my_calendar_screen.dart';
 import '../features/report/report_sheet.dart';
 import '../features/settings/about_screen.dart';
 import '../features/search/search_screen.dart';
+import '../features/submit/submit_screen.dart';
 import 'main_shell.dart';
 import 'sheet_page.dart';
 
@@ -138,7 +139,12 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
         ],
       ),
-      page('/submit', 'SCR-016', '행사 제보', root: true),
+      GoRoute(
+        path: '/submit',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (_, state) =>
+            SubmitScreen(initialTitle: state.uri.queryParameters['title']),
+      ),
       // SCR-017: 홈 지역 칩·설정 "관심 지역"에서 여는 바텀시트
       GoRoute(
         path: '/region-select',

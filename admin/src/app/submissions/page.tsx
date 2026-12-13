@@ -1,14 +1,11 @@
-import { Placeholder } from "@/components/placeholder";
+import { SubmissionList } from "./submission-list";
 
+/** ADM-05 제보 처리 (앱 SCR-016에서 들어온 행사 제보). 등록하면 제보자에게 알림이 갑니다. */
 export default function SubmissionsPage() {
   return (
-    <Placeholder
-      id="ADM-05"
-      title="제보 처리"
-      items={[
-        "대기 제보 리스트 (submissions, status=pending)",
-        "등록 시 adminResolveSubmission → 제보자 푸시",
-      ]}
-    />
+    <section>
+      <h1 className="mb-6 text-2xl font-bold">제보 처리</h1>
+      <SubmissionList />
+    </section>
   );
 }

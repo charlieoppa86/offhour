@@ -182,7 +182,7 @@ Firestore·Cloud Functions 호출 결과를 PRD의 상태 표기에 맞춥니다
 ### PUSH-01. 푸시 토큰 등록 `[Should]`
 | 항목 | 내용 |
 |---|---|
-| 방식 | 알림 권한 허용 후 `FirebaseMessaging.instance.getToken()` → `users/{uid}.fcmToken`, `onTokenRefresh` 시 갱신 |
+| 방식 | 제보(API-007) 직후, 알림 권한이 이미 허용돼 있을 때만 `FirebaseMessaging.register()` → `onRegistered`로 받은 FID를 `users/{uid}.fcmFid`에 저장 (firebase_messaging 17부터 `getToken`·`onTokenRefresh`는 지원 중단). 제보할 때마다 다시 저장하므로 앱 시작 때 메시징을 켜지 않음. iOS는 Firebase 콘솔에 APNs 인증 키가 있어야 등록됨 |
 | 용도 | 제보 등록 완료 알림(US-017 AC3)에만 사용. 종료 3일 전 알림은 로컬 알림 |
 
 ### RC-01. 원격 설정 (Firebase Remote Config)
@@ -400,7 +400,7 @@ export const collectExhibitions = onSchedule(
 | ADM-02 | `adminSetEventStatus` | 숨김·삭제·복구 | `events.status`, `calendars` |
 | ADM-03 | (함수 없음) | 팝업 후보 목록·상태 변경은 관리자 웹이 Firestore를 **직접** 읽고 씀 (보안 규칙의 관리자 허용) | `popupCandidates` |
 | ADM-04 | (함수 없음) | 신고 목록·처리도 직접. 같은 행사 신고를 묶어 보여 주고 한 번에 처리(`writeBatch`): "고쳤어요"=`resolved`, "문제없음"=`rejected` + `resolvedAt`. 첫 신고 후 24시간 지나면 빨간 표시 | `reports` |
-| ADM-05 | `adminResolveSubmission` | 제보 처리. "등록됨"이면 제보자 `fcmToken`으로 FCM 푸시 "제보하신 {행사명}이 등록됐어요" | `submissions` |
+| ADM-05 | `adminResolveSubmission` | 제보 처리 (`{submissionId, status: registered, eventId}` 또는 `{submissionId, status: rejected}`, `shared/event-schema.ts`). 대기 제보만 처리(트랜잭션), 등록됨은 공개 행사만 연결. 제보자 `fcmFid`로 FCM 푸시 "제보하신 {행사명}이(가) 등록됐어요" → `notifiedAt`. 결과 `push: sent / no-device / failed` (푸시 실패해도 처리는 완료) | `submissions`, `users` |
 | ADM-06 | `adminSetFeatured` | 주간 추천 최대 3개 지정 (행사 요약 복사), 광고 여부 | `featured` |
 | ADM-07 | `adminWeeklyStats` | 주간 지표: 주간 찜 수(NSM), 출처별 행사 수, 후보→등록 비율, 신고·제보 수, 프리미엄 신청 수 (Firestore `count()` 집계) | 읽기만 |
 

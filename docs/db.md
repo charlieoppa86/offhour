@@ -143,7 +143,8 @@ Firestore
 |---|---|---|---|
 | `platform` | string | 필수 | `ios` / `android` |
 | `appVersion` | string | 필수 | "1.0.0" |
-| `fcmToken` | string | 선택 | 푸시 토큰 (알림 허용 시). 제보 등록 알림에만 사용 `[Should]` |
+| `fcmFid` | string | 선택 | 푸시 주소 (FCM 설치 ID, 알림 허용 시 제보할 때 저장). 제보 등록 알림에만 사용 `[Should]`. 발송 실패로 무효가 되면 서버가 지움 |
+| `fcmFidAt` | timestamp | 선택 | `fcmFid` 저장 시각 |
 | `createdAt` | timestamp | 필수 | 첫 실행 시각 |
 | `lastSeenAt` | timestamp | 필수 | 마지막 실행 시각 (하루 1번만 갱신해 쓰기 횟수 절약) |
 
@@ -196,6 +197,8 @@ Firestore
 | `status` | string | 필수 | `pending`(대기) / `registered`(등록됨) / `rejected`(반려) |
 | `eventId` | string | 선택 | 등록되면 연결된 행사 ID |
 | `notifiedAt` | timestamp | 선택 | 제보자에게 등록 알림을 보낸 시각 |
+| `resolvedAt` | timestamp | 선택 | 처리(등록됨·반려) 시각 |
+| `resolvedBy` | string | 선택 | 처리한 관리자 UID |
 | `createdAt` | timestamp | 필수 | |
 
 ### 2-8. `premiumInterests/{uid}` — 프리미엄 출시 알림 신청 `[Should]`
@@ -336,10 +339,16 @@ service cloud.firestore {
     // 제보: 만들기 + 내 것 읽기
     match /submissions/{id} {
       allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid','title','url','region','status','createdAt'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.status == 'pending'
+        && request.resource.data.title is string
+        && request.resource.data.title.size() >= 1
         && request.resource.data.title.size() <= 50
-        && request.resource.data.url.matches('^https?://.+');
+        && request.resource.data.url is string
+        && request.resource.data.url.size() <= 500
+        && request.resource.data.url.matches('^https?://.+')
+        && request.resource.data.createdAt == request.time;
       allow read: if (signedIn() && resource.data.uid == request.auth.uid) || isAdmin();
       allow update, delete: if false;   // 상태 변경은 ADM-05 함수가 처리 (푸시 발송 포함)
     }

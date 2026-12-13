@@ -1,0 +1,146 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/providers.dart';
+import '../notifications/notification_gateways.dart';
+import '../notifications/notification_providers.dart';
+
+/// 행사명 최대 길이 (firestore.rules·db.md 2-7과 같음)
+const submissionTitleMax = 50;
+
+/// 링크 정리 (SCR-016 UC-05): 앞뒤 공백을 지우고, 주소처럼 보이는데 http(s)://가 없으면 https://를 붙입니다.
+/// 주소로 볼 수 없으면 null (UC-02 "인스타에서 봤어요").
+String? normalizeLink(String raw) {
+  var text = raw.trim();
+  if (text.isEmpty || text.contains(RegExp(r'\s'))) return null;
+  if (!RegExp(r'^https?://', caseSensitive: false).hasMatch(text)) {
+    if (text.contains('://')) return null; // ftp:// 등
+    text = 'https://$text';
+  }
+  final uri = Uri.tryParse(text);
+  if (uri == null || !uri.host.contains('.') || uri.host.startsWith('.')) {
+    return null;
+  }
+  // 규칙은 소문자 http(s)://만 받습니다
+  return text.replaceFirstMapped(
+    RegExp(r'^https?://', caseSensitive: false),
+    (m) => m[0]!.toLowerCase(),
+  );
+}
+
+/// API-007 행사 제보. 위젯은 이것만 부르고, 테스트는 가짜로 바꿉니다.
+abstract interface class SubmissionGateway {
+  /// 보냈으면 true. [region]이 null이면 "잘 모르겠어요".
+  Future<bool> submit({
+    required String title,
+    required String url,
+    String? region,
+  });
+}
+
+class FirestoreSubmissionGateway implements SubmissionGateway {
+  FirestoreSubmissionGateway(this._ref);
+  final Ref _ref;
+
+  /// 오프라인이면 Firestore 쓰기가 끝나지 않으므로 이 시간이 지나면 실패로 봅니다.
+  static const timeout = Duration(seconds: 10);
+
+  @override
+  Future<bool> submit({
+    required String title,
+    required String url,
+    String? region,
+  }) async {
+    final uid = _ref.read(uidProvider).value;
+    if (uid == null) return false;
+    try {
+      await _ref
+          .read(firestoreProvider)
+          .collection('submissions')
+          .add({
+            'uid': uid,
+            'title': title,
+            'url': url,
+            'region': region ?? 'unknown',
+            'status': 'pending',
+            'createdAt': FieldValue.serverTimestamp(),
+          })
+          .timeout(timeout);
+    } on FirebaseException {
+      return false;
+    } on TimeoutException {
+      return false;
+    }
+    // 등록 완료 알림용 푸시 주소 (PUSH-01). 실패해도 제보는 성공이고, 기다리지 않습니다.
+    unawaited(_ref.read(pushTokenRegistrarProvider).register());
+    return true;
+  }
+}
+
+final submissionGatewayProvider = Provider<SubmissionGateway>(
+  FirestoreSubmissionGateway.new,
+);
+
+/// 기기 푸시 주소 (FCM 설치 ID, FID). 테스트는 가짜로 바꿉니다.
+abstract interface class PushTokenSource {
+  Future<String?> token();
+}
+
+class FcmPushTokenSource implements PushTokenSource {
+  const FcmPushTokenSource();
+
+  @override
+  Future<String?> token() async {
+    try {
+      // firebase_messaging 17: getToken 대신 register() → onRegistered로 FID를 받습니다.
+      // iOS는 APNs 키가 Firebase에 올라가 있어야 등록됩니다 (안 되면 시간 초과 → null).
+      final messaging = FirebaseMessaging.instance;
+      final fid = messaging.onRegistered.first.timeout(
+        const Duration(seconds: 10),
+      );
+      await messaging.register();
+      return await fid;
+    } catch (e) {
+      debugPrint('푸시 등록 실패: $e');
+      return null;
+    }
+  }
+}
+
+final pushTokenSourceProvider = Provider<PushTokenSource>(
+  (_) => const FcmPushTokenSource(),
+);
+
+/// PUSH-01: 알림이 허용돼 있을 때만 FID를 `users/{uid}.fcmFid`에 저장합니다.
+/// 권한을 새로 묻지 않습니다 (UC-04: 거부 상태면 조용히 건너뜀).
+/// 제보할 때마다 다시 저장하므로 따로 onRegistered를 계속 듣지 않습니다
+/// (푸시는 제보 등록 알림에만 쓰고, 앱 시작 때 메시징을 켜지 않기 위함).
+class PushTokenRegistrar {
+  PushTokenRegistrar(this._ref);
+  final Ref _ref;
+
+  Future<void> register() async {
+    try {
+      final uid = _ref.read(uidProvider).value;
+      if (uid == null) return;
+      final permission = await _ref.read(permissionGatewayProvider).status();
+      if (permission != NotiPermission.granted) return;
+      final token = await _ref.read(pushTokenSourceProvider).token();
+      if (token == null) return;
+      await _ref.read(firestoreProvider).doc('users/$uid').set({
+        'fcmFid': token,
+        'fcmFidAt': FieldValue.serverTimestamp(),
+      }, SetOptions(merge: true));
+    } catch (e) {
+      debugPrint('푸시 토큰 저장 실패: $e');
+    }
+  }
+}
+
+final pushTokenRegistrarProvider = Provider<PushTokenRegistrar>(
+  PushTokenRegistrar.new,
+);

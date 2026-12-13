@@ -16,6 +16,7 @@ import 'package:offhour/features/notifications/notification_providers.dart';
 import 'package:offhour/features/saves/saves_providers.dart';
 import 'package:offhour/features/saves/saves_sync.dart';
 import 'package:offhour/features/search/search_providers.dart';
+import 'package:offhour/features/submit/submission_gateway.dart';
 
 /// 테스트 기준일: 2026-12-16 (수)
 final testToday = DateTime.utc(2026, 12, 16);
@@ -53,7 +54,9 @@ List<Override> fakeBackend({
   FakeSync? sync,
   FakeReports? reports,
   FakeSearch? search,
+  FakeSubmissions? submissions,
 }) => [
+  submissionGatewayProvider.overrideWithValue(submissions ?? FakeSubmissions()),
   searchRepositoryProvider.overrideWithValue(search ?? FakeSearch()),
   reportGatewayProvider.overrideWithValue(reports ?? FakeReports()),
   savesSyncProvider.overrideWithValue(sync ?? FakeSync()),
@@ -261,5 +264,23 @@ class FakeSearch implements SearchRepository {
     final slice = all.skip(start).take(pageSize).toList();
     final next = start + slice.length;
     return (hits: slice, cursor: slice.length == pageSize ? next : null);
+  }
+}
+
+/// 제보 흉내: 받은 제보를 기록하고 [result]를 돌려줍니다. [hold]를 주면 그 Future가 끝날 때까지 기다립니다.
+class FakeSubmissions implements SubmissionGateway {
+  bool result = true;
+  Completer<void>? hold;
+  final sent = <({String title, String url, String? region})>[];
+
+  @override
+  Future<bool> submit({
+    required String title,
+    required String url,
+    String? region,
+  }) async {
+    sent.add((title: title, url: url, region: region));
+    await hold?.future;
+    return result;
   }
 }
