@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../features/onboarding/region_onboarding_screen.dart';
 import '../features/regions/region_select_sheet.dart';
+import '../features/settings/settings_screen.dart';
 import '../core/local_keys.dart';
 import '../core/providers.dart';
 import '../core/seoul_time.dart';
@@ -91,16 +92,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/settings',
-                builder: (context, _) => PlaceholderScreen(
-                  screenId: 'SCR-007',
-                  title: '설정',
-                  showAppBar: false,
-                  links: [
-                    ('알림 설정', () => context.go('/settings/notifications')),
-                    ('프리미엄', () => context.go('/settings/premium')),
-                    ('앱 정보', () => context.go('/settings/about')),
-                  ],
-                ),
+                builder: (_, _) => const SettingsScreen(),
                 routes: [
                   page('notifications', 'SCR-008', '알림 설정'),
                   page('premium', 'SCR-009', '프리미엄 소개'),

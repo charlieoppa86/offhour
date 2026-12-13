@@ -6,6 +6,9 @@ import 'package:offhour/data/regions.dart';
 import 'package:offhour/features/home/home_screen.dart';
 import 'package:offhour/features/home/widgets/home_filter_bar.dart';
 import 'package:offhour/features/regions/region_select_sheet.dart';
+import 'package:offhour/features/settings/settings_screen.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:offhour/shared/widgets/event_list_tile.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -175,5 +178,51 @@ void main() {
         .widgetList<EventListTile>(find.byType(EventListTile))
         .map((t) => t.event.id);
     expect(ids, ['a', 'b']);
+  });
+
+  testWidgets('설정 관심 지역: 송파 적용 → 설정·홈 칩 모두 "송파"', (tester) async {
+    PackageInfo.setMockInitialValues(
+      appName: '오프아워',
+      packageName: 'app.offhour',
+      version: '1.0.0',
+      buildNumber: '1',
+      buildSignature: '',
+    );
+    await pumpApp(tester, {'onboarding_done': true});
+    await tester.tap(find.widgetWithText(NavigationDestination, '설정'));
+    await tester.pumpAndSettle();
+
+    final tile = find.byType(InterestRegionTile);
+    expect(
+      find.descendant(of: tile, matching: find.text('전체 지역')),
+      findsOneWidget,
+    );
+    expect(find.text('v1.0.0'), findsOneWidget);
+
+    await tester.tap(tile);
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.descendant(
+        of: find.byType(RegionSelectSheet),
+        matching: find.text('송파'),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.text('1개 지역 보기'));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(of: tile, matching: find.text('송파')),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.widgetWithText(NavigationDestination, '홈'));
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byType(RegionFilterChip),
+        matching: find.text('송파'),
+      ),
+      findsOneWidget,
+    );
   });
 }
