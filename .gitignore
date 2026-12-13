@@ -52,4 +52,5 @@ node_modules/
 
 # Cloud Functions 에뮬레이터용 비밀 값 (KAKAO_REST_KEY 등)
 functions/.secret.local
+.firebase/
 functions/.env*.local
