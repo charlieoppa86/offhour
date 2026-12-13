@@ -25,10 +25,15 @@ lib/
   features/              화면별 코드 (splash, onboarding, ...)
 assets/
   fonts/                 Pretendard 400·500·600·700 (OFL)
-  legal/                 이용약관·개인정보 처리방침·데이터 출처 (본문 작성 필요)
 ```
 
 지금은 온보딩 → 홈(캘린더 보기·날짜별 목록 시트·리스트 보기 + 찜 하트)이 동작하고, 나머지는 화면 ID만 보이는 자리 표시(`PlaceholderScreen`)입니다. 구조·성능 규칙은 [docs/architecture.md](docs/architecture.md).
+
+## 법적 고지 (GitHub Pages)
+
+- 원본: `legal/` (이용약관·개인정보 처리방침·데이터 출처). `main`에 올리면 `.github/workflows/legal-pages.yml`이 배포합니다.
+- 주소: https://charlieoppa86.github.io/offhour/privacy/ (스토어 심사에 이 주소를 씁니다). 앱도 같은 주소를 앱 안 브라우저로 엽니다.
+- 공개 전에 `[운영자 이름]`, `[문의 이메일]`, `[시행일]`, 데이터 출처의 이용 조건을 채웁니다. 문의 메일은 `lib/core/app_links.dart`의 `supportEmail`에도 넣습니다.
 
 ## Firebase
 

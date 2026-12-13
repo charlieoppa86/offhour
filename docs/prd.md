@@ -28,7 +28,7 @@
 | SCR-008 | 알림 설정 | 설정 > 설정 > 알림 설정 | `/settings/notifications` | Must |
 | SCR-009 | 프리미엄 소개 | 설정 > 설정 > 프리미엄 소개 | `/settings/premium` | Should |
 | SCR-010 | 앱 정보 | 설정 > 설정 > 앱 정보 | `/settings/about` | Must |
-| SCR-011~013 | 이용약관 / 개인정보 처리방침 / 데이터 출처 | 설정 > 설정 > 앱 정보 > (각 문서) | `/settings/about/terms`, `/privacy`, `/sources` | Must |
+| SCR-011~013 | 이용약관 / 개인정보 처리방침 / 데이터 출처 | 설정 > 설정 > 앱 정보 > (각 문서) | 웹 `https://charlieoppa86.github.io/offhour/terms/` 등 (앱 안 브라우저) | Must |
 | SCR-014 | 행사 상세 | 공통 > 행사 상세 | `/event/:eventId` | Must (캘린더 추가·신고 진입은 Should) |
 | SCR-015 | 정보 오류 신고 | 공통 > 행사 상세 > 정보 오류 신고 | `/event/:eventId/report` | Should |
 | SCR-016 | 행사 제보 | 공통 > 행사 제보 | `/submit` | Should |
@@ -1092,7 +1092,9 @@
 - 진입 경로: SCR-010 앱 정보
 - 이탈 경로: 뒤로 가기
 
-> 앱스토어 심사에는 **웹에서 열리는 개인정보 처리방침 URL**도 필요합니다. 같은 파일을 Firebase Hosting `https://offhour.app/legal/privacy`(WEB-03)에도 올립니다.
+> **구현 변경 (v0.4)**: 문서 원본은 저장소 `legal/` 하나이고 GitHub Pages(`https://charlieoppa86.github.io/offhour/…`, WEB-03)로 공개합니다. 앱은 앱 안 문서 뷰어 대신 **같은 주소를 앱 안 브라우저**로 엽니다 → 문구를 고쳐도 앱 업데이트가 필요 없고, 스토어 심사 주소와 내용이 늘 같습니다. 그래서 아래 C-02 마크다운 뷰어·UC-02(파일 읽기 실패)는 해당 없고, 오프라인이면 "문서를 열지 못했어요" 토스트를 보여 줍니다. 오픈소스 라이선스는 앱 정보 화면에 따로 둡니다.
+>
+> 앱스토어 심사에는 **웹에서 열리는 개인정보 처리방침 URL**도 필요합니다.
 > 개인정보 처리방침에는 **AdMob이 수집하는 정보(광고 식별자, 기기 정보, 대략적 위치)와 Google에 대한 제공**, 익명 사용자 데이터 보관 기간(db.md 8절)을 반드시 적습니다.
 
 ### 2. 화면 구성 요소

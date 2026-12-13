@@ -11,6 +11,9 @@ abstract interface class ExternalActions {
   /// 앱 또는 브라우저로 엽니다. 열 앱이 없으면 false.
   Future<bool> open(Uri uri);
 
+  /// 앱 안 브라우저(iOS SFSafariViewController, 안드로이드 Custom Tabs)로 엽니다. 실패하면 false.
+  Future<bool> openInApp(Uri uri);
+
   /// 휴대폰 공유 창. [origin]: iPad에서 공유 창이 붙을 버튼 위치.
   Future<void> share(String text, {Rect? origin});
 }
@@ -22,6 +25,15 @@ class DeviceExternalActions implements ExternalActions {
   Future<bool> open(Uri uri) async {
     try {
       return await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } on PlatformException {
+      return false;
+    }
+  }
+
+  @override
+  Future<bool> openInApp(Uri uri) async {
+    try {
+      return await launchUrl(uri, mode: LaunchMode.inAppBrowserView);
     } on PlatformException {
       return false;
     }

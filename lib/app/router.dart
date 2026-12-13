@@ -16,6 +16,7 @@ import '../data/event_summary.dart';
 import '../features/event_detail/event_detail_screen.dart';
 import '../features/saves/my_calendar_screen.dart';
 import '../features/report/report_sheet.dart';
+import '../features/settings/about_screen.dart';
 import 'main_shell.dart';
 import 'sheet_page.dart';
 
@@ -96,15 +97,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                     builder: (_, _) => const NotificationSettingsScreen(),
                   ),
                   page('premium', 'SCR-009', '프리미엄 소개'),
-                  page(
-                    'about',
-                    'SCR-010',
-                    '앱 정보',
-                    routes: [
-                      page('terms', 'SCR-011', '이용약관'),
-                      page('privacy', 'SCR-012', '개인정보 처리방침'),
-                      page('sources', 'SCR-013', '데이터 출처'),
-                    ],
+                  // SCR-010. 문서(SCR-011~013)는 웹 주소를 앱 안 브라우저로 엶
+                  GoRoute(
+                    path: 'about',
+                    builder: (_, _) => const AboutScreen(),
                   ),
                 ],
               ),

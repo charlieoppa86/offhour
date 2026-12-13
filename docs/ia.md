@@ -96,9 +96,9 @@ IA의 화면 하나가 라우트 하나에 대응합니다. 하단 탭 3개는 �
 | 설정 > 설정 > 알림 설정 | `/settings/notifications` | 페이지 | 설정 메뉴 |
 | 설정 > 설정 > 프리미엄 소개 | `/settings/premium` | 페이지 | 설정 메뉴 |
 | 설정 > 설정 > 앱 정보 | `/settings/about` | 페이지 | 설정 메뉴 |
-| 설정 > 설정 > 앱 정보 > 이용약관 | `/settings/about/terms` | 페이지 | 앱 정보 |
-| 설정 > 설정 > 앱 정보 > 개인정보 처리방침 | `/settings/about/privacy` | 페이지 | 앱 정보 |
-| 설정 > 설정 > 앱 정보 > 데이터 출처 | `/settings/about/sources` | 페이지 | 앱 정보 |
+| 설정 > 설정 > 앱 정보 > 이용약관 | `https://charlieoppa86.github.io/offhour/terms/` | 앱 안 브라우저 | 앱 정보 |
+| 설정 > 설정 > 앱 정보 > 개인정보 처리방침 | `https://charlieoppa86.github.io/offhour/privacy/` | 앱 안 브라우저 | 앱 정보 |
+| 설정 > 설정 > 앱 정보 > 데이터 출처 | `https://charlieoppa86.github.io/offhour/sources/` | 앱 안 브라우저 | 앱 정보 |
 | 공통 > 행사 상세 | `/event/:eventId` | 페이지 (탭 바 위 전체 화면) | 날짜별 목록, 리스트 보기, 검색, 내 캘린더, 이번 주 추천, 종료 알림 |
 | 공통 > 행사 상세 > 정보 오류 신고 | `/event/:eventId/report` | 바텀시트 | 행사 상세 |
 | 공통 > 행사 제보 | `/submit` | 페이지 | 검색 결과 없음, 설정 메뉴 |

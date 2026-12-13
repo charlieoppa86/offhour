@@ -1,0 +1,5 @@
+# GitHub Pages 설정 (legal/ 폴더만 공개). 배포: .github/workflows/legal-pages.yml
+title: 오프아워
+description: 서울 팝업·전시, 놓치기 전에 캘린더로
+lang: ko
+theme: jekyll-theme-primer

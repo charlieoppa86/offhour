@@ -1,0 +1,41 @@
+# legal/ 폴더(이용약관·개인정보 처리방침·데이터 출처)만 GitHub Pages로 공개합니다.
+# 주소: https://charlieoppa86.github.io/offhour/{terms,privacy,sources}/
+# 저장소 설정 > Pages > Source가 "GitHub Actions"여야 합니다.
+name: Legal pages
+
+on:
+  push:
+    branches: [main]
+    paths: ["legal/**", ".github/workflows/legal-pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./legal
+          destination: ./_site
+      - uses: actions/upload-pages-artifact@v3
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

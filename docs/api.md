@@ -280,7 +280,7 @@ Firestore·Cloud Functions 호출 결과를 PRD의 상태 표기에 맞춥니다
 |---|---|---|---|
 | WEB-01 | `/e/{eventId}` | Hosting → Cloud Function `ssrEvent`(서울)로 연결, 서버에서 HTML 생성. `Cache-Control: public, max-age=300, s-maxage=3600` 으로 CDN 캐시 | 공유·행사 페이지. 이미지·이름·기간·주소·운영 시간 + 앱 설치 버튼. 미리보기(OG) 태그, 구조화 데이터(JSON-LD). 종료된 행사는 "끝난 행사예요" + 같은 지역 진행 중 행사 링크. 없는 행사는 404 페이지 |
 | WEB-02 | `/` | 정적 HTML (+ Firebase JS SDK) | 랜딩 페이지. UVP 문구 A/B, 사전 신청 폼 → 호출 함수 `joinWaitlist`(ADM이 아닌 공개 onCall, App Check 적용) |
-| WEB-03 | `/legal/terms`, `/legal/privacy` | 정적 HTML | 이용약관·개인정보 처리방침 공개 주소 (스토어 심사 필수) |
+| WEB-03 | `https://charlieoppa86.github.io/offhour/terms/`, `/privacy/`, `/sources/` | GitHub Pages (저장소 `legal/`, `.github/workflows/legal-pages.yml`) | 이용약관·개인정보 처리방침·데이터 출처 공개 주소 (스토어 심사 필수). 앱도 같은 주소를 앱 안 브라우저로 엶 |
 | WEB-04 | `admin.offhour.app` | **Next.js 정적 내보내기**(`output: 'export'`) 결과를 Hosting 두 번째 사이트에 배포 | 관리자 웹 (4-2절, 5절). Google 로그인 + 관리자 권한 |
 | WEB-05 | `/sitemap.xml` | Cloud Function `sitemap`, CDN 6시간 캐시 | 공개 행사 페이지·랜딩 주소 목록 |
 | WEB-06 | `/robots.txt`, `/app-ads.txt` | 정적 파일 | 검색 로봇 규칙, AdMob 판매자 확인 |

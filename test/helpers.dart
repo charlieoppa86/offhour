@@ -187,6 +187,14 @@ class FakeExternalActions implements ExternalActions {
     return uri.scheme == 'https' || installed.contains(uri.scheme);
   }
 
+  final openedInApp = <Uri>[];
+
+  @override
+  Future<bool> openInApp(Uri uri) async {
+    openedInApp.add(uri);
+    return true;
+  }
+
   @override
   Future<void> share(String text, {Rect? origin}) async => shared.add(text);
 }
