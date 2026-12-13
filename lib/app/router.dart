@@ -16,7 +16,7 @@ import 'main_shell.dart';
 import 'sheet_page.dart';
 
 /// 라우트 표는 ia.md 2절 "Flutter 라우트 매핑"과 같습니다.
-/// 바텀시트·다이얼로그 화면(SCR-015·018)은 지금은 페이지로 두고,
+/// 바텀시트·다이얼로그 화면(SCR-015)은 지금은 페이지로 두고,
 /// 화면을 만들 때 시트/다이얼로그 Page로 바꿉니다.
 final rootNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -133,7 +133,6 @@ final routerProvider = Provider<GoRouter>((ref) {
         pageBuilder: (_, state) =>
             SheetPage(key: state.pageKey, child: const RegionSelectSheet()),
       ),
-      page('/permission/notification', 'SCR-018', '알림 허용 안내', root: true),
     ],
   );
 });

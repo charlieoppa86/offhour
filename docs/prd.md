@@ -33,7 +33,7 @@
 | SCR-015 | 정보 오류 신고 | 공통 > 행사 상세 > 정보 오류 신고 | `/event/:eventId/report` | Should |
 | SCR-016 | 행사 제보 | 공통 > 행사 제보 | `/submit` | Should |
 | SCR-017 | 지역 선택 (시트) | 공통 > 지역 선택 | `/region-select` | Must |
-| SCR-018 | 알림 허용 안내 | 공통 > 알림 허용 안내 | `/permission/notification` | Must |
+| SCR-018 | 알림 허용 안내 | 공통 > 알림 허용 안내 | (다이얼로그, 주소 없음) | Must |
 
 **MVP(Must) 빌드 시**: 우선순위가 Should인 화면과 컴포넌트(표에 `[Should]` 표시)는 만들지 않거나 숨깁니다.
 

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
@@ -5,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/providers.dart';
 import '../../core/seoul_time.dart';
 import '../../data/event_summary.dart';
+import '../../features/notifications/notification_prompt.dart';
 import '../../features/notifications/notification_providers.dart';
 import '../../features/saves/saves_providers.dart';
 
@@ -55,13 +58,22 @@ class SaveButton extends ConsumerWidget {
           event.endDate,
           today: ref.read(todayProvider),
         );
-        // TODO(SCR-018): 첫 찜이고 LS-06=false면 알림 허용 안내
-        show(switch (daysLeft) {
-          >= 0 && <= 3 => '찜했어요. 곧 끝나니 서둘러 주세요',
+        final endsSoon = daysLeft >= 0 && daysLeft <= 3;
+        show(switch (endsSoon) {
+          true => '찜했어요. 곧 끝나니 서둘러 주세요',
           _ when ref.read(notificationsActiveProvider) ?? false =>
             '찜했어요. 끝나기 3일 전에 알려드릴게요',
           _ => '찜했어요',
         });
+        // SCR-018: 첫 찜이면 알림 허용 안내 (찜 토스트와 함께, 한 번만)
+        unawaited(
+          maybePromptNotifications(
+            context,
+            ref,
+            messenger: messenger,
+            endsWithin3Days: endsSoon,
+          ),
+        );
       case SaveToggle.removed:
         show(
           '찜을 취소했어요',
