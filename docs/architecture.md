@@ -93,6 +93,15 @@ HomeScreen (구독 없음)
             └ SaveButton ....... isSavedProvider(id)
 ```
 
+**내 캘린더 구독 지도** (`lib/features/saves/`)
+
+```
+MyCalendarScreen ............... mySectionsProvider (savedEventsProvider + todayProvider → 가볼 곳·끝난 행사)
+  각 항목 하트 .................. isSavedProvider(id)
+  API-010 비교 .................. SavesSync.run() — 탭 열 때·첫 표시(1시간 규칙), 당겨서 새로고침(force)
+                                  비교 결과는 찜 문서에 써서 savedEventsProvider·알림 계획이 저절로 따라옴
+```
+
 **행사 상세 구독 지도** (`lib/features/event_detail/`)
 
 ```

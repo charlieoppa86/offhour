@@ -14,6 +14,7 @@ import '../features/home/widgets/day_sheet.dart';
 import '../shared/widgets/placeholder_screen.dart';
 import '../data/event_summary.dart';
 import '../features/event_detail/event_detail_screen.dart';
+import '../features/saves/my_calendar_screen.dart';
 import 'main_shell.dart';
 import 'sheet_page.dart';
 
@@ -81,14 +82,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           StatefulShellBranch(
             routes: [
-              GoRoute(
-                path: '/my',
-                builder: (_, _) => const PlaceholderScreen(
-                  screenId: 'SCR-006',
-                  title: '내 캘린더',
-                  showAppBar: false,
-                ),
-              ),
+              GoRoute(path: '/my', builder: (_, _) => const MyCalendarScreen()),
             ],
           ),
           StatefulShellBranch(

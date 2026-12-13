@@ -13,9 +13,12 @@ import 'save_button.dart';
 /// 각자 필요한 값만 구독하는 작은 위젯(SaveButton, DnBadge)으로 떼어 냈습니다.
 /// 높이가 고정([extent])이라 리스트가 아이템마다 크기를 재지 않습니다.
 class EventListTile extends StatelessWidget {
-  const EventListTile({super.key, required this.event});
+  const EventListTile({super.key, required this.event, this.note});
 
   final EventSummary event;
+
+  /// D-n 배지 옆 작은 강조 문구 (내 캘린더 C-06 "기간이 바뀌었어요" 등). 높이는 그대로.
+  final String? note;
 
   /// 썸네일 90 + 위아래 여백 12×2
   static const double extent = 114;
@@ -58,7 +61,27 @@ class EventListTile extends StatelessWidget {
                     ),
                   ),
                   const Spacer(),
-                  DnBadge(startDate: event.startDate, endDate: event.endDate),
+                  Row(
+                    children: [
+                      DnBadge(
+                        startDate: event.startDate,
+                        endDate: event.endDate,
+                      ),
+                      if (note != null) ...[
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            note!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.labelMedium?.copyWith(
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                 ],
               ),
             ),

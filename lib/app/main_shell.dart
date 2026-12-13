@@ -4,6 +4,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/home/calendar_providers.dart';
+import '../features/saves/saves_sync.dart';
 
 /// 하단 탭 바 (CMP-06). 탭마다 화면 기록을 따로 유지합니다.
 class MainShell extends ConsumerWidget {
@@ -37,6 +38,8 @@ class MainShell extends ConsumerWidget {
             if (again && i == 0) {
               ref.read(focusedMonthProvider.notifier).goToday();
             }
+            // 내 캘린더 탭을 열 때마다: 1시간이 지났으면 찜한 행사 최신 정보 비교 (API-010)
+            if (i == 1) ref.read(savesSyncProvider).run();
             navigationShell.goBranch(i, initialLocation: again);
           },
           destinations: [

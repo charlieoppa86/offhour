@@ -164,8 +164,8 @@ Firestore
 | `imageUrl` | string | 선택 | |
 | `address` | string | 선택 | |
 | `savedAt` | timestamp | 필수 | 찜한 시각 (주간 찜 수 NSM 집계 기준) |
-| `syncedAt` | timestamp | 선택 | 행사 원본과 마지막으로 비교한 시각 (PRD SCR-006 "1시간" 규칙) |
-| `changed` | string | 선택 | 최근 비교 결과: `period`(기간 바뀜) / `removed`(내려감) |
+| `syncedAt` | timestamp | 선택 | 행사 원본과 마지막으로 비교한 시각 (PRD SCR-006 "1시간" 규칙). **휴대폰 시각**으로 씀 — 서버 시각은 오프라인에서 확정 전까지 null로 읽혀 매번 다시 비교하게 되기 때문 |
+| `changed` | string | 선택 | 최근 비교 결과: `period`(기간 바뀜) / `removed`(내려감). `removed`인 찜은 알림을 예약하지 않음. 다시 공개되면 지움 |
 
 > **찜을 서버에 두는 이유**: ① 주간 찜 수(NSM)를 정확히 셀 수 있음 ② 주최측에 "이 팝업을 N명이 찜했어요" 리포트를 줄 수 있음 (blueprint 5-1 B2B 수익) ③ 나중에 소셜 로그인을 붙이면 휴대폰을 바꿔도 찜이 유지됨.
 

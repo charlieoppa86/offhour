@@ -13,6 +13,7 @@ import 'package:offhour/features/notifications/ending_reminders.dart';
 import 'package:offhour/features/notifications/notification_gateways.dart';
 import 'package:offhour/features/notifications/notification_providers.dart';
 import 'package:offhour/features/saves/saves_providers.dart';
+import 'package:offhour/features/saves/saves_sync.dart';
 
 /// 테스트 기준일: 2026-12-16 (수)
 final testToday = DateTime.utc(2026, 12, 16);
@@ -47,7 +48,9 @@ List<Override> fakeBackend({
   FakeScheduler? scheduler,
   Map<String, Object?> details = const {},
   FakeExternalActions? external,
+  FakeSync? sync,
 }) => [
+  savesSyncProvider.overrideWithValue(sync ?? FakeSync()),
   // 행사 상세: EventDetail = 성공, null = 찾을 수 없음, Exception = 네트워크 오류, 없으면 계속 로딩
   eventDetailProvider.overrideWith(
     (ref, id) => switch (details) {
@@ -76,37 +79,57 @@ List<Override> fakeBackend({
     savedIdsProvider.overrideWith(
       (ref) => savedIds ?? Stream.value(const ISetConst({})),
     ),
+  if (saves == null)
+    savedEventsProvider.overrideWith(
+      (ref) => Stream.value(const IListConst([])),
+    ),
 ];
 
 /// 메모리에서 동작하는 찜 (Firestore 없이 토글·되돌리기 확인용).
-/// `fakeBackend(saves: FakeSaves())`로 넘기면 savedIdsProvider도 이 값으로 바뀝니다.
+/// `fakeBackend(saves: FakeSaves())`로 넘기면 savedIdsProvider·savedEventsProvider도 이 값으로 바뀝니다.
 class FakeSaves implements SavesController {
-  final _ids = <String>{};
-  final _changes = StreamController<ISet<String>>.broadcast();
+  FakeSaves([Iterable<SavedEvent> initial = const []])
+    : _events = {for (final e in initial) e.summary.id: e};
 
-  ISet<String> get ids => _ids.toISet();
+  final Map<String, SavedEvent> _events;
+  final _changes = StreamController<void>.broadcast();
+
+  ISet<String> get ids => _events.keys.toISet();
+  IList<SavedEvent> get events => _events.values.toIList();
 
   @override
   SaveToggle? toggle(EventSummary e) {
-    final removed = _ids.remove(e.id);
-    if (!removed) _ids.add(e.id);
-    _changes.add(ids);
+    final removed = _events.remove(e.id) != null;
+    if (!removed) _events[e.id] = SavedEvent(summary: e);
+    _changes.add(null);
     return removed ? SaveToggle.removed : SaveToggle.saved;
   }
 
   @override
   void remove(String eventId) {
-    _ids.remove(eventId);
-    _changes.add(ids);
+    _events.remove(eventId);
+    _changes.add(null);
   }
 
   List<Override> get overrides => [
     savesControllerProvider.overrideWithValue(this),
     savedIdsProvider.overrideWith((ref) async* {
       yield ids;
-      yield* _changes.stream;
+      yield* _changes.stream.map((_) => ids);
+    }),
+    savedEventsProvider.overrideWith((ref) async* {
+      yield events;
+      yield* _changes.stream.map((_) => events);
     }),
   ];
+}
+
+/// API-010 비교 흉내: 몇 번, 어떤 조건으로 불렸는지만 기록합니다.
+class FakeSync implements SavesSync {
+  final runs = <bool>[];
+
+  @override
+  Future<void> run({bool force = false}) async => runs.add(force);
 }
 
 /// 기기 알림 권한 흉내. [afterRequest]: 시스템 창에서 사용자가 고른 결과.

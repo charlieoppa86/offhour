@@ -9,9 +9,7 @@ import '../../core/providers.dart';
 import '../../core/seoul_time.dart';
 import '../../data/event_summary.dart';
 import '../notifications/ending_reminders.dart';
-
-String _ymd(DateTime d) =>
-    '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+import 'saves_sync.dart';
 
 /// API-011 찜 목록: users/{uid}/saves 구독 1개를 앱 전체가 공유합니다.
 /// Firestore는 휴대폰에 먼저 반영한 뒤 서버로 보내므로, 찜을 누르면 이 값이 즉시 바뀝니다.
@@ -23,6 +21,26 @@ final savedIdsProvider = StreamProvider<ISet<String>>((ref) {
       .collection('users/$uid/saves')
       .snapshots()
       .map((s) => s.docs.map((d) => d.id).toISet());
+});
+
+/// 내 캘린더(SCR-006)용 찜 목록 전체. 같은 쿼리라 구독은 하나로 합쳐집니다.
+final savedEventsProvider = StreamProvider<IList<SavedEvent>>((ref) {
+  final uid = ref.watch(uidProvider).value;
+  if (uid == null) return Stream.value(const IListConst([]));
+  return ref
+      .watch(firestoreProvider)
+      .collection('users/$uid/saves')
+      .snapshots()
+      .map(
+        (s) => s.docs
+            .where(
+              (d) =>
+                  d.data()['startDate'] is String &&
+                  d.data()['endDate'] is String,
+            )
+            .map((d) => SavedEvent.fromMap(d.id, d.data()))
+            .toIList(),
+      );
 });
 
 /// 찜한 행사의 종료 알림용 요약 (NOTI-01). 찜 문서에 저장해 둔 제목·종료일을 씁니다.
@@ -37,6 +55,8 @@ final savedEndingsProvider = StreamProvider<IList<SavedEnding>>((ref) {
       .map(
         (s) => s.docs
             .where((d) => d.data()['endDate'] is String)
+            // 정보가 내려간 행사는 알림을 보내지 않음 (SCR-006 UC-06)
+            .where((d) => d.data()['changed'] != 'removed')
             .map(
               (d) => SavedEnding(
                 eventId: d.id,
@@ -65,7 +85,7 @@ class SavesController {
   final Ref _ref;
 
   /// 찜/해제. 바뀐 결과를 돌려주고, 로그인(익명) 전이면 null → "연결이 불안정해요" 토스트.
-  /// TODO(NOTI-01): 종료 3일 전 알림 예약·취소, TODO: event_save 분석 이벤트.
+  /// 알림 예약은 reminderPlanProvider가 찜 목록을 보고 맞춥니다. TODO: event_save 분석 이벤트.
   ///
   /// 쓰기는 기다리지 않습니다: Firestore 쓰기 Future는 **서버 저장이 끝나야** 끝나서,
   /// 오프라인이면 계속 기다리게 됩니다. 휴대폰 캐시에는 즉시 반영되고
@@ -86,8 +106,8 @@ class SavesController {
         'title': e.title,
         'category': e.category.name,
         'region': e.region,
-        'startDate': _ymd(e.startDate),
-        'endDate': _ymd(e.endDate),
+        'startDate': SeoulTime.formatYmd(e.startDate),
+        'endDate': SeoulTime.formatYmd(e.endDate),
         'imageUrl': e.imageUrl,
         'savedAt': FieldValue.serverTimestamp(),
       }),

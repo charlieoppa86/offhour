@@ -31,6 +31,10 @@ abstract final class SeoulTime {
     return DateTime.utc(int.parse(p[0]), int.parse(p[1]), int.parse(p[2]));
   }
 
+  /// 날짜 → "YYYY-MM-DD".
+  static String formatYmd(DateTime d) =>
+      '${monthKey(d)}-${d.day.toString().padLeft(2, '0')}';
+
   /// 날짜 → "YYYY-MM".
   static String monthKey(DateTime d) =>
       '${d.year}-${d.month.toString().padLeft(2, '0')}';
