@@ -399,7 +399,7 @@ export const collectExhibitions = onSchedule(
 | ADM-01 | `adminSaveEvent` | 행사 등록·수정. 입력 검증(기간, 지역 코드, URL) → `months`·`searchTokens` 계산 → EXT-04로 좌표·지역 확인 → 저장 → 월 묶음 재생성 | `events`, `calendars` |
 | ADM-02 | `adminSetEventStatus` | 숨김·삭제·복구 | `events.status`, `calendars` |
 | ADM-03 | (함수 없음) | 팝업 후보 목록·상태 변경은 관리자 웹이 Firestore를 **직접** 읽고 씀 (보안 규칙의 관리자 허용) | `popupCandidates` |
-| ADM-04 | (함수 없음) | 신고 목록·처리도 직접 | `reports` |
+| ADM-04 | (함수 없음) | 신고 목록·처리도 직접. 같은 행사 신고를 묶어 보여 주고 한 번에 처리(`writeBatch`): "고쳤어요"=`resolved`, "문제없음"=`rejected` + `resolvedAt`. 첫 신고 후 24시간 지나면 빨간 표시 | `reports` |
 | ADM-05 | `adminResolveSubmission` | 제보 처리. "등록됨"이면 제보자 `fcmToken`으로 FCM 푸시 "제보하신 {행사명}이 등록됐어요" | `submissions` |
 | ADM-06 | `adminSetFeatured` | 주간 추천 최대 3개 지정 (행사 요약 복사), 광고 여부 | `featured` |
 | ADM-07 | `adminWeeklyStats` | 주간 지표: 주간 찜 수(NSM), 출처별 행사 수, 후보→등록 비율, 신고·제보 수, 프리미엄 신청 수 (Firestore `count()` 집계) | 읽기만 |

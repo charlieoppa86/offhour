@@ -376,7 +376,8 @@ service cloud.firestore {
 | `events` | `status` + `updatedAt` 내림차순 | sitemap 생성 (WEB-05), 관리자 행사 목록 |
 | `events` | `status` + `category` (+ `region`) + `updatedAt` 내림차순 | 관리자 행사 목록 종류·지역 필터 (색인 3개: 종류, 지역, 종류+지역) |
 | `popupCandidates` | `status` + `collectedAt` 내림차순 | 관리자 후보 목록 |
-| `reports` | `status` + `createdAt` 내림차순 | 관리자 신고 목록 |
+| `reports` | `status` + `createdAt` 오름차순 | 관리자 미처리 신고 (오래된 순, ADM-04) |
+| `reports` | `status` + `resolvedAt` 내림차순 | 관리자 처리된 신고 (최근 순, ADM-04) |
 | `submissions` | `status` + `createdAt` 내림차순 | 관리자 제보 목록 |
 | `saves` (컬렉션 그룹) | `savedAt` | 주간 찜 수 집계 (NSM) |
 | `saves` (컬렉션 그룹) | `eventId` | 행사별 찜 수 (주최측 리포트) |

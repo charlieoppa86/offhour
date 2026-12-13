@@ -21,7 +21,10 @@ import {
   updateDoc,
   where,
   documentId,
+  limit,
+  orderBy,
   setLogLevel,
+  writeBatch,
 } from 'firebase/firestore';
 
 // "거부되어야 하는" 검사마다 SDK가 PERMISSION_DENIED 경고를 찍어 결과가 묻히므로 끔
@@ -208,6 +211,37 @@ describe('reports: 정보 오류 신고 (SCR-015)', () => {
     await assertFails(
       setDoc(doc(app(), 'reports/ev1_u1_20261216'), report({ reason: 'spam' })),
     );
+  });
+
+  test('관리자 웹 신고 처리 (ADM-04): 미처리·처리됨 목록, 묶음 처리', async () => {
+    await seed(async (db) => {
+      await setDoc(doc(db, 'reports/ev1_u1_20261216'), report());
+      await setDoc(doc(db, 'reports/ev1_u2_20261216'), report({ uid: 'u2', reason: 'place' }));
+    });
+    const fs = admin();
+    // admin/src/lib/reports.ts와 같은 조회
+    const open = await assertSucceeds(
+      getDocs(
+        query(collection(fs, 'reports'), where('status', '==', 'open'), orderBy('createdAt', 'asc'), limit(200)),
+      ),
+    );
+    if (open.size !== 2) throw new Error(`미처리 ${open.size}건`);
+    const batch = writeBatch(fs);
+    for (const d of open.docs) batch.update(d.ref, { status: 'resolved', resolvedAt: serverTimestamp() });
+    await assertSucceeds(batch.commit());
+    const closed = await assertSucceeds(
+      getDocs(
+        query(
+          collection(fs, 'reports'),
+          where('status', 'in', ['resolved', 'rejected']),
+          orderBy('resolvedAt', 'desc'),
+          limit(50),
+        ),
+      ),
+    );
+    if (closed.size !== 2) throw new Error(`처리됨 ${closed.size}건`);
+    // 앱 사용자는 목록을 볼 수 없음
+    await assertFails(getDocs(query(collection(app(), 'reports'), where('status', '==', 'open'))));
   });
 
   test('신고 읽기·처리는 관리자만, 지우기는 아무도', async () => {

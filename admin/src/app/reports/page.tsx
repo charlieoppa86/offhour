@@ -1,15 +1,11 @@
-import { Placeholder } from "@/components/placeholder";
+import { ReportList } from "./report-list";
 
+/** ADM-04 신고 처리 (앱 SCR-015에서 들어온 정보 오류 신고). 앱은 "24시간 안에 고칠게요"라고 약속합니다. */
 export default function ReportsPage() {
   return (
-    <Placeholder
-      id="ADM-04"
-      title="신고 처리"
-      items={[
-        "미처리 신고 리스트 (reports, status=open)",
-        "행사 수정으로 이동",
-        "처리 완료 / 문제없음 표시",
-      ]}
-    />
+    <section>
+      <h1 className="mb-6 text-2xl font-bold">신고 처리</h1>
+      <ReportList />
+    </section>
   );
 }
