@@ -91,6 +91,30 @@ describe('events: 공개된 행사만 읽기, 쓰기는 서버만', () => {
     await assertFails(getDocs(q(['pub', 'hid'])));
   });
 
+  test('검색 (API-003): 조각 + 공개 + 종료일 늦은 순, 공개된 것만 나옴', async () => {
+    await seed(async (db) => {
+      await setDoc(doc(db, 'events/s1'), { status: 'published', searchTokens: ['성수', '수팝'], endDate: '2026-12-20' });
+      await setDoc(doc(db, 'events/s2'), { status: 'hidden', searchTokens: ['성수'], endDate: '2026-12-25' });
+    });
+    // lib/features/search/search_providers.dart와 같은 조회
+    const snap = await assertSucceeds(
+      getDocs(
+        query(
+          collection(guest(), 'events'),
+          where('searchTokens', 'array-contains', '성수'),
+          where('status', '==', 'published'),
+          orderBy('endDate', 'desc'),
+          limit(20),
+        ),
+      ),
+    );
+    if (snap.docs.map((d) => d.id).join() !== 's1') throw new Error(snap.docs.map((d) => d.id).join());
+    // 공개 조건을 빼면 거부
+    await assertFails(
+      getDocs(query(collection(guest(), 'events'), where('searchTokens', 'array-contains', '성수'))),
+    );
+  });
+
   test('관리자는 숨김·삭제 행사도 읽음 (수정 화면)', () =>
     assertSucceeds(getDoc(doc(admin(), 'events/hid'))));
 

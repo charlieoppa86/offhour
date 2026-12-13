@@ -15,6 +15,7 @@ import 'package:offhour/features/notifications/notification_gateways.dart';
 import 'package:offhour/features/notifications/notification_providers.dart';
 import 'package:offhour/features/saves/saves_providers.dart';
 import 'package:offhour/features/saves/saves_sync.dart';
+import 'package:offhour/features/search/search_providers.dart';
 
 /// 테스트 기준일: 2026-12-16 (수)
 final testToday = DateTime.utc(2026, 12, 16);
@@ -51,7 +52,9 @@ List<Override> fakeBackend({
   FakeExternalActions? external,
   FakeSync? sync,
   FakeReports? reports,
+  FakeSearch? search,
 }) => [
+  searchRepositoryProvider.overrideWithValue(search ?? FakeSearch()),
   reportGatewayProvider.overrideWithValue(reports ?? FakeReports()),
   savesSyncProvider.overrideWithValue(sync ?? FakeSync()),
   // 행사 상세: EventDetail = 성공, null = 찾을 수 없음, Exception = 네트워크 오류, 없으면 계속 로딩
@@ -216,5 +219,47 @@ class FakeReports implements ReportGateway {
     sent.add((eventId, reason, memo));
     await hold?.future;
     return result;
+  }
+}
+
+/// 검색 흉내: 서버처럼 searchTokens 조각으로 찾고 종료일 늦은 순으로 [pageSize]개씩 돌려줍니다.
+/// [delays]: 조각별 응답 지연 (늦게 오는 이전 요청 흉내). [fail]: true면 오류.
+class FakeSearch implements SearchRepository {
+  FakeSearch([this.events = const [], this.pageSize = 20]);
+
+  final List<SearchHit> events;
+  final int pageSize;
+  final delays = <String, Duration>{};
+  bool fail = false;
+  final requests = <(String, Object?)>[];
+
+  static Set<String> _tokens(String text) {
+    final chars = normalizeSearch(text).runes.toList();
+    return {
+      for (var i = 0; i + 1 < chars.length; i++)
+        String.fromCharCodes([chars[i], chars[i + 1]]),
+    };
+  }
+
+  @override
+  Future<SearchPage> page(String token, {Object? after}) async {
+    requests.add((token, after));
+    final delay = delays[token];
+    if (delay != null) await Future<void>.delayed(delay);
+    if (fail) throw Exception('offline');
+    final all =
+        events
+            .where(
+              (h) => {
+                ..._tokens(h.event.title),
+                ..._tokens(h.brand ?? ''),
+              }.contains(token),
+            )
+            .toList()
+          ..sort((a, b) => b.event.endDate.compareTo(a.event.endDate));
+    final start = (after as int?) ?? 0;
+    final slice = all.skip(start).take(pageSize).toList();
+    final next = start + slice.length;
+    return (hits: slice, cursor: slice.length == pageSize ? next : null);
   }
 }

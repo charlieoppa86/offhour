@@ -17,6 +17,7 @@ import '../features/event_detail/event_detail_screen.dart';
 import '../features/saves/my_calendar_screen.dart';
 import '../features/report/report_sheet.dart';
 import '../features/settings/about_screen.dart';
+import '../features/search/search_screen.dart';
 import 'main_shell.dart';
 import 'sheet_page.dart';
 
@@ -76,7 +77,11 @@ final routerProvider = Provider<GoRouter>((ref) {
                       ),
                     ),
                   ),
-                  page('search', 'SCR-005', '검색'),
+                  GoRoute(
+                    path: 'search',
+                    parentNavigatorKey: rootNavigatorKey,
+                    builder: (_, _) => const SearchScreen(),
+                  ),
                 ],
               ),
             ],
