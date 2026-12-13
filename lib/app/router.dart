@@ -12,6 +12,8 @@ import '../core/seoul_time.dart';
 import '../features/home/home_screen.dart';
 import '../features/home/widgets/day_sheet.dart';
 import '../shared/widgets/placeholder_screen.dart';
+import '../data/event_summary.dart';
+import '../features/event_detail/event_detail_screen.dart';
 import 'main_shell.dart';
 import 'sheet_page.dart';
 
@@ -118,11 +120,17 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
 
       // 공통 화면: 탭 바 위 전체 화면
-      page(
-        '/event/:eventId',
-        'SCR-014',
-        '행사 상세',
-        root: true,
+      // SCR-014: 목록에서 오면 extra로 받은 요약으로 바로 그림 (알림 진입은 extra 없음)
+      GoRoute(
+        path: '/event/:eventId',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (_, state) => EventDetailScreen(
+          eventId: state.pathParameters['eventId']!,
+          initial: switch (state.extra) {
+            final EventSummary e => e,
+            _ => null,
+          },
+        ),
         routes: [page('report', 'SCR-015', '정보 오류 신고', root: true)],
       ),
       page('/submit', 'SCR-016', '행사 제보', root: true),

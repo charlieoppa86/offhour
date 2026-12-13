@@ -93,6 +93,15 @@ HomeScreen (구독 없음)
             └ SaveButton ....... isSavedProvider(id)
 ```
 
+**행사 상세 구독 지도** (`lib/features/event_detail/`)
+
+```
+EventDetailScreen .............. eventDetailProvider(id) (문서 1개 구독, null = 찾을 수 없음) · todayProvider
+  첫 화면 ...................... 목록에서 받은 요약(go_router extra)으로 바로 그림, 본문만 스켈레톤
+  _SaveBar ..................... isSavedProvider(id) (찜해도 화면 전체는 다시 그려지지 않음)
+  지도·공식 페이지·공유 ......... ExternalActions (테스트는 FakeExternalActions)
+```
+
 **알림 구독 지도** (`lib/features/notifications/`)
 
 ```

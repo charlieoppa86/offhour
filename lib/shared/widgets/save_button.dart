@@ -24,7 +24,7 @@ class SaveButton extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     return IconButton(
       tooltip: saved ? '찜 취소' : '찜하기',
-      onPressed: () => _toggle(context, ref),
+      onPressed: () => toggleSaveWithFeedback(context, ref, event),
       icon: Icon(
         Symbols.favorite,
         fill: saved ? 1 : 0,
@@ -32,56 +32,61 @@ class SaveButton extends ConsumerWidget {
       ),
     );
   }
+}
 
-  /// 찜 토글 + CMP-07 토스트 (PRD 6절 문구).
-  /// 가장 가까운 ScaffoldMessenger에 띄우므로, 바텀시트 안에서는 시트 위에 보입니다.
-  void _toggle(BuildContext context, WidgetRef ref) {
-    final controller = ref.read(savesControllerProvider);
-    final messenger = ScaffoldMessenger.maybeOf(context);
-    final result = controller.toggle(event);
+/// 찜 토글 + CMP-07 토스트 (PRD 6절 문구) + 첫 찜이면 알림 허용 안내(SCR-018).
+/// 하트(CMP-02)와 상세 화면 찜 바(SCR-014 C-09)가 함께 씁니다.
+/// 가장 가까운 ScaffoldMessenger에 띄우므로, 바텀시트 안에서는 시트 위에 보입니다.
+void toggleSaveWithFeedback(
+  BuildContext context,
+  WidgetRef ref,
+  EventSummary event,
+) {
+  final controller = ref.read(savesControllerProvider);
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final result = controller.toggle(event);
 
-    void show(String text, {SnackBarAction? action}) => messenger
-      ?..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(text),
-          action: action,
-          duration: const Duration(seconds: 2),
+  void show(String text, {SnackBarAction? action}) => messenger
+    ?..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(text),
+        action: action,
+        duration: const Duration(seconds: 2),
+      ),
+    );
+
+  switch (result) {
+    case null:
+      show('연결이 불안정해요. 다시 시도해 주세요');
+    case SaveToggle.saved:
+      final daysLeft = SeoulTime.daysUntil(
+        event.endDate,
+        today: ref.read(todayProvider),
+      );
+      final endsSoon = daysLeft >= 0 && daysLeft <= 3;
+      show(switch (endsSoon) {
+        true => '찜했어요. 곧 끝나니 서둘러 주세요',
+        _ when ref.read(notificationsActiveProvider) ?? false =>
+          '찜했어요. 끝나기 3일 전에 알려드릴게요',
+        _ => '찜했어요',
+      });
+      // SCR-018: 첫 찜이면 알림 허용 안내 (찜 토스트와 함께, 한 번만)
+      unawaited(
+        maybePromptNotifications(
+          context,
+          ref,
+          messenger: messenger,
+          endsWithin3Days: endsSoon,
         ),
       );
-
-    switch (result) {
-      case null:
-        show('연결이 불안정해요. 다시 시도해 주세요');
-      case SaveToggle.saved:
-        final daysLeft = SeoulTime.daysUntil(
-          event.endDate,
-          today: ref.read(todayProvider),
-        );
-        final endsSoon = daysLeft >= 0 && daysLeft <= 3;
-        show(switch (endsSoon) {
-          true => '찜했어요. 곧 끝나니 서둘러 주세요',
-          _ when ref.read(notificationsActiveProvider) ?? false =>
-            '찜했어요. 끝나기 3일 전에 알려드릴게요',
-          _ => '찜했어요',
-        });
-        // SCR-018: 첫 찜이면 알림 허용 안내 (찜 토스트와 함께, 한 번만)
-        unawaited(
-          maybePromptNotifications(
-            context,
-            ref,
-            messenger: messenger,
-            endsWithin3Days: endsSoon,
-          ),
-        );
-      case SaveToggle.removed:
-        show(
-          '찜을 취소했어요',
-          action: SnackBarAction(
-            label: '되돌리기',
-            onPressed: () => controller.toggle(event),
-          ),
-        );
-    }
+    case SaveToggle.removed:
+      show(
+        '찜을 취소했어요',
+        action: SnackBarAction(
+          label: '되돌리기',
+          onPressed: () => controller.toggle(event),
+        ),
+      );
   }
 }

@@ -30,7 +30,7 @@ class EventListTile extends StatelessWidget {
         '${_md(event.startDate)}~${_md(event.endDate)}';
 
     return InkWell(
-      onTap: () => context.push('/event/${event.id}'),
+      onTap: () => context.push('/event/${event.id}', extra: event),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 12, 8, 12),
         child: Row(

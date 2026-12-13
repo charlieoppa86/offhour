@@ -94,6 +94,15 @@ class SavesController {
     );
     return SaveToggle.saved;
   }
+
+  /// 찾을 수 없게 된 행사를 찜 목록에서 지웁니다 (SCR-014 404 "찜 목록에서 지우기").
+  void remove(String eventId) {
+    final uid = _ref.read(uidProvider).value;
+    if (uid == null) return;
+    unawaited(
+      _ref.read(firestoreProvider).doc('users/$uid/saves/$eventId').delete(),
+    );
+  }
 }
 
 enum SaveToggle { saved, removed }

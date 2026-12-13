@@ -1,11 +1,14 @@
 import 'dart:async';
+import 'dart:ui' show Rect;
 
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_riverpod/misc.dart';
 import 'package:offhour/core/providers.dart';
 import 'package:offhour/core/seoul_time.dart';
 import 'package:offhour/data/calendar_repository.dart';
+import 'package:offhour/data/event_detail.dart';
 import 'package:offhour/data/event_summary.dart';
+import 'package:offhour/features/event_detail/external_actions.dart';
 import 'package:offhour/features/notifications/ending_reminders.dart';
 import 'package:offhour/features/notifications/notification_gateways.dart';
 import 'package:offhour/features/notifications/notification_providers.dart';
@@ -42,7 +45,21 @@ List<Override> fakeBackend({
   List<SavedEnding> savedEndings = const [],
   FakePermission? permission,
   FakeScheduler? scheduler,
+  Map<String, Object?> details = const {},
+  FakeExternalActions? external,
 }) => [
+  // 행사 상세: EventDetail = 성공, null = 찾을 수 없음, Exception = 네트워크 오류, 없으면 계속 로딩
+  eventDetailProvider.overrideWith(
+    (ref, id) => switch (details) {
+      _ when !details.containsKey(id) => const Stream<EventDetail?>.empty(),
+      _ => switch (details[id]) {
+        final Exception e => Stream<EventDetail?>.error(e),
+        final EventDetail? d => Stream.value(d),
+        _ => throw ArgumentError(id),
+      },
+    },
+  ),
+  externalActionsProvider.overrideWithValue(external ?? FakeExternalActions()),
   permissionGatewayProvider.overrideWithValue(
     permission ?? FakePermission(NotiPermission.granted),
   ),
@@ -75,6 +92,12 @@ class FakeSaves implements SavesController {
     if (!removed) _ids.add(e.id);
     _changes.add(ids);
     return removed ? SaveToggle.removed : SaveToggle.saved;
+  }
+
+  @override
+  void remove(String eventId) {
+    _ids.remove(eventId);
+    _changes.add(ids);
   }
 
   List<Override> get overrides => [
@@ -122,4 +145,22 @@ class FakeScheduler implements ReminderScheduler {
 
   @override
   Future<void> apply(IList<EndingReminder> plan) async => plans.add(plan);
+}
+
+/// 지도·링크·공유 흉내. [installed]: 앱 주소(nmap:// 등)를 열 수 있는 스킴. 웹 주소는 늘 열림.
+class FakeExternalActions implements ExternalActions {
+  FakeExternalActions({this.installed = const {}});
+
+  final Set<String> installed;
+  final opened = <Uri>[];
+  final shared = <String>[];
+
+  @override
+  Future<bool> open(Uri uri) async {
+    opened.add(uri);
+    return uri.scheme == 'https' || installed.contains(uri.scheme);
+  }
+
+  @override
+  Future<void> share(String text, {Rect? origin}) async => shared.add(text);
 }
