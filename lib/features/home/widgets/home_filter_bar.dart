@@ -54,11 +54,7 @@ class RegionFilterChip extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final regions = ref.watch(selectedRegionsProvider);
-    final label = switch (regions.length) {
-      0 => '전체 지역',
-      1 => Regions.name(regions.first),
-      _ => '${Regions.name(regions.first)} 외 ${regions.length - 1}',
-    };
+    final label = Regions.summary(regions);
     return ActionChip(
       avatar: const Icon(Symbols.location_on, size: 18),
       label: Text(label),

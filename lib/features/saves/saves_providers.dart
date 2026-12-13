@@ -39,34 +39,36 @@ class SavesController {
   SavesController(this._ref);
   final Ref _ref;
 
-  /// 찜/해제. 로그인(익명) 전이면 false를 돌려줍니다 → "연결이 불안정해요" 토스트.
+  /// 찜/해제. 바뀐 결과를 돌려주고, 로그인(익명) 전이면 null → "연결이 불안정해요" 토스트.
   /// TODO(NOTI-01): 종료 3일 전 알림 예약·취소, TODO: event_save 분석 이벤트.
   ///
   /// 쓰기는 기다리지 않습니다: Firestore 쓰기 Future는 **서버 저장이 끝나야** 끝나서,
   /// 오프라인이면 계속 기다리게 됩니다. 휴대폰 캐시에는 즉시 반영되고
   /// savedIdsProvider가 바로 바뀌므로 화면은 기다릴 필요가 없습니다 (api.md API-011 오프라인).
-  bool toggle(EventSummary e) {
+  SaveToggle? toggle(EventSummary e) {
     final uid = _ref.read(uidProvider).value;
-    if (uid == null) return false;
+    if (uid == null) return null;
     final doc = _ref.read(firestoreProvider).doc('users/$uid/saves/${e.id}');
     HapticFeedback.lightImpact();
 
     if (_ref.read(isSavedProvider(e.id))) {
       unawaited(doc.delete());
-    } else {
-      unawaited(
-        doc.set({
-          'eventId': e.id,
-          'title': e.title,
-          'category': e.category.name,
-          'region': e.region,
-          'startDate': _ymd(e.startDate),
-          'endDate': _ymd(e.endDate),
-          'imageUrl': e.imageUrl,
-          'savedAt': FieldValue.serverTimestamp(),
-        }),
-      );
+      return SaveToggle.removed;
     }
-    return true;
+    unawaited(
+      doc.set({
+        'eventId': e.id,
+        'title': e.title,
+        'category': e.category.name,
+        'region': e.region,
+        'startDate': _ymd(e.startDate),
+        'endDate': _ymd(e.endDate),
+        'imageUrl': e.imageUrl,
+        'savedAt': FieldValue.serverTimestamp(),
+      }),
+    );
+    return SaveToggle.saved;
   }
 }
+
+enum SaveToggle { saved, removed }

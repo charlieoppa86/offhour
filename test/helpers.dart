@@ -35,13 +35,42 @@ EventSummary ev(
 List<Override> fakeBackend({
   Map<String, List<EventSummary>> months = const {},
   Stream<ISet<String>>? savedIds,
+  FakeSaves? saves,
 }) => [
   todayProvider.overrideWith(FixedToday.new),
   uidProvider.overrideWith((ref) => Stream.value('test-uid')),
   calendarMonthProvider.overrideWith(
     (ref, month) => Stream.value((months[month] ?? const []).lock),
   ),
-  savedIdsProvider.overrideWith(
-    (ref) => savedIds ?? Stream.value(const ISetConst({})),
-  ),
+  if (saves != null)
+    ...saves.overrides
+  else
+    savedIdsProvider.overrideWith(
+      (ref) => savedIds ?? Stream.value(const ISetConst({})),
+    ),
 ];
+
+/// 메모리에서 동작하는 찜 (Firestore 없이 토글·되돌리기 확인용).
+/// `fakeBackend(saves: FakeSaves())`로 넘기면 savedIdsProvider도 이 값으로 바뀝니다.
+class FakeSaves implements SavesController {
+  final _ids = <String>{};
+  final _changes = StreamController<ISet<String>>.broadcast();
+
+  ISet<String> get ids => _ids.toISet();
+
+  @override
+  SaveToggle? toggle(EventSummary e) {
+    final removed = _ids.remove(e.id);
+    if (!removed) _ids.add(e.id);
+    _changes.add(ids);
+    return removed ? SaveToggle.removed : SaveToggle.saved;
+  }
+
+  List<Override> get overrides => [
+    savesControllerProvider.overrideWithValue(this),
+    savedIdsProvider.overrideWith((ref) async* {
+      yield ids;
+      yield* _changes.stream;
+    }),
+  ];
+}

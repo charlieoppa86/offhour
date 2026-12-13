@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/providers.dart';
+import '../../core/seoul_time.dart';
 import '../../data/event_summary.dart';
 import '../../features/saves/saves_providers.dart';
 
@@ -18,19 +20,50 @@ class SaveButton extends ConsumerWidget {
     final scheme = Theme.of(context).colorScheme;
     return IconButton(
       tooltip: saved ? '찜 취소' : '찜하기',
-      onPressed: () {
-        final ok = ref.read(savesControllerProvider).toggle(event);
-        if (!ok) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('연결이 불안정해요. 다시 시도해 주세요')),
-          );
-        }
-      },
+      onPressed: () => _toggle(context, ref),
       icon: Icon(
         Symbols.favorite,
         fill: saved ? 1 : 0,
         color: saved ? scheme.primary : scheme.onSurfaceVariant,
       ),
     );
+  }
+
+  /// 찜 토글 + CMP-07 토스트 (PRD 6절 문구).
+  /// 가장 가까운 ScaffoldMessenger에 띄우므로, 바텀시트 안에서는 시트 위에 보입니다.
+  void _toggle(BuildContext context, WidgetRef ref) {
+    final controller = ref.read(savesControllerProvider);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final result = controller.toggle(event);
+
+    void show(String text, {SnackBarAction? action}) => messenger
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(text),
+          action: action,
+          duration: const Duration(seconds: 2),
+        ),
+      );
+
+    switch (result) {
+      case null:
+        show('연결이 불안정해요. 다시 시도해 주세요');
+      case SaveToggle.saved:
+        final daysLeft = SeoulTime.daysUntil(
+          event.endDate,
+          today: ref.read(todayProvider),
+        );
+        // TODO(NOTI-01): 알림이 켜져 있으면 "찜했어요. 끝나기 3일 전에 알려드릴게요"
+        show(daysLeft >= 0 && daysLeft <= 3 ? '찜했어요. 곧 끝나니 서둘러 주세요' : '찜했어요');
+      case SaveToggle.removed:
+        show(
+          '찜을 취소했어요',
+          action: SnackBarAction(
+            label: '되돌리기',
+            onPressed: () => controller.toggle(event),
+          ),
+        );
+    }
   }
 }

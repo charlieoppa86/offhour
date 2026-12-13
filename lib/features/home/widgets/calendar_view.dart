@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/providers.dart';
 import '../../../core/seoul_time.dart';
 import '../../../data/calendar_repository.dart';
+import '../../../shared/widgets/status_view.dart';
 import '../../../theme/offhour_theme.dart';
 import '../calendar_providers.dart';
 
@@ -283,36 +284,17 @@ class CalendarStatus extends ConsumerWidget {
           .select((a) => a.hasError && !a.hasValue),
     );
     final isEmpty = ref.watch(monthIsEmptyProvider(month));
-    final text2 = context.colors.text2;
 
     if (hasError) {
-      return Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          children: [
-            Text('인터넷 연결을 확인해 주세요', style: TextStyle(color: text2)),
-            const SizedBox(height: 12),
-            OutlinedButton(
-              onPressed: () => ref.invalidate(calendarMonthProvider(month)),
-              child: const Text('다시 시도'),
-            ),
-          ],
-        ),
+      return StatusView.error(
+        onRetry: () => ref.invalidate(calendarMonthProvider(month)),
       );
     }
     if (!isEmpty) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        children: [
-          Text('이번 달 이 조건의 행사가 없어요', style: TextStyle(color: text2)),
-          const SizedBox(height: 12),
-          OutlinedButton(
-            onPressed: () => context.push('/region-select'),
-            child: const Text('필터 바꾸기'),
-          ),
-        ],
-      ),
+    return StatusView(
+      title: '이번 달 이 조건의 행사가 없어요',
+      actionLabel: '필터 바꾸기',
+      onAction: () => context.push('/region-select'),
     );
   }
 }

@@ -80,7 +80,9 @@ HomeScreen (구독 없음)
    │     └ DayCell(날짜) ...... dayCountProvider(날짜) · todayProvider.select(오늘/지난 날)
    │                            · openedDayProvider.select(이 날짜인지)
    │  CalendarStatus ........... monthIsEmptyProvider(달) · 에러 여부만 select
-   │  DaySheet(시트) ........... dayEventsProvider(날짜) / 헤더는 개수만 select
+   │  DaySheet(시트, 자체 ScaffoldMessenger → 찜 토스트가 시트 위에 뜸)
+   │  ├ DaySheetHeader ......... dayEventsProvider(날짜).select(개수) · 종류·지역 필터 · todayProvider.select(지난 날)
+   │  └ DaySheetList ........... dayEventsProvider(날짜) → EventListTile / 로딩은 스켈레톤(CMP-08)
    └ (리스트) ListControls (구독 없음)
       ├ ListPeriodChips ........ listPeriodProvider
       ├ ListCount .............. listViewEventsProvider.select(개수)

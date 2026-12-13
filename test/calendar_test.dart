@@ -9,7 +9,9 @@ import 'package:offhour/features/home/calendar_providers.dart';
 import 'package:offhour/features/home/home_providers.dart';
 import 'package:offhour/features/home/widgets/calendar_view.dart';
 import 'package:offhour/features/home/widgets/day_sheet.dart';
+import 'package:offhour/data/regions.dart';
 import 'package:offhour/shared/widgets/event_list_tile.dart';
+import 'package:offhour/shared/widgets/save_button.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers.dart';
@@ -132,5 +134,97 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('2027년 1월'), findsOneWidget);
     expect(find.text('오늘'), findsOneWidget);
+  });
+
+  group('날짜별 목록 시트 (SCR-004)', () {
+    late FakeSaves saves;
+
+    Future<void> openApp(WidgetTester tester) async {
+      saves = FakeSaves();
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            sharedPreferencesProvider.overrideWithValue(
+              prefs..setBool('onboarding_done', true),
+            ),
+            ...fakeBackend(months: _dec, saves: saves),
+          ],
+          child: const OffhourApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> tapDay(WidgetTester tester, int day) async {
+      await tester.tap(
+        find.descendant(
+          of: find.byWidgetPredicate(
+            (w) => w is DayCell && w.day == DateTime.utc(2026, 12, day),
+          ),
+          matching: find.byType(InkWell),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('찜 토스트는 시트 위에 뜨고, 해제하면 되돌리기', (tester) async {
+      await openApp(tester);
+      await tapDay(tester, 16);
+
+      final hearts = find.descendant(
+        of: find.byType(DaySheet),
+        matching: find.byType(SaveButton),
+      );
+      expect(hearts, findsNWidgets(2));
+
+      // a는 18일 종료(이틀 남음) → 서두르라는 문구
+      await tester.tap(hearts.first);
+      await tester.pump();
+      final toast = find.descendant(
+        of: find.byType(DaySheet),
+        matching: find.text('찜했어요. 곧 끝나니 서둘러 주세요'),
+      );
+      expect(toast, findsOneWidget);
+      expect(saves.ids, {'a'});
+
+      await tester.tap(hearts.first);
+      await tester.pump();
+      expect(find.text('찜을 취소했어요'), findsOneWidget);
+      expect(saves.ids, isEmpty);
+      await tester.pump(const Duration(milliseconds: 500)); // 토스트가 다 올라온 뒤 탭
+
+      await tester.tap(find.text('되돌리기'));
+      await tester.pump();
+      expect(saves.ids, {'a'});
+      await tester.pumpAndSettle(const Duration(seconds: 3));
+    });
+
+    testWidgets('지난 날짜는 개수 없이 안내만', (tester) async {
+      await openApp(tester);
+      await tapDay(tester, 10);
+      expect(find.text('12월 10일 (목)'), findsOneWidget);
+      expect(find.text('지난 날짜예요. 오늘 이후 날짜를 골라 주세요'), findsOneWidget);
+      expect(find.byType(EventListTile), findsNothing);
+    });
+
+    testWidgets('빈 날: 종류에 맞는 조사 + 필터 요약', (tester) async {
+      await openApp(tester);
+      await tester.tap(find.text('팝업'));
+      await tester.pumpAndSettle();
+      await tapDay(tester, 30); // 30일은 전시(b)만 있음
+      expect(find.text('12월 30일 (수) · 0곳'), findsOneWidget);
+      expect(
+        find.descendant(of: find.byType(DaySheet), matching: find.text('팝업')),
+        findsOneWidget,
+      );
+      expect(find.text('이 날은 열린 팝업이 없어요'), findsOneWidget);
+    });
+  });
+
+  test('지역 요약: 0·1·2·3곳 이상, 순서는 지역 목록 순', () {
+    expect(Regions.summary(const []), '전체 지역');
+    expect(Regions.summary(const ['yongsan']), '용산');
+    expect(Regions.summary(const ['yongsan', 'seongsu']), '성수, 용산');
+    expect(Regions.summary(const ['gangnam', 'hongdae', 'seongsu']), '성수 외 2곳');
   });
 }

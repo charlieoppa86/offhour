@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../shared/widgets/event_list_tile.dart';
+import '../../../shared/widgets/skeleton.dart';
 import '../home_providers.dart';
 
 /// C-13 행사 리스트. 결과(IList)만 구독합니다.
@@ -35,13 +36,8 @@ class EventListSliver extends ConsumerWidget {
         ),
       ),
       AsyncError() => const _Message('인터넷 연결을 확인해 주세요'),
-      // TODO(CMP-08): 스켈레톤
-      _ => const SliverToBoxAdapter(
-        child: Padding(
-          padding: EdgeInsets.all(40),
-          child: Center(child: CircularProgressIndicator()),
-        ),
-      ),
+      // CMP-08: 실제 아이템과 같은 크기의 스켈레톤 5개 (SCR-003 3절)
+      _ => const EventListSkeletonSliver(),
     };
   }
 }
