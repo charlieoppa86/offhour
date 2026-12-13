@@ -281,7 +281,7 @@ Firestore·Cloud Functions 호출 결과를 PRD의 상태 표기에 맞춥니다
 | WEB-01 | `/e/{eventId}` | Hosting → Cloud Function `ssrEvent`(서울)로 연결, 서버에서 HTML 생성. `Cache-Control: public, max-age=300, s-maxage=3600` 으로 CDN 캐시 | 공유·행사 페이지. 이미지·이름·기간·주소·운영 시간 + 앱 설치 버튼. 미리보기(OG) 태그, 구조화 데이터(JSON-LD). 종료된 행사는 "끝난 행사예요" + 같은 지역 진행 중 행사 링크. 없는 행사는 404 페이지 |
 | WEB-02 | `/` | 정적 HTML (+ Firebase JS SDK) | 랜딩 페이지. UVP 문구 A/B, 사전 신청 폼 → 호출 함수 `joinWaitlist`(ADM이 아닌 공개 onCall, App Check 적용) |
 | WEB-03 | `https://charlieoppa86.github.io/offhour/terms/`, `/privacy/`, `/sources/` | GitHub Pages (저장소 `legal/`, `.github/workflows/legal-pages.yml`) | 이용약관·개인정보 처리방침·데이터 출처 공개 주소 (스토어 심사 필수). 앱도 같은 주소를 앱 안 브라우저로 엶 |
-| WEB-04 | `admin.offhour.app` | **Next.js 정적 내보내기**(`output: 'export'`) 결과를 Hosting 두 번째 사이트에 배포 | 관리자 웹 (4-2절, 5절). Google 로그인 + 관리자 권한 |
+| WEB-04 | 지금 `https://offhour-admin.web.app` (Hosting 사이트 `offhour-admin`, 대상 이름 `admin`) → 도메인 구입 후 `admin.offhour.app` 연결 | **Next.js 정적 내보내기**(`output: 'export'`) 결과를 Hosting 두 번째 사이트에 배포. Auth 승인 도메인에 `offhour-admin.web.app`·`offhour-admin.firebaseapp.com` 추가됨 | 관리자 웹 (4-2절, 5절). Google 로그인 + 관리자 권한 |
 | WEB-05 | `/sitemap.xml` | Cloud Function `sitemap`, CDN 6시간 캐시 | 공개 행사 페이지·랜딩 주소 목록 |
 | WEB-06 | `/robots.txt`, `/app-ads.txt` | 정적 파일 | 검색 로봇 규칙, AdMob 판매자 확인 |
 
@@ -452,7 +452,7 @@ export const collectExhibitions = onSchedule(
 |---|---|---|
 | iOS key | 번들 ID `app.offhour` | Firestore(`firestore`·`datastore`), Auth(`identitytoolkit`·`securetoken`), `firebaseinstallations`, `fcmregistrations`, `firebaseremoteconfig`·`firebaseremoteconfigrealtime`, `firebase`, `firebaseappcheck`, `firebasestorage`, `firebaserules`, `cloudconfig` |
 | Android key | 패키지 `app.offhour` + 디버그 키 SHA-1 | (위와 같음) |
-| Browser key | `localhost:3000`, `127.0.0.1:3000`, `offhour-2026.firebaseapp.com`, `offhour-2026.web.app`, `admin.offhour.app` | (위와 같음) |
+| Browser key | `localhost:3000`, `127.0.0.1:3000`, `offhour-2026.firebaseapp.com`, `offhour-2026.web.app`, `offhour-admin.web.app`, `offhour-admin.firebaseapp.com`, `admin.offhour.app` | (위와 같음) |
 
 - 뺀 API: Vertex AI(`firebasevertexai`)·ML·Cloud SQL 등 과금되거나 쓰지 않는 것. **앱에 새 Firebase 기능을 붙여 요청이 `API_KEY_SERVICE_BLOCKED`로 실패하면 그 API를 허용 목록에 추가**합니다.
 - **출시 전 할 일**: Android 출시(업로드) 키와 Play 앱 서명 키의 SHA-1을 Android key에 추가. 관리자 웹 주소가 바뀌면 Browser key에 추가.

@@ -1,6 +1,6 @@
 # 오프아워 관리자 웹
 
-Next.js 정적 내보내기(`output: 'export'`) → Firebase Hosting `admin.offhour.app`. 설계는 [docs/api.md 4-2절](../docs/api.md).
+Next.js 정적 내보내기(`output: 'export'`) → Firebase Hosting `https://offhour-admin.web.app` (도메인 구입 후 `admin.offhour.app`). 배포: `npm run build` → 저장소 루트에서 `firebase deploy --only hosting:admin`. 설계는 [docs/api.md 4-2절](../docs/api.md).
 
 ```bash
 cp .env.example .env.local         # Firebase 웹 앱(offhour-admin) 설정 값 채우기

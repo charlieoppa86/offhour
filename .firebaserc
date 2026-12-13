@@ -1,5 +1,15 @@
 {
   "projects": {
     "default": "offhour-2026"
-  }
+  },
+  "targets": {
+    "offhour-2026": {
+      "hosting": {
+        "admin": [
+          "offhour-admin"
+        ]
+      }
+    }
+  },
+  "etags": {}
 }
