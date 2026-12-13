@@ -15,12 +15,12 @@ import '../shared/widgets/placeholder_screen.dart';
 import '../data/event_summary.dart';
 import '../features/event_detail/event_detail_screen.dart';
 import '../features/saves/my_calendar_screen.dart';
+import '../features/report/report_sheet.dart';
 import 'main_shell.dart';
 import 'sheet_page.dart';
 
 /// 라우트 표는 ia.md 2절 "Flutter 라우트 매핑"과 같습니다.
-/// 바텀시트·다이얼로그 화면(SCR-015)은 지금은 페이지로 두고,
-/// 화면을 만들 때 시트/다이얼로그 Page로 바꿉니다.
+/// 바텀시트 화면(SCR-015·017)은 SheetPage로 엽니다.
 final rootNavigatorKey = GlobalKey<NavigatorState>();
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -125,7 +125,17 @@ final routerProvider = Provider<GoRouter>((ref) {
             _ => null,
           },
         ),
-        routes: [page('report', 'SCR-015', '정보 오류 신고', root: true)],
+        routes: [
+          // SCR-015 정보 오류 신고: 상세 위 바텀시트
+          GoRoute(
+            path: 'report',
+            parentNavigatorKey: rootNavigatorKey,
+            pageBuilder: (_, state) => SheetPage(
+              key: state.pageKey,
+              child: ReportSheet(eventId: state.pathParameters['eventId']!),
+            ),
+          ),
+        ],
       ),
       page('/submit', 'SCR-016', '행사 제보', root: true),
       // SCR-017: 홈 지역 칩·설정 "관심 지역"에서 여는 바텀시트

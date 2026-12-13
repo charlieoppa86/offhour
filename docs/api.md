@@ -163,7 +163,7 @@ Firestore·Cloud Functions 호출 결과를 PRD의 상태 표기에 맞춥니다
 ### API-010. 찜한 행사 최신 정보 비교
 | 항목 | 내용 |
 |---|---|
-| 방식 | 조회 `events` where `documentId in [최대 30개]` and `status == "published"`. 30개씩 나눠 조회 |
+| 방식 | 찜한 행사마다 문서 읽기 `events/{eventId}` (동시에). 숨김·삭제는 보안 규칙이 거부 → "내려감". ⚠️ `documentId in [...]` 조회는 쓰지 않음: 규칙이 문서마다 따로 검사해서 찜 중 하나라도 숨김·삭제면 조회 전체가 거부됨 (에뮬레이터로 확인) |
 | 앱 처리 | 결과에 없는 찜 → `changed="removed"` / 기간이 다르면 찜 기간 갱신 + `changed="period"` + 알림 재예약 / `syncedAt` 갱신 |
 | 호출 시점 | SCR-006 진입 시 마지막 비교 후 1시간 경과, 당겨서 새로고침 |
 | 읽기 비용 | 찜 개수만큼 |

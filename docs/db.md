@@ -180,6 +180,7 @@ Firestore
 | `uid` | string | 필수 | 신고한 사용자 |
 | `reason` | string | 필수 | `period` / `place` / `hours` / `ended` / `other` |
 | `memo` | string | 선택 | 기타 사유 (최대 100자) |
+| `day` | string | 필수 | 신고한 날 `yyyymmdd` (서울). 보안 규칙이 문서 ID와 맞는지 확인 |
 | `status` | string | 필수 | `open`(접수) / `resolved`(수정함) / `rejected`(문제없음) |
 | `createdAt` | timestamp | 필수 | |
 | `resolvedAt` | timestamp | 선택 | |

@@ -10,6 +10,7 @@ import 'package:offhour/data/event_detail.dart';
 import 'package:offhour/data/event_summary.dart';
 import 'package:offhour/features/event_detail/external_actions.dart';
 import 'package:offhour/features/notifications/ending_reminders.dart';
+import 'package:offhour/features/report/report_gateway.dart';
 import 'package:offhour/features/notifications/notification_gateways.dart';
 import 'package:offhour/features/notifications/notification_providers.dart';
 import 'package:offhour/features/saves/saves_providers.dart';
@@ -49,7 +50,9 @@ List<Override> fakeBackend({
   Map<String, Object?> details = const {},
   FakeExternalActions? external,
   FakeSync? sync,
+  FakeReports? reports,
 }) => [
+  reportGatewayProvider.overrideWithValue(reports ?? FakeReports()),
   savesSyncProvider.overrideWithValue(sync ?? FakeSync()),
   // 행사 상세: EventDetail = 성공, null = 찾을 수 없음, Exception = 네트워크 오류, 없으면 계속 로딩
   eventDetailProvider.overrideWith(
@@ -186,4 +189,24 @@ class FakeExternalActions implements ExternalActions {
 
   @override
   Future<void> share(String text, {Rect? origin}) async => shared.add(text);
+}
+
+/// 신고 전송 흉내. [result]: 서버 응답. [hold]가 있으면 그 Future가 끝날 때까지 전송 중.
+class FakeReports implements ReportGateway {
+  FakeReports({this.result = ReportResult.created});
+
+  ReportResult result;
+  Completer<void>? hold;
+  final sent = <(String, ReportReason, String?)>[];
+
+  @override
+  Future<ReportResult> submit({
+    required String eventId,
+    required ReportReason reason,
+    String? memo,
+  }) async {
+    sent.add((eventId, reason, memo));
+    await hold?.future;
+    return result;
+  }
 }

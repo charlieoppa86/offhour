@@ -115,19 +115,10 @@ class SavesSync {
     try {
       final db = _ref.read(firestoreProvider);
       final ids = saved.map((s) => s.summary.id).toList();
-      final latest = <String, EventSummary>{};
-      // Firestore `in` 조건은 30개까지 → 30개씩 나눠 조회 (UC-05)
-      for (var i = 0; i < ids.length; i += 30) {
-        final chunk = ids.sublist(i, (i + 30).clamp(0, ids.length));
-        final snap = await db
-            .collection('events')
-            .where(FieldPath.documentId, whereIn: chunk)
-            .where('status', isEqualTo: 'published')
-            .get(const GetOptions(source: Source.server));
-        for (final d in snap.docs) {
-          latest[d.id] = EventSummary.fromMap({...d.data(), 'id': d.id});
-        }
-      }
+      // 한 건씩 읽습니다. `documentId in [...]` 조회는 보안 규칙이 문서마다 따로 검사해서,
+      // 찜 중 하나라도 숨김·삭제되면 조회 전체가 거부됩니다 (에뮬레이터로 확인). 읽기 비용은 같음.
+      final results = await Future.wait(ids.map((id) => _fetch(db, id)));
+      final latest = {for (final e in results.nonNulls) e.id: e};
 
       final batch = db.batch();
       syncUpdates(saved, latest).forEach((id, fields) {
@@ -144,6 +135,22 @@ class SavesSync {
       // 오프라인 등: 저장본 그대로 (UC-02)
     } finally {
       _running = false;
+    }
+  }
+
+  /// 공개 중이면 요약, 숨김·삭제·없음(보안 규칙 거부 포함)이면 null.
+  /// 그 밖의 오류(오프라인 등)는 그대로 던져 이번 비교를 통째로 건너뜁니다.
+  static Future<EventSummary?> _fetch(FirebaseFirestore db, String id) async {
+    try {
+      final d = await db
+          .doc('events/$id')
+          .get(const GetOptions(source: Source.server));
+      final data = d.data();
+      if (data == null || data['status'] != 'published') return null;
+      return EventSummary.fromMap({...data, 'id': id});
+    } on FirebaseException catch (e) {
+      if (e.code == 'permission-denied' || e.code == 'not-found') return null;
+      rethrow;
     }
   }
 }
