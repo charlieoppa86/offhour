@@ -22,6 +22,11 @@ const row: SeoulRow = {
   PRO_TIME: "10:00~19:00 (월 휴관)",
 };
 
+test("toExhibition: 제목의 HTML 엔티티 풀기", () => {
+  const ex = toExhibition({ ...row, TITLE: "제58회 정기전 &ldquo;형상조각의 오늘&rdquo; &#8231; &lt;특별&gt;" }, "2026-12-13") as Exhibition;
+  assert.equal(ex.title, "제58회 정기전 “형상조각의 오늘” ‧ <특별>");
+});
+
 test("cultcode", () => {
   assert.equal(cultcode(row.HMPG_ADDR), "160198");
   assert.equal(cultcode("https://example.com"), null);
@@ -29,6 +34,7 @@ test("cultcode", () => {
 
 test("toExhibition: 필드 변환", () => {
   assert.deepEqual(toExhibition(row, "2026-12-13"), {
+    source: "seoul_api",
     sourceId: "160198",
     title: "[예술의전당] 겨울 특별전",
     brand: "예술의전당",

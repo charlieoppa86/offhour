@@ -6,6 +6,8 @@
  * 원본 ID도 따로 없어서 문화포털 링크(HMPG_ADDR)의 cultcode를 sourceId로 씁니다.
  */
 
+import { decodeEntities } from "../lib/html";
+
 export const SEOUL_CATEGORY = "전시/미술";
 const PAGE_SIZE = 1000; // API 한 번 최대 건수
 const TIMEOUT_MS = 20_000;
@@ -27,8 +29,11 @@ export type SeoulRow = {
   PRO_TIME?: string;
 };
 
+export type Source = "seoul_api" | "culture_api";
+
 /** 행사로 쓸 수 있게 정리한 값 (지역·주소는 아직 모름) */
 export type Exhibition = {
+  source: Source;
   sourceId: string;
   title: string;
   brand?: string;
@@ -39,6 +44,8 @@ export type Exhibition = {
   officialUrl?: string;
   gu: string;
   place: string;
+  /** 원본이 주는 공연장 주소 (EXT-02 상세). 카카오를 못 쓸 때 화면 주소로 씀 */
+  placeAddr?: string;
   point?: { lat: number; lng: number };
 };
 
@@ -88,18 +95,19 @@ const ymd = (s?: string) => {
   return m ? m[1] : null;
 };
 
-const text = (s?: string) => {
-  const t = s?.replace(/\s+/g, " ").trim();
+/** 공백 정리 + HTML 엔티티 풀기 (원본에 "&ldquo;" 등이 섞여 옴) */
+export const text = (s?: string) => {
+  const t = (s === undefined ? s : decodeEntities(s))?.replace(/\s+/g, " ").trim();
   return t ? t : undefined;
 };
 
-const httpUrl = (s?: string) => {
+export const httpUrl = (s?: string) => {
   const t = s?.trim();
   return t && /^https?:\/\//.test(t) ? t : undefined;
 };
 
 /** db.md 2-1: 행사명 최대 80자 */
-function clampTitle(title: string): string {
+export function clampTitle(title: string): string {
   const chars = Array.from(title);
   return chars.length <= 80 ? title : chars.slice(0, 79).join("") + "…";
 }
@@ -110,7 +118,7 @@ export function cultcode(hmpgAddr?: string): string | null {
 }
 
 /** 좌표가 서울 근처일 때만 (원본에 0이나 뒤바뀐 값이 섞일 수 있음) */
-function seoulPoint(lat?: string, lng?: string): { lat: number; lng: number } | undefined {
+export function seoulPoint(lat?: string, lng?: string): { lat: number; lng: number } | undefined {
   let a = Number(lat);
   let b = Number(lng);
   if (a > 100 && b < 100) [a, b] = [b, a];
@@ -132,6 +140,7 @@ export function toExhibition(row: SeoulRow, today: string): Exhibition | SkipRea
 
   const brand = text(row.ORG_NAME);
   return {
+    source: "seoul_api",
     sourceId,
     title: clampTitle(title),
     brand: brand && brand !== "기타" ? brand : undefined,
@@ -146,8 +155,10 @@ export function toExhibition(row: SeoulRow, today: string): Exhibition | SkipRea
   };
 }
 
-/** 카카오로 주소를 못 얻었을 때 화면에 보일 주소 */
-export function fallbackAddress(ex: Pick<Exhibition, "gu" | "place">): string {
+/** 카카오로 주소를 못 얻었을 때 화면에 보일 주소. 원본 주소가 있으면 그것 + 장소 이름 */
+export function fallbackAddress(ex: Pick<Exhibition, "gu" | "place" | "placeAddr">): string {
+  const addr = ex.placeAddr?.replace(/^서울특별시\s*/, "서울 ");
+  if (addr?.startsWith("서울 ")) return displayAddress(addr, ex.place);
   return ["서울", ex.gu, ex.place].filter(Boolean).join(" ");
 }
 

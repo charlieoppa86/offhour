@@ -6,6 +6,8 @@ import { AREA_RULES, regionFromArea, regionFromGuOnly, type Area } from "../../.
 import { rebuildCalendars } from "../lib/calendars";
 import { monthsBetween, searchTokens } from "../lib/event-fields";
 import { addressFromPoint, areaFromPoint } from "../lib/kakao";
+import { fetchCultureDetail, fetchCultureExhibitions, toCultureExhibition, withDetail, type CultureDetail } from "./culture-events";
+import { isSameEvent, type EventKey } from "./dedupe";
 import {
   displayAddress,
   fallbackAddress,
@@ -13,13 +15,16 @@ import {
   seoulToday,
   toExhibition,
   type Exhibition,
+  type Source,
 } from "./seoul-events";
 
 /**
  * FN-01 전시 자동 수집 (api.md 5-1). 매일 05:00 (서울).
  *
- * 서울시 문화행사(EXT-01) 전시/미술 → 지난 행사 제외 → 지역 판정(11개 밖은 저장 안 함)
- * → events/seoul_api_{cultcode}에 새로 만들기·갱신 → 바뀐 달의 월 묶음을 한 번에 다시 만듦.
+ * 서울시 문화행사(EXT-01) 전시/미술 + 한눈에보는문화정보(EXT-02) 서울 전시 → 지난 행사 제외
+ * → 출처끼리·기존 행사와 같은 전시는 하나만 (서울시 먼저) → 지역 판정(11개 밖은 저장 안 함)
+ * → events/{source}_{sourceId}에 새로 만들기·갱신 → 바뀐 달의 월 묶음을 한 번에 다시 만듦.
+ * 한 출처가 실패해도 다른 출처는 처리합니다 (둘 다 실패하면 실패).
  *
  * 지켜야 할 것
  * - 운영자가 숨김·삭제한 행사는 다시 공개하지 않음 (status는 처음 만들 때만 정함)
@@ -29,10 +34,10 @@ import {
 
 const SEOUL_OPENAPI_KEY = defineSecret("SEOUL_OPENAPI_KEY");
 const KAKAO_REST_KEY = defineSecret("KAKAO_REST_KEY");
+const DATA_GO_KR_KEY = defineSecret("DATA_GO_KR_KEY");
 
 export const JOB = "job:collect-exhibitions";
-const SOURCE = "seoul_api";
-const SOURCE_NAME = "서울문화포털";
+const SOURCE_NAME: Record<Source, string> = { seoul_api: "서울문화포털", culture_api: "문화포털" };
 const JOB_RUN_TTL_DAYS = 30; // db.md 8절
 
 export type Kakao = {
@@ -102,8 +107,8 @@ export function eventFields(ex: Exhibition, place: { region: string; address: st
     geo: ex.point ? new GeoPoint(ex.point.lat, ex.point.lng) : null,
     imageUrl: ex.imageUrl ?? null,
     officialUrl: ex.officialUrl ?? null,
-    sourceName: SOURCE_NAME,
-    source: SOURCE,
+    sourceName: SOURCE_NAME[ex.source],
+    source: ex.source,
     sourceId: ex.sourceId,
     searchTokens: searchTokens(ex.title, ex.brand),
   };
@@ -133,50 +138,142 @@ function forWrite(fields: Fields, isUpdate: boolean) {
 }
 
 export type CollectResult = {
-  fetched: number;
+  /** 출처별 받은 건수, 실패하면 오류 문구 */
+  sources: Partial<Record<Source, number | string>>;
   created: number;
   updated: number;
   unchanged: number;
   skipped: Record<string, number>;
   kakaoCalls: number;
+  detailCalls: number;
   months: string[];
 };
 
+export type CultureClient = {
+  list(): Promise<Record<string, string>[]>;
+  detail(seq: string): Promise<CultureDetail | null>;
+};
+
+const docId = (ex: Pick<Exhibition, "source" | "sourceId">) => `${ex.source}_${ex.sourceId}`;
+
+/** 저장된 주소 "서울 마포구 …"에서 구 */
+const guFromAddress = (address: unknown) =>
+  typeof address === "string" ? (address.match(/^서울(?:특별시)?\s+(\S+[구군])/)?.[1] ?? "") : "";
+
+/** 같은 전시가 이미 있는지 볼 기존 행사: 아직 안 끝난 것 전부 (수동 등록 포함) */
+async function existingKeys(today: string): Promise<(EventKey & { id: string })[]> {
+  const snap = await getFirestore().collection("events").where("endDate", ">=", today).select("title", "address").get();
+  return snap.docs.map((d) => ({ id: d.id, title: String(d.get("title") ?? ""), gu: guFromAddress(d.get("address")) }));
+}
+
+/**
+ * 같은 전시는 하나만. 순서가 우선순위(서울시 → 문화정보).
+ * 자기 문서가 이미 있으면 그대로 두고, 다른 문서(다른 출처·수동 등록)나 이번에 먼저 고른 것과 같으면 건너뜁니다.
+ */
+export function pickUnique(
+  list: Exhibition[],
+  existing: (EventKey & { id: string })[],
+): { picked: Exhibition[]; duplicates: number } {
+  const own = new Set(existing.map((e) => e.id));
+  const picked: Exhibition[] = [];
+  let duplicates = 0;
+  for (const ex of list) {
+    const id = docId(ex);
+    const dup =
+      !own.has(id) && (existing.some((e) => e.id !== id && isSameEvent(e, ex)) || picked.some((p) => isSameEvent(p, ex)));
+    if (dup) duplicates++;
+    else picked.push(ex);
+  }
+  return { picked, duplicates };
+}
+
+/** 문화정보 상세를 다시 받을지: 새 행사이거나 좌표가 바뀐 경우 (구를 모르면 상세 주소로 알아냄) */
+function needsDetail(ex: Exhibition, old: DocumentData | undefined): boolean {
+  if (ex.source !== "culture_api") return false;
+  if (ex.gu && !AREA_RULES.some((r) => r.gu === ex.gu)) return false; // 11개 지역 밖 구는 상세 불필요
+  return !old || !samePoint(old.geo, ex.point);
+}
+
+/** 상세를 안 받을 때는 예전에 상세로 저장한 링크·포스터를 유지 (매일 바뀐 것으로 보이지 않게) */
+function keepDetail(ex: Exhibition, old: DocumentData | undefined): Exhibition {
+  if (ex.source !== "culture_api" || !old) return ex;
+  return { ...ex, officialUrl: old.officialUrl ?? ex.officialUrl, imageUrl: old.imageUrl ?? ex.imageUrl };
+}
+
 export async function collectExhibitionsOnce(opts: {
   seoulKey: string;
+  culture: CultureClient | null;
   kakao: Kakao | null;
   today?: string;
   fetchRows?: typeof fetchSeoulExhibitions;
 }): Promise<CollectResult> {
   const today = opts.today ?? seoulToday();
-  const rows = await (opts.fetchRows ?? fetchSeoulExhibitions)(opts.seoulKey);
+  const result: CollectResult = { sources: {}, created: 0, updated: 0, unchanged: 0, skipped: {}, kakaoCalls: 0, detailCalls: 0, months: [] };
+  const skip = (reason: string, n = 1) => (result.skipped[reason] = (result.skipped[reason] ?? 0) + n);
 
-  const result: CollectResult = { fetched: rows.length, created: 0, updated: 0, unchanged: 0, skipped: {}, kakaoCalls: 0, months: [] };
-  const skip = (reason: string) => (result.skipped[reason] = (result.skipped[reason] ?? 0) + 1);
+  // ① 출처별로 받기 (한쪽이 실패해도 계속)
+  const list: Exhibition[] = [];
+  const seen = new Set<string>();
+  const add = (ex: Exhibition | string) => {
+    if (typeof ex === "string") return skip(ex);
+    if (seen.has(docId(ex))) return skip("duplicate"); // 같은 출처에서 두 번 오면 앞의 것(최근 등록)만
+    seen.add(docId(ex));
+    list.push(ex);
+  };
 
-  // 같은 cultcode가 두 번 오면 앞의 것(최근 등록)만
-  const items = new Map<string, Exhibition>();
-  for (const row of rows) {
-    const ex = toExhibition(row, today);
-    if (typeof ex === "string") skip(ex);
-    else if (items.has(ex.sourceId)) skip("duplicate");
-    else items.set(ex.sourceId, ex);
+  const [seoul, culture] = await Promise.allSettled([
+    (opts.fetchRows ?? fetchSeoulExhibitions)(opts.seoulKey),
+    opts.culture ? opts.culture.list() : Promise.resolve(null),
+  ]);
+  if (seoul.status === "fulfilled") {
+    result.sources.seoul_api = seoul.value.length;
+    for (const row of seoul.value) add(toExhibition(row, today));
+  } else {
+    result.sources.seoul_api = String(seoul.reason);
+    logger.error("서울시 문화행사 받기 실패", { err: String(seoul.reason) });
   }
-  if (items.size === 0) return result;
+  if (culture.status === "fulfilled" && culture.value) {
+    result.sources.culture_api = culture.value.length;
+    for (const item of culture.value) add(toCultureExhibition(item, today));
+  } else if (culture.status === "rejected") {
+    result.sources.culture_api = String(culture.reason);
+    logger.error("문화정보 받기 실패", { err: String(culture.reason) });
+  }
+  const failed = Object.values(result.sources).filter((v) => typeof v === "string");
+  if (failed.length > 0 && failed.length === Object.keys(result.sources).length) {
+    throw new Error(`모든 출처 실패: ${failed.join(" / ")}`);
+  }
+  if (list.length === 0) return result;
+
+  // ② 같은 전시는 하나만
+  const { picked, duplicates } = pickUnique(list, await existingKeys(today));
+  if (duplicates) skip("duplicate", duplicates);
+  if (picked.length === 0) return result;
 
   const db = getFirestore();
-  const refs = [...items.keys()].map((id) => db.doc(`events/${SOURCE}_${id}`));
-  const snaps = await db.getAll(...refs);
+  const snaps = await db.getAll(...picked.map((ex) => db.doc(`events/${docId(ex)}`)));
+  const byId = new Map(picked.map((ex) => [docId(ex), ex]));
   const months = new Set<string>();
   const writer = db.bulkWriter();
 
   for (const snap of snaps) {
-    const ex = items.get(snap.id.slice(SOURCE.length + 1))!;
     const old = snap.exists ? snap.data() : undefined;
+    let ex = byId.get(snap.id)!;
 
     if (old && old.updatedBy !== JOB) {
       skip("edited-by-admin");
       continue;
+    }
+
+    if (opts.culture && needsDetail(ex, old)) {
+      result.detailCalls++;
+      const detail = await opts.culture.detail(ex.sourceId).catch((err) => {
+        logger.warn("문화정보 상세 실패", { sourceId: ex.sourceId, err: String(err) });
+        return null;
+      });
+      ex = withDetail(ex, detail);
+    } else {
+      ex = keepDetail(ex, old);
     }
 
     const place = await resolvePlace(ex, old, opts.kakao);
@@ -214,6 +311,11 @@ export async function collectExhibitionsOnce(opts: {
   return result;
 }
 
+export function cultureClient(key: string): CultureClient | null {
+  if (!key) return null;
+  return { list: () => fetchCultureExhibitions(key), detail: (seq) => fetchCultureDetail(seq, key) };
+}
+
 export function kakaoClient(key: string): Kakao | null {
   if (!key) return null;
   return { area: (p) => areaFromPoint(p, key), address: (p) => addressFromPoint(p, key) };
@@ -223,7 +325,7 @@ export const collectExhibitions = onSchedule(
   {
     schedule: "0 5 * * *",
     timeZone: "Asia/Seoul",
-    secrets: [SEOUL_OPENAPI_KEY, KAKAO_REST_KEY],
+    secrets: [SEOUL_OPENAPI_KEY, KAKAO_REST_KEY, DATA_GO_KR_KEY],
     retryCount: 1,
     timeoutSeconds: 540,
     memory: "512MiB",
@@ -252,6 +354,7 @@ export const collectExhibitions = onSchedule(
     try {
       const result = await collectExhibitionsOnce({
         seoulKey: SEOUL_OPENAPI_KEY.value(),
+        culture: cultureClient(DATA_GO_KR_KEY.value()),
         kakao: kakaoClient(KAKAO_REST_KEY.value()),
       });
       logger.info("전시 수집 완료", result);
