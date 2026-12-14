@@ -75,3 +75,24 @@ export async function searchNaver(
   const items = (JSON.parse(body) as { items?: RawItem[] }).items ?? [];
   return items.map((i) => toHit(i, kind)).filter((h): h is SearchHit => h !== null);
 }
+
+type RawImage = { link?: string; thumbnail?: string; sizewidth?: string; sizeheight?: string };
+
+/**
+ * 이미지 검색 (API HUB Application에서 "검색 > 이미지"를 켜야 함. 꺼져 있으면 401).
+ * 원본 주소(link)만, 너무 작은 이미지(가로·세로 200 미만)는 뺌. 정확도순.
+ */
+export async function searchNaverImages(query: string, keys: NaverKeys, fetchFn: FetchFn = fetch): Promise<string[]> {
+  const params = new URLSearchParams({ query, display: "10", sort: "sim", filter: "large" });
+  const res = await fetchFn(`${NAVER_BASE}/image?${params}`, {
+    headers: { "X-NCP-APIGW-API-KEY-ID": keys.id, "X-NCP-APIGW-API-KEY": keys.secret },
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  const body = await res.text();
+  if (!res.ok) throw new Error(`네이버 이미지 검색 ${res.status}: ${body.slice(0, 120)}`);
+  const items = (JSON.parse(body) as { items?: RawImage[] }).items ?? [];
+  return items
+    .filter((i) => Number(i.sizewidth ?? 0) >= 200 && Number(i.sizeheight ?? 0) >= 200)
+    .map((i) => i.link?.trim() ?? "")
+    .filter((u) => /^https?:\/\//.test(u));
+}

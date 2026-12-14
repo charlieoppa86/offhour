@@ -6,6 +6,7 @@ setGlobalOptions({ region: "asia-northeast3", maxInstances: 10 });
 initializeApp();
 
 export { adminSaveEvent, adminSetEventStatus } from "./admin/events";
+export { adminPrepareImage } from "./admin/images";
 export { adminResolveSubmission } from "./admin/submissions";
 export { collectExhibitions } from "./jobs/collect-exhibitions";
 export { collectPopupCandidates } from "./jobs/collect-popup-candidates";

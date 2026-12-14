@@ -8,6 +8,7 @@ import {
   type EventFormValues,
   type EventInput,
 } from "@shared/event-schema";
+import { ImageField } from "@/components/image-field";
 import { FUNCTIONS_REGION, getFirebaseApp } from "@/lib/firebase";
 import { CATEGORIES, REGIONS } from "@/lib/regions";
 
@@ -58,9 +59,11 @@ function Field({ label, error, required, children }: {
  * 행사 등록·수정 폼. 저장은 반드시 ADM-01 adminSaveEvent 함수로만 합니다
  * (월 묶음 calendars 재생성이 함수 안에 있음, docs/api.md 4-2절).
  */
-export function EventForm({ eventId, initial = emptyEventForm, onSaved }: {
+export function EventForm({ eventId, initial = emptyEventForm, onSaved, autoImageGroupId }: {
   eventId?: string;
   initial?: EventFormValues;
+  /** 팝업 후보 묶음으로 시작했으면 그 묶음 ID: 대표 이미지가 비어 있을 때 자동으로 찾아 넣습니다 */
+  autoImageGroupId?: string;
   /** 저장 직후 할 일 (예: 제보 처리). 돌려준 문구를 저장 안내 뒤에 붙입니다. 실패하면 오류로 보여 줍니다. */
   onSaved?: (eventId: string) => Promise<string | void>;
 }) {
@@ -169,9 +172,12 @@ export function EventForm({ eventId, initial = emptyEventForm, onSaved }: {
       <Field label="브랜드·주최" error={errors.brand}>
         <input className={inputClass} value={values.brand} onChange={set("brand")} />
       </Field>
-      <Field label="대표 이미지 URL (4:5 권장)" error={errors.imageUrl}>
-        <input type="url" className={inputClass} value={values.imageUrl} onChange={set("imageUrl")} />
-      </Field>
+      <ImageField
+        value={values.imageUrl ?? ""}
+        onChange={(url) => setValues((v) => ({ ...v, imageUrl: url }))}
+        error={errors.imageUrl}
+        autoGroupId={autoImageGroupId}
+      />
       <Field label="공식 페이지 URL" error={errors.officialUrl}>
         <input type="url" className={inputClass} value={values.officialUrl} onChange={set("officialUrl")} />
       </Field>

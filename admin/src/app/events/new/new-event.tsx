@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { EventForm } from "@/components/event-form";
 import { emptyEventForm, type EventFormValues } from "@shared/event-schema";
+import { popupDraft } from "@shared/popup-draft";
 import { REGION_CODES } from "@/lib/regions";
 import { Facts } from "@/app/candidates/candidate-list";
 import { CHANNEL_LABELS, decideGroups, fetchGroup, fetchGroupPosts, type GroupPost, type PopupGroup } from "@/lib/candidates";
@@ -16,7 +17,8 @@ type LoadState =
 
 /**
  * 제보로 시작하면: 행사명·공식 링크·지역을 채우고, 저장하면 제보를 "등록됨"으로 처리해 제보자에게 알립니다.
- * 팝업 후보 묶음(ADM-03)으로 시작하면: 지역·종류(팝업)만 채우고, 저장하면 묶음과 그 안의 글을 "등록함"으로 바꿉니다.
+ * 팝업 후보 묶음(ADM-03)으로 시작하면: 글에서 찾은 정보로 폼을 미리 채우고(행사명·브랜드 초안, 기간·주소·운영 시간,
+ * 대표 이미지 자동 찾기), 저장하면 묶음과 그 안의 글을 "등록함"으로 바꿉니다. 미리 채운 값은 운영자가 확인·수정합니다.
  */
 export function NewEvent() {
   const params = useSearchParams();
@@ -99,11 +101,20 @@ function FromGroup({ id }: { id: string }) {
   if (load.kind === "error") return <p className="text-sm text-error">{load.text}</p>;
 
   const { group: g, posts } = load;
-  // 글에서 찾은 정보는 칸에 채우지 않고 단서로만 보여 줍니다. 행사명·기간·주소는 운영자가 공식 출처에서 확인해 씁니다.
+  // 글에서 찾은 정보로 미리 채운 초안 (2026-12-14 결정: 운영자가 확인·수정). 가장 많은 글이 말한 값을 씁니다.
+  const draft = popupDraft(g);
+  const { start, end, address, hours } = g.facts;
   const initial: EventFormValues = {
     ...emptyEventForm,
+    title: draft.title,
+    brand: draft.brand,
     category: "popup",
     region: REGION_CODES.includes(g.region) ? g.region : "",
+    startDate: start?.value ?? "",
+    endDate: end?.value ?? "",
+    address: address?.value ?? "",
+    openingHours: hours?.value ?? "",
+    sourceName: g.newsCount > 0 ? "언론 보도" : "",
   };
   return (
     <>
@@ -122,12 +133,14 @@ function FromGroup({ id }: { id: string }) {
           ))}
         </ul>
         <p className="mt-2 text-text3">
-          블로그·기사 내용은 옮기지 말고, 브랜드 공식 인스타그램·홈페이지에서 팝업명·기간·주소·운영 시간·이미지를 확인해 입력해 주세요.
-          저장하면 이 묶음의 글 {g.count}개가 모두 &quot;등록함&quot;으로 바뀌고, 다음 주에 같은 팝업 글이 모여도 다시 보이지 않아요.
+          아래 칸은 글 제목·요약에서 찾은 정보로 <b className="text-text2">미리 채운 초안</b>이에요. 행사명·기간·주소·운영 시간이 맞는지
+          공식 인스타그램·홈페이지에서 확인해 고쳐 주세요. 대표 이미지는 로고 검색이나 관련 기사 이미지로 자동으로 넣어 두니, 더 나은
+          이미지가 있으면 파일을 올리거나 주소로 바꿔 주세요. 저장하면 이 묶음의 글 {g.count}개가 모두 &quot;등록함&quot;으로 바뀌어요.
         </p>
       </div>
       <EventForm
         initial={initial}
+        autoImageGroupId={g.id}
         onSaved={async (eventId) => {
           await decideGroups([g.id], "registered", eventId);
           return "팝업 후보를 등록함으로 바꿨어요";

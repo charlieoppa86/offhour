@@ -1,0 +1,11 @@
+rules_version = '2';
+
+// 대표 이미지(event-images/)는 관리자 함수 adminPrepareImage(ADM-09)만 서버 권한으로 올립니다.
+// 앱·관리자 웹은 다운로드 토큰이 붙은 주소로 보기만 하므로(토큰 주소는 규칙을 거치지 않음) 직접 읽기·쓰기는 모두 막습니다.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

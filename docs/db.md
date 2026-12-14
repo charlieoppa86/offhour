@@ -238,7 +238,7 @@ Firestore
 ### 2-13. `popupGroups/{autoId}` — 팝업 후보 묶음 (운영용)
 
 - 같은 팝업을 다룬 블로그·기사를 하나로 묶은 것. 운영자는 글이 아니라 **묶음 하나 = 팝업 하나**로 한 번만 판단합니다
-- 쓰는 곳: FN-02(만들기, 새 글 붙이기, 오래된 묶음 `expired`), 관리자 ADM-03(상태 변경)
+- 쓰는 곳: FN-02(만들기, 새 글 붙이기, 오래된 묶음 `expired`), 관리자 ADM-03(상태 변경), ADM-09(`draftImage`)
 - 묶는 방법: 제목 단어로만 (AI 없음). 지역이 같고 구별 단어(예: "닷생본부", "슬램덩크")가 겹치면 같은 묶음. 마지막 글이 45일 안인 묶음에는 다음 주 새 글도 붙음 → 이미 처리한 팝업은 다시 보이지 않음 (`functions/src/jobs/popup-groups.ts`)
 - 앱은 접근 불가
 
@@ -252,7 +252,10 @@ Firestore
 | `votes` | map | 필수 | 글들의 사실 정보 표: `{start, end, address, hours}` 각각 값 → 그 값을 말한 글 수. 관리자 웹은 가장 많이 나온 값을 "글에서 찾은 정보"로 보여 줌 |
 | `status` | string | 필수 | `new`(처리 전) / `registered`(등록함) / `rejected`(팝업 아님) / `duplicate`(이미 있음) / `expired`(처리 없이 마지막 글 후 28일 지남. 새 글이 붙으면 다시 `new`) |
 | `eventId` | string | 선택 | 등록 시 연결된 행사 ID |
+| `draftImage` | map | 선택 | ADM-09가 새 행사 폼용으로 찾아 Storage에 복사해 둔 대표 이미지 `{imageUrl, from, via: search·post, at}`. 폼을 다시 열면 이 값을 씀("다시 찾기"는 새로 찾아 덮어씀) |
 | `createdAt` · `updatedAt` · `reviewedAt` | timestamp | 필수·필수·선택 | |
+
+> **Storage `event-images/`** (2026-12-14): 대표 이미지는 ADM-09가 서버 권한으로만 올리고(`storage.rules`는 직접 읽기·쓰기 모두 막음), 앱·관리자 웹은 다운로드 토큰이 붙은 주소(`events.imageUrl`)로 봅니다. 폴더: `upload/`(파일 올리기), `url/`(주소로 가져오기), `group-{묶음ID}/`(자동 찾기). 교체된 이미지는 지우지 않고 남습니다(용량이 커지면 정리 작업 추가).
 
 ### 2-10. `jobRuns/{함수이름}_{예정시각}` — 예약 작업 실행 기록 (운영용)
 
