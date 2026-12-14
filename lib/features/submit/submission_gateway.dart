@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/providers.dart';
 import '../notifications/notification_gateways.dart';
 import '../notifications/notification_providers.dart';
+import '../push/push_gateway.dart';
 
 /// 행사명 최대 길이 (firestore.rules·db.md 2-7과 같음)
 const submissionTitleMax = 50;
@@ -98,6 +99,7 @@ class FcmPushTokenSource implements PushTokenSource {
     try {
       // firebase_messaging 17: getToken 대신 register() → onRegistered로 FID를 받습니다.
       // iOS는 APNs 키가 Firebase에 올라가 있어야 등록됩니다 (안 되면 시간 초과 → null).
+      await waitForApnsToken();
       final messaging = FirebaseMessaging.instance;
       final fid = messaging.onRegistered.first.timeout(
         const Duration(seconds: 10),

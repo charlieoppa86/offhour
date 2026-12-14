@@ -29,42 +29,18 @@ class _MyCalendarScreenState extends ConsumerState<MyCalendarScreen> {
     }, fireImmediately: true);
   }
 
-  /// 화면은 배치만 합니다. 찜 개수 글자(`_SavedCount`)와 목록(`_SavedSections`)이 각자 구독합니다.
+  /// 화면은 배치만 합니다. 목록(`_SavedSections`)만 구독합니다.
+  /// 앱바는 설정·알림 화면과 같은 기본 AppBar (2026-12-14: 큰 제목·찜 개수 없앰).
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      appBar: AppBar(title: const Text('내 캘린더')),
       body: RefreshIndicator.adaptive(
         onRefresh: () => ref.read(savesSyncProvider).run(force: true),
         child: const CustomScrollView(
           physics: AlwaysScrollableScrollPhysics(),
-          slivers: [
-            SliverAppBar.large(title: Text('내 캘린더'), actions: [_SavedCount()]),
-            _SavedSections(),
-          ],
+          slivers: [_SavedSections()],
         ),
-      ),
-    );
-  }
-}
-
-/// 앱바 오른쪽 "찜 n". 개수만 구독합니다.
-class _SavedCount extends ConsumerWidget {
-  const _SavedCount();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final count = ref.watch(
-      mySectionsProvider.select(
-        (s) => s == null ? 0 : s.upcoming.length + s.ended.length,
-      ),
-    );
-    if (count == 0) return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(right: 20),
-      child: Text(
-        '찜 $count',
-        style: Theme.of(context).textTheme.labelLarge
-            ?.copyWith(color: context.colors.text2),
       ),
     );
   }

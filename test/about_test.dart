@@ -39,8 +39,11 @@ void main() {
 
     expect(find.byType(AboutScreen), findsOneWidget);
     expect(find.text('1.0.0 (12)'), findsOneWidget);
-    // 문의 메일이 정해지기 전에는 숨김
-    expect(find.text('문의하기'), findsNothing);
+    // 문의하기: 메일 앱으로 (제목·앱 버전 미리 채움)
+    await tester.tap(find.text('문의하기'));
+    await tester.pump();
+    expect(external.opened.single.scheme, 'mailto');
+    expect(external.opened.single.path, AppLinks.supportEmail);
 
     await tester.tap(find.text('개인정보 처리방침'));
     await tester.tap(find.text('이용약관'));

@@ -38,6 +38,14 @@ class _OffhourAppState extends ConsumerState<OffhourApp> {
     });
   }
 
+  AppLifecycleListener? _pushResume;
+
+  @override
+  void dispose() {
+    _pushResume?.dispose();
+    super.dispose();
+  }
+
   /// FCM 받기·누르기 (PUSH-02), 토픽 구독 (PUSH-03), 개별 발송 주소 저장 (PUSH-01).
   void _startPush() {
     final router = ref.read(routerProvider);
@@ -60,6 +68,13 @@ class _OffhourAppState extends ConsumerState<OffhourApp> {
     ref.listenManual(pushTopicsProvider, (_, want) {
       if (want != null) topics.apply(want);
     }, fireImmediately: true);
+    // 지난번에 실패한 구독(예: iOS APNs 토큰이 늦게 옴)은 앱으로 돌아올 때 다시 시도 (같으면 아무것도 안 함)
+    _pushResume = AppLifecycleListener(
+      onResume: () {
+        if (ref.read(pushTopicsProvider) case final want?) topics.apply(want);
+        if (ref.read(pushDeviceReadyProvider)) center.registerDevice();
+      },
+    );
     ref.listenManual(pushDeviceReadyProvider, (_, ready) {
       if (ready) center.registerDevice();
     }, fireImmediately: true);

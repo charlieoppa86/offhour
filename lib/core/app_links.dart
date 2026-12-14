@@ -7,6 +7,6 @@ abstract final class AppLinks {
   static final privacy = Uri.parse('$legalBase/privacy/');
   static final sources = Uri.parse('$legalBase/sources/');
 
-  /// 문의 메일. 비어 있으면 앱 정보에서 "문의하기"를 숨깁니다. TODO: 운영 메일 정하면 채우기
-  static const supportEmail = '';
+  /// 문의 메일 (약관 사이트·개인정보 처리방침과 같음). 비어 있으면 앱 정보에서 "문의하기"를 숨깁니다.
+  static const supportEmail = 'charlieoppa86@gmail.com';
 }

@@ -30,6 +30,23 @@ abstract interface class PushGateway {
   Future<void> unsubscribe(String topic);
 }
 
+/// iOS: 토픽 구독·주소 등록은 APNs 토큰을 받은 뒤에만 됩니다. 알림을 막 허용한 직후에는
+/// 토큰이 조금 늦게 오므로 [timeout]까지 기다립니다. 끝내 없으면 예외 → 다음에 다시 시도.
+/// (시뮬레이터는 APNs 토큰을 받지 못하는 경우가 많습니다.)
+Future<void> waitForApnsToken({
+  Duration timeout = const Duration(seconds: 10),
+}) async {
+  if (defaultTargetPlatform != TargetPlatform.iOS) return;
+  final messaging = FirebaseMessaging.instance;
+  final deadline = DateTime.now().add(timeout);
+  while (await messaging.getAPNSToken() == null) {
+    if (DateTime.now().isAfter(deadline)) {
+      throw StateError('APNs 토큰을 아직 받지 못했어요');
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+  }
+}
+
 PushMessage? _fromRemote(RemoteMessage m) => PushMessage.from(
   id: m.messageId,
   title: m.notification?.title ?? m.data['title'] as String?,
@@ -82,11 +99,16 @@ class FcmPushGateway implements PushGateway {
   }
 
   @override
-  Future<void> subscribe(String topic) => _messaging.subscribeToTopic(topic);
+  Future<void> subscribe(String topic) async {
+    await waitForApnsToken();
+    await _messaging.subscribeToTopic(topic);
+  }
 
   @override
-  Future<void> unsubscribe(String topic) =>
-      _messaging.unsubscribeFromTopic(topic);
+  Future<void> unsubscribe(String topic) async {
+    await waitForApnsToken();
+    await _messaging.unsubscribeFromTopic(topic);
+  }
 }
 
 /// 앱이 백그라운드이거나 꺼져 있을 때 온 푸시 (별도 isolate에서 실행).

@@ -100,8 +100,7 @@ CategorySwipeArea (구독 없음, 좌우로 밀 때만 읽음)
 **내 캘린더 구독 지도** (`lib/features/saves/`)
 
 ```
-MyCalendarScreen (구독 없음, 첫 표시 때 listenManual로 비교만 시작)
-  _SavedCount ("찜 n") .......... mySectionsProvider.select(개수)
+MyCalendarScreen (구독 없음, 기본 AppBar "내 캘린더", 첫 표시 때 listenManual로 비교만 시작)
   _SavedSections ................ mySectionsProvider (savedEventsProvider + todayProvider → 가볼 곳·끝난 행사)
   각 항목 하트 .................. isSavedProvider(id)
   API-010 비교 .................. SavesSync.run() — 탭 열 때·첫 표시(1시간 규칙), 당겨서 새로고침(force)

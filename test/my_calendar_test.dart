@@ -127,7 +127,9 @@ void main() {
         _s('d2', '2026-12-18'),
       ]);
 
-      expect(find.text('찜 5'), findsOneWidget);
+      // 앱바는 다른 탭과 같은 기본 앱바, 찜 개수는 보여 주지 않음
+      expect(find.widgetWithText(AppBar, '내 캘린더'), findsOneWidget);
+      expect(find.textContaining('찜 5'), findsNothing);
       expect(find.text('가볼 곳'), findsOneWidget);
       expect(visibleTitles(tester), ['행사 d2', '행사 d5', '행사 d12', '행사 d20']);
       expect(find.text('D-2'), findsOneWidget);
@@ -164,7 +166,6 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
       expect(visibleTitles(tester), ['행사 b']);
-      expect(find.text('찜 1'), findsOneWidget);
 
       await tester.tap(find.text('되돌리기'));
       await tester.pumpAndSettle();
