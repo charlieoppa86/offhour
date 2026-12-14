@@ -56,13 +56,13 @@ class DefaultFirebaseOptions {
     projectId: 'offhour-2026',
     storageBucket: 'offhour-2026.firebasestorage.app',
   );
-
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyAQFBLde3tBi-0N-OnGzvq2EMjcf_thI_E',
     appId: '1:589911135102:ios:475a15bee51450ac1d192f',
     messagingSenderId: '589911135102',
     projectId: 'offhour-2026',
     storageBucket: 'offhour-2026.firebasestorage.app',
+    iosClientId: '589911135102-tkm1dg7s867814mqolf20f1t7gf4udrm.apps.googleusercontent.com',
     iosBundleId: 'app.offhour',
   );
 }

@@ -117,26 +117,28 @@ final pushTokenSourceProvider = Provider<PushTokenSource>(
 
 /// PUSH-01: 알림이 허용돼 있을 때만 FID를 `users/{uid}.fcmFid`에 저장합니다.
 /// 권한을 새로 묻지 않습니다 (UC-04: 거부 상태면 조용히 건너뜀).
-/// 제보할 때마다 다시 저장하므로 따로 onRegistered를 계속 듣지 않습니다
-/// (푸시는 제보 등록 알림에만 쓰고, 앱 시작 때 메시징을 켜지 않기 위함).
+/// 제보할 때와, 앱을 켠 날 하루 한 번(PushCenter.registerDevice) 부릅니다.
+/// 저장했으면 true.
 class PushTokenRegistrar {
   PushTokenRegistrar(this._ref);
   final Ref _ref;
 
-  Future<void> register() async {
+  Future<bool> register() async {
     try {
       final uid = _ref.read(uidProvider).value;
-      if (uid == null) return;
+      if (uid == null) return false;
       final permission = await _ref.read(permissionGatewayProvider).status();
-      if (permission != NotiPermission.granted) return;
+      if (permission != NotiPermission.granted) return false;
       final token = await _ref.read(pushTokenSourceProvider).token();
-      if (token == null) return;
+      if (token == null) return false;
       await _ref.read(firestoreProvider).doc('users/$uid').set({
         'fcmFid': token,
         'fcmFidAt': FieldValue.serverTimestamp(),
       }, SetOptions(merge: true));
+      return true;
     } catch (e) {
       debugPrint('푸시 토큰 저장 실패: $e');
+      return false;
     }
   }
 }

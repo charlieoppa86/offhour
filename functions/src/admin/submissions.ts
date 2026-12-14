@@ -7,7 +7,7 @@ import { requireAdmin } from "../lib/auth";
 import { registeredMessage } from "../lib/korean";
 
 /** 보낼 수 없는 주소라 지워야 하는 FCM 오류 */
-const STALE_FID_CODES = new Set([
+export const STALE_FID_CODES = new Set([
   "messaging/registration-token-not-registered",
   "messaging/invalid-registration-token",
   "messaging/invalid-argument",
@@ -67,8 +67,8 @@ export const adminResolveSubmission = onCall(async (request): Promise<ResolveRes
     await getMessaging().send({
       fid,
       notification: { title: "오프아워", body: registeredMessage(submission.title) },
-      // 알림을 누르면 열 행사 (앱의 알림 탭 처리는 아직 없음)
-      data: { type: "submission_registered", eventId: input.eventId },
+      // 알림을 누르면 열 행사 (앱: lib/features/push/push_message.dart pushLinkFrom)
+      data: { type: "submission_registered", eventId: input.eventId, link: `/event/${input.eventId}` },
       apns: { payload: { aps: { sound: "default" } } },
     });
     await ref.update({ notifiedAt: FieldValue.serverTimestamp() });

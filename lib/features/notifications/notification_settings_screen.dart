@@ -2,7 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/regions.dart';
 import '../../theme/offhour_theme.dart';
+import '../home/home_providers.dart';
+import '../push/push_providers.dart';
 import 'notification_gateways.dart';
 import 'notification_providers.dart';
 
@@ -15,7 +18,11 @@ class NotificationSettingsScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('알림')),
       body: ListView(
-        children: const [PermissionBanner(), EndingReminderSwitch()],
+        children: const [
+          PermissionBanner(),
+          EndingReminderSwitch(),
+          RegionNewsSwitch(),
+        ],
       ),
     );
   }
@@ -116,5 +123,45 @@ class EndingReminderSwitch extends ConsumerWidget {
         .read(notificationPermissionProvider.notifier)
         .request();
     if (result == NotiPermission.granted) toast('알림을 켰어요'); // → 찜 목록 기준 재예약
+  }
+}
+
+/// 관심 지역 새 행사 알림 (PUSH-03, LS-16). 광고성 정보가 될 수 있어 사용자가 켤 때만 받습니다.
+/// 켜면 관심 지역 토픽을 구독하고(OffhourApp이 pushTopicsProvider로 처리), 끄면 해지합니다.
+class RegionNewsSwitch extends ConsumerWidget {
+  const RegionNewsSwitch({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final enabled = ref.watch(regionNewsEnabledProvider);
+    final permission = ref.watch(notificationPermissionProvider).value;
+    final usable = permission != null && permission != NotiPermission.blocked;
+    final regions = Regions.summary(ref.watch(selectedRegionsProvider));
+
+    return SwitchListTile.adaptive(
+      title: const Text('관심 지역 새 행사 알림'),
+      subtitle: Text('$regions에 새 행사가 열리면 알려드려요. 광고성 정보가 포함될 수 있어요'),
+      value: enabled && permission == NotiPermission.granted,
+      onChanged: usable ? (on) => _change(context, ref, on) : null,
+    );
+  }
+
+  Future<void> _change(BuildContext context, WidgetRef ref, bool on) async {
+    final messenger = ScaffoldMessenger.of(context);
+    void toast(String text) => messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(content: Text(text), duration: const Duration(seconds: 2)),
+      );
+
+    ref.read(regionNewsEnabledProvider.notifier).set(on);
+    if (!on) {
+      toast('관심 지역 알림을 껐어요');
+      return;
+    }
+    final result = await ref
+        .read(notificationPermissionProvider.notifier)
+        .request();
+    if (result == NotiPermission.granted) toast('관심 지역 알림을 켰어요');
   }
 }

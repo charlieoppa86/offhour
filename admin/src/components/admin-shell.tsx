@@ -14,6 +14,7 @@ const NAV = [
   { href: "/submissions", label: "제보 처리" },
   { href: "/feedback", label: "피드백" },
   { href: "/featured", label: "주간 추천" },
+  { href: "/push", label: "푸시 보내기" },
 ] as const;
 
 function isActive(pathname: string, href: string) {

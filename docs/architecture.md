@@ -141,6 +141,25 @@ OffhourApp ..................... reminderPlanProvider (첫 화면 뒤 listenManu
   EndingReminderSwitch ......... notifyEnabledProvider · notificationPermissionProvider
 ```
 
+**푸시 구독 지도** (`lib/features/push/`)
+
+```
+OffhourApp (첫 화면 뒤 PushCenter.start)
+  onMessage ..................... pushInboxProvider에 넣고 앱 안 배너 (rootMessengerKey)
+  onMessageOpenedApp·initial .... 읽음으로 넣고 openPushLink (행사 push, 탭 go)
+  pushTopicsProvider ............ listenManual → PushTopicSync (LS-17과 다른 토픽만 구독·해지)
+     ← notificationPermissionProvider · regionNewsEnabledProvider · selectedRegionsProvider
+  pushDeviceReadyProvider ....... uid·권한 준비 → registerDevice (하루 1번 fcmFid)
+  onBackgroundMessage ........... (별도 isolate) LS-15에 기록 → 앱 복귀 때 PushInboxNotifier가 다시 읽음
+설정 "받은 알림" 줄 ............. pushUnreadCountProvider (개수만)
+받은 알림 화면
+  _ReadAllButton ................ pushUnreadCountProvider
+  _InboxList .................... pushInboxProvider → PushInboxTile
+알림 설정 RegionNewsSwitch ....... regionNewsEnabledProvider · 권한 · 관심 지역 요약
+```
+
+FCM은 `PushGateway`로 감싸 provider로 주입합니다. 테스트는 `FakePush`(`test/helpers.dart`).
+
 기기 기능(권한 확인, 알림 예약)은 `PermissionGateway`·`ReminderScheduler`로 감싸 provider로 주입합니다 (2-10). 테스트는 `FakePermission`·`FakeScheduler`(`test/helpers.dart`).
 
 ---
@@ -150,7 +169,7 @@ OffhourApp ..................... reminderPlanProvider (첫 화면 뒤 listenManu
 | 규칙 | 이렇게 |
 |---|---|
 | 4-1. 첫 화면에 꼭 필요한 것만, 동시에 기다림 | `Firebase.initializeApp`, `SharedPreferences`, 날짜 형식을 `(a, b, c).wait`로 병렬 |
-| 4-2. 첫 화면과 상관없는 일은 기다리지 않음 | 익명 로그인(AUTH-01), Crashlytics 설정은 `unawaited`. 알림 플러그인 준비·권한 확인·예약은 첫 화면을 그린 뒤(`addPostFrameCallback`). 홈 데이터는 로그인 없이 읽고, 찜은 `uidProvider`가 준비되면 이어짐 |
+| 4-2. 첫 화면과 상관없는 일은 기다리지 않음 | 익명 로그인(AUTH-01), Crashlytics 설정은 `unawaited`. 알림 플러그인 준비·권한 확인·예약, 푸시 받기·토픽 구독·주소 저장은 첫 화면을 그린 뒤(`addPostFrameCallback`). `main`에서는 백그라운드 푸시 처리 함수 등록만 (기다리지 않음). 홈 데이터는 로그인 없이 읽고, 찜은 `uidProvider`가 준비되면 이어짐 |
 | 4-3. 스플래시는 네이티브 하나 | Flutter 스플래시 화면 없음. 라우터가 첫 화면(`/home` 또는 `/onboarding/region`)을 바로 정함 |
 | 4-4. 무거운 초기화는 쓸 때 | 서울 시간은 UTC+9 고정 계산(시간대 DB 안 읽음). `timezone` DB는 로컬 알림 예약 때 초기화. 지역 코드는 상수(`data/regions.dart`) |
 | 4-5. Firestore 캐시 활용 | 휴대폰 캐시가 기본으로 켜져 있어, 두 번째 실행부터 홈이 캐시로 바로 그려짐 |

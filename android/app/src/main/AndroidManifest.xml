@@ -39,6 +39,11 @@
                 <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
             </intent-filter>
         </receiver>
+        <!-- 푸시(PUSH-02): 앱이 꺼져 있을 때 온 FCM 알림도 "소식·공지" 채널로 (채널은 앱이 첫 화면 뒤 만듦).
+             알림 권한(POST_NOTIFICATIONS, Android 13+)은 flutter_local_notifications가 넣어 줌. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="news" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

@@ -182,8 +182,25 @@ Firestore·Cloud Functions 호출 결과를 PRD의 상태 표기에 맞춥니다
 ### PUSH-01. 푸시 토큰 등록 `[Should]`
 | 항목 | 내용 |
 |---|---|
-| 방식 | 제보(API-007) 직후, 알림 권한이 이미 허용돼 있을 때만 `FirebaseMessaging.register()` → `onRegistered`로 받은 FID를 `users/{uid}.fcmFid`에 저장 (firebase_messaging 17부터 `getToken`·`onTokenRefresh`는 지원 중단). 제보할 때마다 다시 저장하므로 앱 시작 때 메시징을 켜지 않음. iOS는 Firebase 콘솔에 APNs 인증 키가 있어야 등록됨 |
-| 용도 | 제보 등록 완료 알림(US-017 AC3)에만 사용. 종료 3일 전 알림은 로컬 알림 |
+| 방식 | 알림 권한이 허용돼 있을 때만 `FirebaseMessaging.register()` → `onRegistered`로 받은 FID를 `users/{uid}.fcmFid`에 저장 (firebase_messaging 17부터 `getToken`·`onTokenRefresh`는 지원 중단). 제보(API-007) 직후와, 앱을 켠 날 하루 한 번(LS-18, 첫 화면 뒤·로그인과 권한이 준비되면). iOS는 Firebase 콘솔에 APNs 인증 키가 있어야 등록됨 |
+| 용도 | 개별 발송: 제보 등록 완료 알림(ADM-05), 관리자 개별 발송(ADM-10). 종료 3일 전 알림은 로컬 알림 |
+
+### PUSH-02. 푸시 받기·누르기 (2026-12-14)
+| 항목 | 내용 |
+|---|---|
+| 앱을 보고 있을 때 | `onMessage` → 받은 알림함(LS-15)에 넣고 앱 아래 배너("보기" → 열 화면). 휴대폰 알림은 띄우지 않음 |
+| 백그라운드·꺼짐 | 휴대폰 알림은 운영체제가 띄움. `onBackgroundMessage`(별도 isolate)가 알림함 저장소에 기록 → 앱으로 돌아오면 `PushInboxNotifier`가 다시 읽어 바로 반영 (iOS는 `content-available`로 깨움) |
+| 누르기 | 백그라운드: `onMessageOpenedApp`, 꺼짐: 첫 화면 뒤 `getInitialMessage` → 읽음으로 넣고 `data.link` 화면으로 (행사는 지금 화면 위에 push, 탭 화면은 go) |
+| 열 수 있는 화면 | `/home`, `/my`, `/settings/notifications`, `/settings/inbox`, `/event/{id}` 만 (`shared/push-schema.ts` `PUSH_LINK_PATTERN` = 앱 `push_message.dart`). 그 밖은 무시. `link`가 없고 `eventId`가 있으면 행사 상세 (예전 제보 알림 호환) |
+| 받은 알림 | 설정 > 받은 알림 (`/settings/inbox`): 최근 30건, 안 읽은 수, 모두 읽음 |
+
+### PUSH-03. 토픽 구독 (2026-12-14)
+| 토픽 | 누가 구독 | 내용 |
+|---|---|---|
+| `all` | 알림 권한이 허용된 모든 기기 | 서비스 공지만 (광고 금지) |
+| `region-{지역 코드}` | "관심 지역 새 행사 알림"(LS-16, 기본 꺼짐)을 켠 기기. 관심 지역이 없으면 11개 모두 | 관심 지역 새 행사 소식. 광고성 정보 가능 (사전 동의) |
+
+권한·관심 지역·LS-16이 바뀌면 구독해야 할 토픽을 다시 계산해(`pushTopicsProvider`), 지금 구독 중인 것(LS-17)과 다른 것만 구독·해지합니다. 실패한 토픽은 저장하지 않아 다음 실행 때 다시 시도합니다.
 
 ### RC-01. 원격 설정 (Firebase Remote Config)
 앱 업데이트 없이 광고와 실험을 켜고 끄기 위해 씁니다. 스플래시에서 `fetchAndActivate()`를 **기다리지 않고** 요청하고, 이번 실행에는 지난번 받아 둔 값(없으면 기본값)을 씁니다.
@@ -410,7 +427,8 @@ export const collectExhibitions = onSchedule(
 | ADM-02 | `adminSetEventStatus` | 숨김·삭제·복구 | `events.status`, `calendars` |
 | ADM-03 | (함수 없음) | 팝업 후보 **묶음** 목록·상태 변경은 관리자 웹이 Firestore를 **직접** 읽고 씀 (보안 규칙: 관리자는 `status`·`reviewedAt`·`eventId`만). 화면 `/candidates`: 지역 고르기, 글 많은 순(끝난 것 같은 묶음은 맨 아래), 묶음마다 대표 제목·글 수·"글에서 찾은 정보"(기간·주소·운영 시간과 그 값을 말한 글 수)·펼쳐 보는 글 링크. "행사로 등록" → `/events/new?group=` (글에서 찾은 정보로 폼을 **미리 채움**: 행사명·브랜드 초안(`shared/popup-draft.ts`, 따옴표 안 이름 → "팝업" 앞 낱말 최대 5개 → 묶음 핵심 낱말. "팝업스토어"는 붙이지 않고, 기사 머리 회사명이 있으면 앞에 붙여 넉넉하게: "SAMG엔터 메탈카드봇"), 가장 많이 나온 기간·주소·운영 시간, 기사가 있으면 출처 "언론 보도", 대표 이미지는 ADM-09로 자동. 운영자가 확인·수정 후 저장 (2026-12-14 변경). 저장하면 묶음과 글 모두 `registered` + `eventId`), "이미 있음" → `duplicate`, "팝업 아님" → `rejected`, 보이는 묶음 한꺼번에 `rejected` | `popupGroups`, `popupCandidates` |
 | ADM-04 | (함수 없음) | 신고 목록·처리도 직접. 같은 행사 신고를 묶어 보여 주고 한 번에 처리(`writeBatch`): "고쳤어요"=`resolved`, "문제없음"=`rejected` + `resolvedAt`. 첫 신고 후 24시간 지나면 빨간 표시 | `reports` |
-| ADM-05 | `adminResolveSubmission` | 제보 처리 (`{submissionId, status: registered, eventId}` 또는 `{submissionId, status: rejected}`, `shared/event-schema.ts`). 대기 제보만 처리(트랜잭션), 등록됨은 공개 행사만 연결. 제보자 `fcmFid`로 FCM 푸시 "제보하신 {행사명}이(가) 등록됐어요" → `notifiedAt`. 결과 `push: sent / no-device / failed` (푸시 실패해도 처리는 완료) | `submissions`, `users` |
+| ADM-05 | `adminResolveSubmission` | 제보 처리 (`{submissionId, status: registered, eventId}` 또는 `{submissionId, status: rejected}`, `shared/event-schema.ts`). 대기 제보만 처리(트랜잭션), 등록됨은 공개 행사만 연결. 제보자 `fcmFid`로 FCM 푸시 "제보하신 {행사명}이(가) 등록됐어요"(`data.link` = 그 행사, 누르면 상세) → `notifiedAt`. 결과 `push: sent / no-device / failed` (푸시 실패해도 처리는 완료) | `submissions`, `users` |
+| ADM-10 | `adminSendPush` | 푸시 보내기 (2026-12-14, 화면 `/push`). `{target: {kind: topic, topic: all \| region-*} \| {kind: user, uid}, title(40자), body(120자), link?, ad?}` (`shared/push-schema.ts`). 개별은 `users/{uid}.fcmFid`로 (없으면 `no-device`, 무효면 지우고 `stale`). **광고성**(`ad`)은 지역 토픽에만, 제목 앞 "(광고)"·내용 끝 수신 거부 방법을 붙이고 서울 21시~8시에는 거절 (정보통신망법 제50조). Android 채널 `news`, iOS `content-available`. 결과 `{result: sent, messageId} \| no-device \| stale` | `users`(무효 주소 삭제) |
 | ADM-06 | `adminSetFeatured` | 주간 추천 최대 3개 지정 (행사 요약 복사), 광고 여부 | `featured` |
 | ADM-09 | `adminPrepareImage` | 대표 이미지 준비 (2026-12-14). 어떤 이미지든 Storage `event-images/`에 복사해 토큰 주소를 돌려줌: `{kind: upload, type, data(base64, 5MB 이하)}` / `{kind: url, url}`(이미지 주소면 그 이미지, 웹페이지면 og:image·twitter:image·아이콘 순) / `{kind: group, groupId, again?}`("{브랜드 또는 행사명} 로고" 네이버 이미지 검색 → 묶음 안 **뉴스 기사**의 og:image. 블로그 사진은 개인 저작물이라 쓰지 않음. 결과는 묶음 `draftImage`에 저장). 서버가 남의 주소를 여는 것이라 사설·내부 IP는 리디렉션마다 막고, 10초·5MB 제한, 8KB 미만(아이콘)은 버림. 결과 `{imageUrl \| null, from, via, searchError}` | `popupGroups`, Storage |
 | ADM-08 | (함수 없음) | 피드백 보기도 직접. 화면 `/feedback`: 최신순 300건, "안 읽음"·"전체" 탭, 글·보낸 시각·기기·앱 버전·익명 UID 표시, "읽음"/"안 읽음으로" 토글(`readAt`만 바꿈, 지우기 없음). 메일로 보내지 않음 (2026-12-14 결정) | `feedback` |

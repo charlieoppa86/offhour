@@ -14,6 +14,9 @@ import 'package:offhour/features/notifications/ending_reminders.dart';
 import 'package:offhour/features/report/report_gateway.dart';
 import 'package:offhour/features/notifications/notification_gateways.dart';
 import 'package:offhour/features/notifications/notification_providers.dart';
+import 'package:offhour/features/push/push_gateway.dart';
+import 'package:offhour/features/push/push_message.dart';
+import 'package:offhour/features/push/push_providers.dart';
 import 'package:offhour/features/saves/saves_providers.dart';
 import 'package:offhour/features/saves/saves_sync.dart';
 import 'package:offhour/features/search/search_providers.dart';
@@ -57,7 +60,11 @@ List<Override> fakeBackend({
   FakeSearch? search,
   FakeSubmissions? submissions,
   FakeFeedback? feedback,
+  FakePush? push,
 }) => [
+  pushGatewayProvider.overrideWithValue(push ?? FakePush()),
+  // 개별 발송 주소: 테스트에서는 FCM을 부르지 않음 (주소 없음 → 저장 안 함)
+  pushTokenSourceProvider.overrideWithValue(const FakePushToken()),
   feedbackGatewayProvider.overrideWithValue(feedback ?? FakeFeedback()),
   submissionGatewayProvider.overrideWithValue(submissions ?? FakeSubmissions()),
   searchRepositoryProvider.overrideWithValue(search ?? FakeSearch()),
@@ -298,3 +305,61 @@ class FakeSubmissions implements SubmissionGateway {
     return result;
   }
 }
+
+/// 메모리 FCM. 테스트가 [foregroundIn]·[openedIn]으로 푸시를 넣고, 구독 기록을 확인합니다.
+class FakePush implements PushGateway {
+  FakePush({this.initialMessage});
+
+  final PushMessage? initialMessage;
+  final foregroundIn = StreamController<PushMessage>.broadcast();
+  final openedIn = StreamController<PushMessage>.broadcast();
+  final topics = <String>{};
+  final calls = <String>[];
+  final failing = <String>{};
+
+  @override
+  Stream<PushMessage> get foreground => foregroundIn.stream;
+
+  @override
+  Stream<PushMessage> get opened => openedIn.stream;
+
+  @override
+  Future<PushMessage?> initial() async => initialMessage;
+
+  @override
+  Future<void> prepare() async {}
+
+  @override
+  Future<void> subscribe(String topic) async {
+    calls.add('+$topic');
+    if (failing.contains(topic)) throw Exception('offline');
+    topics.add(topic);
+  }
+
+  @override
+  Future<void> unsubscribe(String topic) async {
+    calls.add('-$topic');
+    topics.remove(topic);
+  }
+}
+
+class FakePushToken implements PushTokenSource {
+  const FakePushToken([this.fid]);
+  final String? fid;
+
+  @override
+  Future<String?> token() async => fid;
+}
+
+PushMessage push(
+  String id, {
+  String? link,
+  String title = '알림',
+  DateTime? at,
+}) => PushMessage(
+  id: id,
+  title: title,
+  body: '$title 내용',
+  receivedAt: at ?? DateTime.utc(2026, 12, 16, 1),
+  link: link,
+);

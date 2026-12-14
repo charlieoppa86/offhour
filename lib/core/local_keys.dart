@@ -12,4 +12,9 @@ abstract final class LocalKeys {
   static const attPrompted = 'att_prompted'; // LS-11
   static const homeViewMode = 'home_view_mode'; // LS-12
   static const listSort = 'list_sort'; // LS-14
+  static const pushInbox = 'push_inbox'; // LS-15 받은 알림함 (최근 30건)
+  static const regionNewsEnabled =
+      'region_news_enabled'; // LS-16 관심 지역 새 행사 알림 (기본 꺼짐)
+  static const pushTopics = 'push_topics'; // LS-17 지금 구독 중인 토픽 (바뀐 것만 구독·해지)
+  static const pushFidDay = 'push_fid_day'; // LS-18 푸시 주소를 마지막으로 저장한 날 (하루 1번)
 }

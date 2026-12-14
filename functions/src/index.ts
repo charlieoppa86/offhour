@@ -7,6 +7,7 @@ initializeApp();
 
 export { adminSaveEvent, adminSetEventStatus } from "./admin/events";
 export { adminPrepareImage } from "./admin/images";
+export { adminSendPush } from "./admin/push";
 export { adminResolveSubmission } from "./admin/submissions";
 export { collectExhibitions } from "./jobs/collect-exhibitions";
 export { collectPopupCandidates } from "./jobs/collect-popup-candidates";

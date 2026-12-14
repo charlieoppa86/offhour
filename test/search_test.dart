@@ -252,7 +252,7 @@ void main() {
         ),
     ];
     final fake = FakeSearch(many, 10)
-      ..delays['팝업'] = const Duration(milliseconds: 10);
+      ..delays['팝업'] = const Duration(milliseconds: 300);
     final c = ProviderContainer(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),

@@ -42,6 +42,10 @@ post_install do |installer|
     # Xcode 27의 모듈 검증이 일부 플러그인 헤더("..." include, Flutter.h)에서 실패해 Pod 대상만 끕니다.
     target.build_configurations.each do |config|
       config.build_settings['ENABLE_MODULE_VERIFIER'] = 'NO'
+      # permission_handler: CocoaPods로 빌드하면 권한 종류마다 기본이 꺼짐 → 알림 권한만 켭니다
+      # (종료 알림 NOTI-01, 푸시 PUSH-01~03). 켜지 않으면 iOS에서 알림 권한 요청이 동작하지 않음.
+      config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] ||= ['$(inherited)']
+      config.build_settings['GCC_PREPROCESSOR_DEFINITIONS'] << 'PERMISSION_NOTIFICATIONS=1'
     end
   end
 end

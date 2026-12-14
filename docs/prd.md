@@ -55,7 +55,9 @@
 | API-009 | 사용자 정보 갱신 | Firestore `users/{uid}` 병합 쓰기 (하루 1회) |
 | API-010 | 찜한 행사 최신 정보 비교 | Firestore `events` ID 목록 조회 (30개씩) |
 | API-011 | 찜 저장·해제·목록 (**SAVES**) | Firestore `users/{uid}/saves/{eventId}`. 오프라인에서도 동작 |
-| PUSH-01 | 푸시 주소 등록 `[Should]` | Firebase Messaging `register()` → `users/{uid}.fcmFid` (제보할 때, 알림 허용 시) |
+| PUSH-01 | 푸시 주소 등록 `[Should]` | Firebase Messaging `register()` → `users/{uid}.fcmFid` (알림 허용 시, 제보할 때와 하루 1번) |
+| PUSH-02 | 푸시 받기·누르기 | `onMessage`(앱 안 배너)·`onBackgroundMessage`(알림함 기록)·`onMessageOpenedApp`/`getInitialMessage`(그 화면으로) |
+| PUSH-03 | 토픽 구독 | `all`(공지) + `region-*`(관심 지역 새 행사, LS-16을 켠 경우) |
 | WEB-01 | 공유 페이지 | Firebase Hosting + Cloud Function `https://offhour.app/e/{eventId}` (가칭 도메인) |
 | RC-01 | 원격 설정 | Firebase Remote Config (`ads_enabled` 등, 0-6 참고) |
 | ADS-01 | 날짜별 목록 네이티브 광고 `[Should]` | AdMob `NativeAd` 템플릿 (SCR-004) |
@@ -85,6 +87,10 @@
 | LS-12 | `home_view_mode` | 홈 보기 (`calendar`/`list`). 없으면 원격 설정 `home_default_view`(기본 calendar) | 없음 |
 | LS-13 | ~~`list_period`~~ | 없앰 (2026-12-14): 날짜 띠는 저장하지 않고 열 때마다 오늘 | - |
 | LS-14 | `list_sort` | 리스트 정렬 (`ending`/`newest`) | `ending` |
+| LS-15 | `push_inbox` | 받은 알림함 (최근 30건, JSON). 백그라운드 푸시 처리도 여기에 기록 | [] |
+| LS-16 | `region_news_enabled` | 관심 지역 새 행사 알림 (광고성 정보 사전 동의) | false |
+| LS-17 | `push_topics` | 지금 구독 중인 토픽 (바뀐 것만 구독·해지) | [] |
+| LS-18 | `push_fid_day` | 푸시 주소를 마지막으로 저장한 날 (하루 1번) | 없음 |
 
 > 이전 버전의 LS-04(찜)은 SAVES(API-011)로, LS-09(기기 ID)는 Firebase 익명 로그인 UID(AUTH-01)로 옮겨 번호를 비워 둡니다.
 

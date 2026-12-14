@@ -26,6 +26,9 @@ final _saves = [
   _saved('next', '2026-12-25'), // 12-22 10시
 ];
 
+/// 알림 설정의 "끝나기 3일 전 알림" 토글 (관심 지역 알림 토글과 구분)
+final _endingSwitch = find.widgetWithText(SwitchListTile, '끝나기 3일 전 알림');
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SeoulTime.clock = () => _now);
@@ -149,7 +152,7 @@ void main() {
     }
 
     bool switchValue(WidgetTester tester) =>
-        tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value;
+        tester.widget<SwitchListTile>(_endingSwitch).value;
 
     testWidgets('앱이 켜지면 찜 기준으로 알림을 예약하고, 끄면 전부 취소', (tester) async {
       await open(tester, NotiPermission.granted);
@@ -161,7 +164,7 @@ void main() {
       expect(switchValue(tester), isTrue);
       expect(find.text('휴대폰 설정 열기'), findsNothing);
 
-      await tester.tap(find.byType(SwitchListTile));
+      await tester.tap(_endingSwitch);
       await tester.pumpAndSettle();
       expect(find.text('알림을 껐어요'), findsOneWidget);
       expect(switchValue(tester), isFalse);
@@ -175,7 +178,7 @@ void main() {
 
       await openNotificationScreen(tester);
       expect(switchValue(tester), isFalse);
-      await tester.tap(find.byType(SwitchListTile));
+      await tester.tap(_endingSwitch);
       await tester.pumpAndSettle();
 
       expect(permission.requests, 1);
@@ -190,7 +193,7 @@ void main() {
 
       expect(find.text('휴대폰 설정에서 오프아워 알림이 꺼져 있어요'), findsOneWidget);
       expect(
-        tester.widget<SwitchListTile>(find.byType(SwitchListTile)).onChanged,
+        tester.widget<SwitchListTile>(_endingSwitch).onChanged,
         isNull,
       );
 

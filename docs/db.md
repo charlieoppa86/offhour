@@ -145,7 +145,7 @@ Firestore
 |---|---|---|---|
 | `platform` | string | 필수 | `ios` / `android` |
 | `appVersion` | string | 필수 | "1.0.0" |
-| `fcmFid` | string | 선택 | 푸시 주소 (FCM 설치 ID, 알림 허용 시 제보할 때 저장). 제보 등록 알림에만 사용 `[Should]`. 발송 실패로 무효가 되면 서버가 지움 |
+| `fcmFid` | string | 선택 | 푸시 주소 (FCM 설치 ID). 알림 허용 시 제보할 때와 하루 1번 저장 (PUSH-01). 제보 등록 알림(ADM-05)·관리자 개별 발송(ADM-10)에 사용. 발송 실패로 무효가 되면 서버가 지움 |
 | `fcmFidAt` | timestamp | 선택 | `fcmFid` 저장 시각 |
 | `createdAt` | timestamp | 필수 | 첫 실행 시각 |
 | `lastSeenAt` | timestamp | 필수 | 마지막 실행 시각 (하루 1번만 갱신해 쓰기 횟수 절약) |

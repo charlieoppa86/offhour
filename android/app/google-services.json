@@ -12,7 +12,12 @@
           "package_name": "app.offhour"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "589911135102-soos0t6900vfn5a3bdu2lm37fbac76dg.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyCIabTqO_mwkq5gGUHRYeqJ56fqOMW4R-Q"
@@ -20,7 +25,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "589911135102-soos0t6900vfn5a3bdu2lm37fbac76dg.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "589911135102-tkm1dg7s867814mqolf20f1t7gf4udrm.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "app.offhour"
+              }
+            }
+          ]
         }
       }
     }

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_crashlytics/firebase_crashlytics.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -11,6 +12,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app/app.dart';
 import 'core/auth.dart';
 import 'core/providers.dart';
+import 'features/push/push_gateway.dart';
 import 'firebase_options.dart';
 
 /// 시작 속도 원칙 (docs/architecture.md 4절)
@@ -35,6 +37,9 @@ Future<void> main() async {
     FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
     return true;
   };
+
+  // 앱이 백그라운드이거나 꺼져 있을 때 온 푸시 (PUSH-02). 처리 함수만 등록하고 기다릴 것은 없음.
+  FirebaseMessaging.onBackgroundMessage(pushBackgroundHandler);
 
   // AUTH-01: 기다리지 않음. 홈의 행사 데이터는 로그인 없이 읽고,
   // 찜처럼 로그인이 필요한 곳은 uidProvider가 준비되면 자동으로 이어집니다.

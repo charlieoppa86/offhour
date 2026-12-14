@@ -9,6 +9,7 @@ import '../../theme/offhour_theme.dart';
 import '../feedback/feedback_sheet.dart';
 import '../home/home_providers.dart';
 import '../notifications/notification_providers.dart';
+import '../push/push_providers.dart';
 
 /// 앱 버전 (SCR-007 C-06). 한 번만 읽습니다.
 final appVersionProvider = FutureProvider<String>(
@@ -26,6 +27,7 @@ class SettingsScreen extends StatelessWidget {
       body: ListView(
         children: const [
           _NotificationTile(),
+          _InboxTile(),
           InterestRegionTile(),
           _SubmitTile(),
           _FeedbackTile(),
@@ -85,6 +87,21 @@ class _NotificationTile extends ConsumerWidget {
         },
       ),
       onTap: () => context.go('/settings/notifications'),
+    );
+  }
+}
+
+/// 받은 알림 + 안 읽은 수. 개수만 구독합니다.
+class _InboxTile extends ConsumerWidget {
+  const _InboxTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final unread = ref.watch(pushUnreadCountProvider);
+    return ListTile(
+      title: const Text('받은 알림'),
+      trailing: _Trailing(text: unread == 0 ? null : '새 알림 $unread'),
+      onTap: () => context.go('/settings/inbox'),
     );
   }
 }

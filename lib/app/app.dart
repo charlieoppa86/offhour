@@ -2,8 +2,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/notifications/notification_providers.dart';
+import '../features/push/push_banner.dart';
+import '../features/push/push_open.dart';
+import '../features/push/push_providers.dart';
 import '../theme/offhour_theme.dart';
 import 'router.dart';
+
+/// 앱 전체 토스트·푸시 배너를 띄우는 곳 (화면 전환과 상관없이 보임)
+final rootMessengerKey = GlobalKey<ScaffoldMessengerState>();
 
 class OffhourApp extends ConsumerStatefulWidget {
   const OffhourApp({super.key});
@@ -28,12 +34,41 @@ class _OffhourAppState extends ConsumerState<OffhourApp> {
       ref.listenManual(reminderPlanProvider, (_, plan) {
         if (plan != null) scheduler.apply(plan);
       }, fireImmediately: true);
+      _startPush();
     });
+  }
+
+  /// FCM 받기·누르기 (PUSH-02), 토픽 구독 (PUSH-03), 개별 발송 주소 저장 (PUSH-01).
+  void _startPush() {
+    final router = ref.read(routerProvider);
+    final center = ref.read(pushCenterProvider);
+    center.start(
+      open: (link) => openPushLink(router, link),
+      banner: (m) => showPushBanner(
+        rootMessengerKey.currentState,
+        m,
+        onOpen: m.link == null
+            ? null
+            : () {
+                ref.read(pushInboxProvider.notifier).markRead(m.id);
+                openPushLink(router, m.link!);
+              },
+      ),
+    );
+    // 권한·관심 지역·소식 알림 켜기가 바뀌어 구독할 토픽이 달라질 때만
+    final topics = ref.read(pushTopicSyncProvider);
+    ref.listenManual(pushTopicsProvider, (_, want) {
+      if (want != null) topics.apply(want);
+    }, fireImmediately: true);
+    ref.listenManual(pushDeviceReadyProvider, (_, ready) {
+      if (ready) center.registerDevice();
+    }, fireImmediately: true);
   }
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
+      scaffoldMessengerKey: rootMessengerKey,
       title: '오프아워',
       debugShowCheckedModeBanner: false,
       theme: buildOffhourDarkTheme(),
