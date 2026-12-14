@@ -64,7 +64,7 @@ class DaySheetHeader extends ConsumerWidget {
     final regions = ref.watch(selectedRegionsProvider);
 
     final filters = [
-      if (category != CategoryFilter.all) category.label,
+      category.label,
       if (regions.isNotEmpty) Regions.summary(regions),
     ];
     final textTheme = Theme.of(context).textTheme;
@@ -144,7 +144,6 @@ class DaySheetList extends ConsumerWidget {
 
   /// "이 날은 열린 {종류}가 없어요" — 받침에 따라 이/가.
   static String emptyText(CategoryFilter c) => switch (c) {
-    CategoryFilter.all => '이 날은 열린 행사가 없어요',
     CategoryFilter.exhibition => '이 날은 열린 전시가 없어요',
     CategoryFilter.popup => '이 날은 열린 팝업이 없어요',
   };

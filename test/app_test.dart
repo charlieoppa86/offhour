@@ -4,7 +4,8 @@ import 'package:offhour/app/app.dart';
 import 'package:offhour/core/providers.dart';
 import 'package:offhour/data/regions.dart';
 import 'package:offhour/features/home/home_screen.dart';
-import 'package:offhour/features/home/widgets/home_filter_bar.dart';
+import 'package:offhour/features/home/widgets/home_top_bar.dart';
+import 'package:offhour/features/home/widgets/list_controls.dart';
 import 'package:offhour/features/regions/region_select_sheet.dart';
 import 'package:offhour/features/settings/settings_screen.dart';
 import 'package:package_info_plus/package_info_plus.dart';
@@ -77,7 +78,7 @@ void main() {
         'onboarding_done': true,
         'selected_regions': ?saved,
       });
-      await tester.tap(find.byType(RegionFilterChip));
+      await tester.tap(find.byType(RegionSelector));
       await tester.pumpAndSettle();
       expect(find.byType(RegionSelectSheet), findsOneWidget);
     }
@@ -116,7 +117,7 @@ void main() {
       expect(find.byType(RegionSelectSheet), findsNothing);
       expect(
         find.descendant(
-          of: find.byType(RegionFilterChip),
+          of: find.byType(RegionSelector),
           matching: find.text('성수'),
         ),
         findsOneWidget,
@@ -132,7 +133,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         find.descendant(
-          of: find.byType(RegionFilterChip),
+          of: find.byType(RegionSelector),
           matching: find.text('전체 지역'),
         ),
         findsOneWidget,
@@ -151,7 +152,7 @@ void main() {
       expect(prefs.getStringList('selected_regions'), isEmpty);
       expect(
         find.descendant(
-          of: find.byType(RegionFilterChip),
+          of: find.byType(RegionSelector),
           matching: find.text('전체 지역'),
         ),
         findsOneWidget,
@@ -167,10 +168,10 @@ void main() {
     }
   });
 
-  testWidgets('리스트 보기: 이번 주 행사를 종료 임박순으로 보여줌', (tester) async {
+  testWidgets('리스트 보기: 오늘 열린 팝업을 종료 임박순으로 보여줌', (tester) async {
     await pumpApp(tester, {'onboarding_done': true, 'home_view_mode': 'list'});
     expect(find.byType(EventListTile), findsNWidgets(2));
-    expect(find.text('2곳'), findsOneWidget);
+    expect(find.text('오늘(12월 16일) 열려 있는 팝업 2곳'), findsOneWidget);
     expect(find.text('D-2'), findsOneWidget); // a: 12.18 종료
     expect(find.text('D-15'), findsOneWidget); // b: 12.31 종료
 
@@ -219,10 +220,35 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       find.descendant(
-        of: find.byType(RegionFilterChip),
+        of: find.byType(RegionSelector),
         matching: find.text('송파'),
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('날짜 띠: 주말·날짜를 누르면 제목과 목록이 바뀜', (tester) async {
+    await pumpApp(tester, {'onboarding_done': true, 'home_view_mode': 'list'});
+    // a는 12.18 종료라 주말(12.19~20)에는 b만
+    await tester.tap(find.byType(WeekendCell));
+    await tester.pumpAndSettle();
+    expect(find.text('이번 주말(12.19~20) 열려 있는 팝업 1곳'), findsOneWidget);
+    expect(find.byType(EventListTile), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel(RegExp('^12월 18일 금요일')));
+    await tester.pumpAndSettle();
+    expect(find.text('12월 18일(금) 열려 있는 팝업 2곳'), findsOneWidget);
+  });
+
+  testWidgets('팝업이 없으면 "전시 보기"로 전시 탭으로 넘어감', (tester) async {
+    await pumpApp(tester, {'onboarding_done': true, 'home_view_mode': 'list'});
+    await tester.tap(find.text('전시'));
+    await tester.pumpAndSettle();
+    expect(find.text('이 날 열린 전시가 없어요'), findsOneWidget);
+    expect(find.text('전시 보기'), findsNothing); // 전시 탭에는 버튼 없음
+
+    await tester.tap(find.text('팝업'));
+    await tester.pumpAndSettle();
+    expect(find.byType(EventListTile), findsNWidgets(2));
   });
 }

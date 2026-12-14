@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../shared/widgets/event_list_tile.dart';
 import '../../../shared/widgets/skeleton.dart';
+import '../../../shared/widgets/status_view.dart';
 import '../home_providers.dart';
 
 /// C-13 행사 리스트. 결과(IList)만 구독합니다.
@@ -17,8 +18,8 @@ class EventListSliver extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final events = ref.watch(listViewEventsProvider);
     return switch (events) {
-      AsyncData(:final value) when value.isEmpty => const _Message(
-        '이 기간에 열리는 곳이 없어요',
+      AsyncData(:final value) when value.isEmpty => const SliverToBoxAdapter(
+        child: EmptyCategoryView(when: '이 날'),
       ),
       AsyncData(:final value) => SliverFixedExtentList(
         itemExtent: EventListTile.extentOf(context),
@@ -39,6 +40,30 @@ class EventListSliver extends ConsumerWidget {
       // CMP-08: 실제 아이템과 같은 크기의 스켈레톤 5개 (SCR-003 3절)
       _ => const EventListSkeletonSliver(),
     };
+  }
+}
+
+/// 빈 상태: "이 날 열린 팝업이 없어요" + 팝업이면 "전시 보기" (전시 탭으로 바로 이동).
+/// 팝업 등록 초기에 팝업이 비어 있어도 전시로 바로 넘어갈 수 있게 합니다.
+class EmptyCategoryView extends ConsumerWidget {
+  const EmptyCategoryView({super.key, required this.when});
+
+  /// "이 날", "이번 달"
+  final String when;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final category = ref.watch(categoryFilterProvider);
+    final isPopup = category == CategoryFilter.popup;
+    return StatusView(
+      title: '$when 열린 ${category.subject} 없어요',
+      actionLabel: isPopup ? '전시 보기' : null,
+      onAction: isPopup
+          ? () => ref
+                .read(categoryFilterProvider.notifier)
+                .set(CategoryFilter.exhibition)
+          : null,
+    );
   }
 }
 

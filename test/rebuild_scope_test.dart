@@ -105,7 +105,7 @@ void main() {
       ],
     );
     addTearDown(c.dispose);
-    c.read(listPeriodProvider.notifier).set(ListPeriod.month);
+    c.read(categoryFilterProvider.notifier).set(CategoryFilter.exhibition);
     // 구독해 두어야 월 묶음이 로딩 중에 정리되지 않음
     c.listen(listViewEventsProvider, (_, _) {});
     c.listen(dayEventsProvider(testToday), (_, _) {});
@@ -114,35 +114,98 @@ void main() {
     List<String> ids() =>
         c.read(listViewEventsProvider).requireValue.map((e) => e.id).toList();
 
-    expect(ids(), ['a', 'p', 'long', 'perm']); // 종료 임박순, 상설 둘은 맨 아래
+    expect(ids(), ['a', 'long', 'perm']); // 종료 임박순, 상설 둘은 맨 아래 (팝업 p는 전시 탭에 없음)
     c.read(listSortProvider.notifier).set(ListSort.newest);
     await pumpEventQueue();
-    expect(ids().sublist(2), ['perm', 'long']);
+    expect(ids().sublist(1), ['perm', 'long']);
     expect(c.read(dayEventsProvider(testToday)).requireValue.last.id, 'perm');
   });
 
-  test('기간 계산: 이번 주말·이번 주·이번 달 (오늘 수요일)', () {
-    final r = listRange(testToday, ListPeriod.weekend);
+  test('고른 날 범위: 하루·이번 주말 (오늘 수요일)', () {
+    final r = listRange(testToday, const ListDay.weekend());
     expect(
       (r.from, r.to),
       (DateTime.utc(2026, 12, 19), DateTime.utc(2026, 12, 20)),
     );
-    expect(
-      listRange(testToday, ListPeriod.week).to,
-      DateTime.utc(2026, 12, 20),
-    );
-    expect(
-      listRange(testToday, ListPeriod.month).to,
-      DateTime.utc(2026, 12, 31),
-    );
-    // 일요일이면 주말 = 오늘만
+    final d = DateTime.utc(2026, 12, 22);
+    final one = listRange(testToday, ListDay.on(d));
+    expect((one.from, one.to), (d, d));
+    // 토요일이면 오늘~내일, 일요일이면 오늘만
+    final sat = DateTime.utc(2026, 12, 19);
+    final s = weekendRange(sat);
+    expect((s.from, s.to), (sat, DateTime.utc(2026, 12, 20)));
     final sun = DateTime.utc(2026, 12, 20);
-    final s = listRange(sun, ListPeriod.weekend);
-    expect((s.from, s.to), (sun, sun));
+    final u = weekendRange(sun);
+    expect((u.from, u.to), (sun, sun));
   });
 
-  test('월말에 이번 주가 다음 달로 넘어가면 두 달 묶음을 읽음', () {
-    final r = listRange(DateTime.utc(2026, 12, 29), ListPeriod.week);
-    expect(monthsInRange(r.from, r.to), ['2026-12', '2027-01']);
+  test('월말 주말이 다음 달로 넘어가면 두 달 묶음을 읽음', () {
+    final r = weekendRange(DateTime.utc(2027, 1, 28)); // 목 → 1.30~31
+    expect(monthsInRange(r.from, r.to), ['2027-01']);
+    final m = weekendRange(DateTime.utc(2026, 10, 29)); // 목 → 10.31~11.1
+    expect(monthsInRange(m.from, m.to), ['2026-10', '2026-11']);
+  });
+
+  test('날짜 띠: 오늘부터 2주, 기본 선택은 오늘, 종류 탭 기본은 팝업', () {
+    final c = ProviderContainer(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        ...fakeBackend(),
+      ],
+    );
+    addTearDown(c.dispose);
+    final days = c.read(listStripDaysProvider);
+    expect(days.length, listStripDays);
+    expect((days.first, days.last), (testToday, DateTime.utc(2026, 12, 29)));
+    expect(c.read(listDayProvider), ListDay.on(testToday));
+    expect(c.read(categoryFilterProvider), CategoryFilter.popup);
+  });
+
+  test('날짜를 바꾸면 그 칸·주말 칸의 선택 여부만 바뀜, 숫자는 그대로', () async {
+    final c = ProviderContainer(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        ...fakeBackend(
+          months: {
+            '2026-12': [
+              ev('a', '2026-12-01', '2026-12-18'), // 주말 전에 끝남
+              ev('b', '2026-12-19', '2026-12-19'), // 토요일 하루
+              ev('c', '2026-12-10', '2026-12-31'),
+            ],
+          },
+        ),
+      ],
+    );
+    addTearDown(c.dispose);
+    c.listen(calendarMonthProvider('2026-12'), (_, _) {});
+    await c.read(calendarMonthProvider('2026-12').future);
+
+    var weekendCount = 0, weekendSelected = 0, todaySelected = 0;
+    c.listen(weekendCountProvider, (_, _) => weekendCount++);
+    c.listen(
+      listDayProvider.select((d) => d.isWeekend),
+      (_, _) => weekendSelected++,
+    );
+    c.listen(
+      listDayProvider.select((d) => d.date == testToday),
+      (_, _) => todaySelected++,
+    );
+    expect(c.read(weekendCountProvider), 2); // b, c
+    expect(c.read(dayCountProvider(testToday)), 2); // a, c
+
+    c
+        .read(listDayProvider.notifier)
+        .set(ListDay.on(DateTime.utc(2026, 12, 17)));
+    await pumpEventQueue();
+    expect((weekendCount, weekendSelected, todaySelected), (0, 0, 1));
+
+    c.read(listDayProvider.notifier).set(const ListDay.weekend());
+    c.listen(listViewEventsProvider, (_, _) {});
+    await pumpEventQueue();
+    expect((weekendCount, weekendSelected), (0, 1));
+    expect(c.read(listViewEventsProvider).requireValue.map((e) => e.id), [
+      'b',
+      'c',
+    ]);
   });
 }

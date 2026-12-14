@@ -1,4 +1,5 @@
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/local_keys.dart';
@@ -8,34 +9,43 @@ import '../../data/calendar_repository.dart';
 import '../../data/event_summary.dart';
 
 // ── 홈 화면 설정값 ───────────────────────────────────────────────
-// 값마다 provider를 따로 둡니다. 기간 칩은 기간만, 정렬은 정렬만 구독하므로
-// 하나를 바꿔도 다른 칩·버튼은 다시 그려지지 않습니다.
+// 값마다 provider를 따로 둡니다. 날짜 띠는 고른 날만, 정렬은 정렬만 구독하므로
+// 하나를 바꿔도 다른 칸·버튼은 다시 그려지지 않습니다.
 
 enum HomeView { calendar, list }
 
+/// 종류 탭 (C-03). 팝업이 앱의 중심이라 팝업이 먼저, "전체"는 없음 (내 캘린더가 둘을 함께 보여 줌).
 enum CategoryFilter {
-  all('전체'),
-  exhibition('전시'),
-  popup('팝업');
+  popup('팝업', '팝업이'),
+  exhibition('전시', '전시가');
 
-  const CategoryFilter(this.label);
+  const CategoryFilter(this.label, this.subject);
   final String label;
 
+  /// 주격 조사를 붙인 이름 ("팝업이", "전시가")
+  final String subject;
+
   bool matches(EventCategory c) => switch (this) {
-    CategoryFilter.all => true,
     CategoryFilter.exhibition => c == EventCategory.exhibition,
     CategoryFilter.popup => c == EventCategory.popup,
   };
 }
 
-enum ListPeriod {
-  today('오늘'),
-  weekend('이번 주말'),
-  week('이번 주'),
-  month('이번 달');
+/// 리스트 보기에서 고른 날 (C-11 날짜 띠): 하루, 또는 이번 주말(토·일).
+@immutable
+class ListDay {
+  const ListDay.on(DateTime this.date);
+  const ListDay.weekend() : date = null;
 
-  const ListPeriod(this.label);
-  final String label;
+  /// null이면 이번 주말
+  final DateTime? date;
+  bool get isWeekend => date == null;
+
+  @override
+  bool operator ==(Object other) => other is ListDay && other.date == date;
+
+  @override
+  int get hashCode => date.hashCode;
 }
 
 enum ListSort {
@@ -75,25 +85,40 @@ final homeViewProvider = NotifierProvider<PrefEnumNotifier<HomeView>, HomeView>(
   ),
 );
 
-/// LS-03 종류 필터
+/// 종류 탭. 저장하지 않아 앱을 열 때마다 팝업부터 보입니다 (전시는 원할 때 탭으로).
 final categoryFilterProvider =
-    NotifierProvider<PrefEnumNotifier<CategoryFilter>, CategoryFilter>(
-      () => PrefEnumNotifier(
-        LocalKeys.selectedCategory,
-        CategoryFilter.values,
-        CategoryFilter.all,
-      ),
+    NotifierProvider<CategoryFilterNotifier, CategoryFilter>(
+      CategoryFilterNotifier.new,
     );
 
-/// LS-13 리스트 기간
-final listPeriodProvider =
-    NotifierProvider<PrefEnumNotifier<ListPeriod>, ListPeriod>(
-      () => PrefEnumNotifier(
-        LocalKeys.listPeriod,
-        ListPeriod.values,
-        ListPeriod.week,
-      ),
-    );
+class CategoryFilterNotifier extends Notifier<CategoryFilter> {
+  @override
+  CategoryFilter build() => CategoryFilter.popup;
+
+  void set(CategoryFilter value) => state = value;
+}
+
+/// 날짜 띠에 보이는 날 수 (오늘부터 2주)
+const listStripDays = 14;
+
+/// 리스트 보기에서 고른 날. 저장하지 않고 기본은 오늘이며, 자정이 지나면 오늘로 돌아갑니다.
+final listDayProvider = NotifierProvider<ListDayNotifier, ListDay>(
+  ListDayNotifier.new,
+);
+
+class ListDayNotifier extends Notifier<ListDay> {
+  @override
+  ListDay build() => ListDay.on(ref.watch(todayProvider));
+
+  void set(ListDay day) => state = day;
+}
+
+/// 날짜 띠의 날들: 오늘부터 [listStripDays]일 (자정에 한 번만 바뀜)
+final listStripDaysProvider = Provider<IList<DateTime>>((ref) {
+  final today = ref.watch(todayProvider);
+  return [for (var i = 0; i < listStripDays; i++) today.add(Duration(days: i))]
+      .lock;
+});
 
 /// LS-14 리스트 정렬
 final listSortProvider = NotifierProvider<PrefEnumNotifier<ListSort>, ListSort>(
@@ -126,42 +151,35 @@ class SelectedRegionsNotifier extends Notifier<ISet<String>> {
 
 // ── 리스트 보기 데이터 (API-005) ────────────────────────────────
 
-/// 기간 [from, to] (둘 다 포함, UTC 자정). 시작은 항상 오늘.
-({DateTime from, DateTime to}) listRange(DateTime today, ListPeriod period) {
+/// 이번 주말 [토, 일]. 토요일이면 오늘~내일, 일요일이면 오늘만.
+({DateTime from, DateTime to}) weekendRange(DateTime today) {
   final wd = today.weekday; // 월=1 … 일=7
-  DateTime plus(int d) => today.add(Duration(days: d));
-  return switch (period) {
-    ListPeriod.today => (from: today, to: today),
-    ListPeriod.weekend =>
-      wd == DateTime.sunday
-          ? (from: today, to: today)
-          : (
-              from: plus(DateTime.saturday - wd),
-              to: plus(DateTime.sunday - wd),
-            ),
-    ListPeriod.week => (from: today, to: plus(DateTime.sunday - wd)),
-    ListPeriod.month => (
-      from: today,
-      to: DateTime.utc(today.year, today.month + 1, 0),
-    ),
-  };
+  if (wd == DateTime.sunday) return (from: today, to: today);
+  return (
+    from: today.add(Duration(days: DateTime.saturday - wd)),
+    to: today.add(Duration(days: DateTime.sunday - wd)),
+  );
 }
 
-/// 기간이 걸친 달 목록. 월말에 "이번 주"가 다음 달로 넘어가면 다음 달 묶음도 읽습니다.
+/// 고른 날의 범위 [from, to] (둘 다 포함, UTC 자정)
+({DateTime from, DateTime to}) listRange(DateTime today, ListDay day) =>
+    day.isWeekend ? weekendRange(today) : (from: day.date!, to: day.date!);
+
+/// 기간이 걸친 달 목록. 월말 주말이 다음 달로 넘어가면 다음 달 묶음도 읽습니다.
 List<String> monthsInRange(DateTime from, DateTime to) =>
     {SeoulTime.monthKey(from), SeoulTime.monthKey(to)}.toList();
 
-/// 리스트 보기에 보여줄 행사 (필터·기간·정렬 적용).
+/// 리스트 보기에 보여줄 행사 (종류·지역·고른 날·정렬 적용).
 ///
 /// 결과가 IList(값 비교)라서, 정렬·필터를 다시 계산해도 결과가 같으면
 /// 리스트 위젯은 다시 그려지지 않습니다.
 final listViewEventsProvider = Provider<AsyncValue<IList<EventSummary>>>((ref) {
   final today = ref.watch(todayProvider);
-  final period = ref.watch(listPeriodProvider);
+  final day = ref.watch(listDayProvider);
   final sort = ref.watch(listSortProvider);
   final category = ref.watch(categoryFilterProvider);
   final regions = ref.watch(selectedRegionsProvider);
-  final range = listRange(today, period);
+  final range = listRange(today, day);
 
   final bundles = [
     for (final m in monthsInRange(range.from, range.to))

@@ -9,6 +9,7 @@ import '../../../data/calendar_repository.dart';
 import '../../../shared/widgets/status_view.dart';
 import '../../../theme/offhour_theme.dart';
 import '../calendar_providers.dart';
+import 'event_list_sliver.dart';
 
 /// SCR-003 캘린더 보기: 월 헤더 + 월간 캘린더 + (빈 상태·에러) 안내.
 class CalendarViewSlivers extends StatelessWidget {
@@ -309,10 +310,6 @@ class CalendarStatus extends ConsumerWidget {
       );
     }
     if (!isEmpty) return const SizedBox.shrink();
-    return StatusView(
-      title: '이번 달 이 조건의 행사가 없어요',
-      actionLabel: '필터 바꾸기',
-      onAction: () => context.push('/region-select'),
-    );
+    return const EmptyCategoryView(when: '이번 달');
   }
 }

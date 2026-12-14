@@ -20,8 +20,10 @@ final _dec = {
   '2026-12': [
     // 오늘(16일) 포함, 팝업
     ev('a', '2026-12-10', '2026-12-18'),
-    // 다음 달까지 이어짐, 전시
-    ev('b', '2026-12-15', '2027-01-05', category: EventCategory.exhibition),
+    // 다음 달까지 이어짐, 팝업
+    ev('b', '2026-12-15', '2027-01-05'),
+    // 전시 (홈은 팝업 탭이 기본이라 전시 탭을 골라야 보임)
+    ev('x', '2026-12-28', '2026-12-30', category: EventCategory.exhibition),
     // 지난 행사
     ev('c', '2026-12-01', '2026-12-03', region: 'hongdae'),
   ],
@@ -63,20 +65,21 @@ void main() {
     // Riverpod 3는 구독자가 없는 provider를 일시정지하므로 먼저 구독합니다.
     c.listen(calendarMonthProvider('2026-12'), (_, _) {});
     await c.read(calendarMonthProvider('2026-12').future);
-    final day16 = DateTime.utc(2026, 12, 16); // a(팝업)+b(전시) → 팝업만이면 1
-    final day30 = DateTime.utc(2026, 12, 30); // b(전시)만 → 팝업만이면 0
+    final day16 = DateTime.utc(2026, 12, 16); // 팝업 a·b 2 → 전시 0
+    final day30 = DateTime.utc(2026, 12, 30); // 팝업 b 1 → 전시 x 1 (숫자 그대로)
     final day4 = DateTime.utc(2026, 12, 4); // 0 → 계속 0
 
     final notified = <DateTime, int>{day16: 0, day30: 0, day4: 0};
     for (final d in notified.keys) {
       c.listen(dayCountProvider(d), (_, _) => notified[d] = notified[d]! + 1);
     }
-    expect(c.read(dayCountProvider(day16)), 2);
+    expect(c.read(dayCountProvider(day16)), 2); // 기본 팝업 탭
 
-    c.read(categoryFilterProvider.notifier).set(CategoryFilter.popup);
+    c.read(categoryFilterProvider.notifier).set(CategoryFilter.exhibition);
     await pumpEventQueue();
-    expect(c.read(dayCountProvider(day16)), 1);
-    expect(notified, {day16: 1, day30: 1, day4: 0});
+    expect(c.read(dayCountProvider(day16)), 0);
+    expect(c.read(dayCountProvider(day30)), 1);
+    expect(notified, {day16: 1, day30: 0, day4: 0});
   });
 
   test('그날 목록: 운영 중 + 필터, 종료일 가까운 순', () async {
@@ -87,7 +90,16 @@ void main() {
     final day = c
         .read(dayEventsProvider(DateTime.utc(2026, 12, 16)))
         .requireValue;
-    expect(day.map((e) => e.id), ['a', 'b']);
+    expect(day.map((e) => e.id), ['a', 'b']); // 팝업 탭
+    c.read(categoryFilterProvider.notifier).set(CategoryFilter.exhibition);
+    await pumpEventQueue();
+    expect(
+      c
+          .read(dayEventsProvider(DateTime.utc(2026, 12, 30)))
+          .requireValue
+          .map((e) => e.id),
+      ['x'],
+    );
   });
 
   test('달 이동: 이전·다음·오늘', () {
@@ -229,15 +241,15 @@ void main() {
 
     testWidgets('빈 날: 종류에 맞는 조사 + 필터 요약', (tester) async {
       await openApp(tester);
-      await tester.tap(find.text('팝업'));
+      await tester.tap(find.text('전시'));
       await tester.pumpAndSettle();
-      await tapDay(tester, 30); // 30일은 전시(b)만 있음
-      expect(find.text('12월 30일 (수) · 0곳'), findsOneWidget);
+      await tapDay(tester, 16); // 16일은 팝업(a·b)만 있음
+      expect(find.text('12월 16일 (수) · 0곳'), findsOneWidget);
       expect(
-        find.descendant(of: find.byType(DaySheet), matching: find.text('팝업')),
+        find.descendant(of: find.byType(DaySheet), matching: find.text('전시')),
         findsOneWidget,
       );
-      expect(find.text('이 날은 열린 팝업이 없어요'), findsOneWidget);
+      expect(find.text('이 날은 열린 전시가 없어요'), findsOneWidget);
     });
   });
 

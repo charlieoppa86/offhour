@@ -3,20 +3,27 @@ import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../data/regions.dart';
 import '../home_providers.dart';
 
-/// 홈 상단: 로고 · 검색 · 보기 전환. 바뀌는 건 보기 전환 버튼뿐이라 그 부분만 Consumer입니다.
+/// 홈 상단(C-01): 지역 선택 · 검색 · 보기 전환.
+/// 지금 어느 지역을 보는지가 맨 위에서 바로 보이게 로고 자리에 지역을 둡니다 (배달 앱 주소 선택처럼).
+/// 바뀌는 건 지역 이름과 보기 전환 버튼뿐이라 그 둘만 Consumer입니다.
 class HomeTopBar extends StatelessWidget {
   const HomeTopBar({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 8, 8, 8),
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
       child: Row(
         children: [
-          Text('오프아워', style: Theme.of(context).textTheme.titleLarge),
-          const Spacer(),
+          const Expanded(
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: RegionSelector(),
+            ),
+          ),
           IconButton(
             tooltip: '검색',
             onPressed: () => context.go('/home/search'),
@@ -24,6 +31,45 @@ class HomeTopBar extends StatelessWidget {
           ),
           const ViewModeToggle(),
         ],
+      ),
+    );
+  }
+}
+
+/// C-04 지역 선택. selectedRegionsProvider만 구독합니다. 누르면 지역 선택 시트(SCR-017).
+class RegionSelector extends ConsumerWidget {
+  const RegionSelector({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final label = Regions.summary(ref.watch(selectedRegionsProvider));
+    return Semantics(
+      button: true,
+      label: '지역 바꾸기, 지금 $label',
+      excludeSemantics: true,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: () => context.push('/region-select'),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Symbols.location_on, size: 20),
+              const SizedBox(width: 4),
+              // 지역 이름이 길거나 글자가 커도 오른쪽 버튼을 밀어내지 않게 줄임표
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              ),
+              const Icon(Symbols.expand_more, size: 22),
+            ],
+          ),
+        ),
       ),
     );
   }

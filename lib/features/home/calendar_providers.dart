@@ -117,3 +117,19 @@ final dayEventsProvider =
                     .lock,
           );
     });
+
+/// 날짜 띠 "주말" 칸의 행사 수: 이번 주말(토·일) 중 하루라도 열린 곳 (로딩 중이면 null).
+/// 날짜 칸은 [dayCountProvider]를 그대로 씁니다.
+final weekendCountProvider = Provider<int?>((ref) {
+  final today = ref.watch(todayProvider);
+  final range = weekendRange(today);
+  final ids = <String>{};
+  for (final m in monthsInRange(range.from, range.to)) {
+    final events = ref.watch(filteredMonthEventsProvider(m)).value;
+    if (events == null) return null;
+    for (final e in events) {
+      if (e.overlaps(range.from, range.to)) ids.add(e.id);
+    }
+  }
+  return ids.length;
+});

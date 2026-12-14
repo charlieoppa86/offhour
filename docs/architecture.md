@@ -33,7 +33,7 @@ Riverpod 3은 **새 값이 이전 값과 `==`로 같으면 알림을 보내지 �
 
 | 규칙 | 이렇게 | 이유 |
 |---|---|---|
-| 2-1. 값마다 provider를 나눈다 | 홈 설정은 `homeViewProvider`, `categoryFilterProvider`, `listPeriodProvider`, `listSortProvider`, `selectedRegionsProvider`로 따로 | 기간을 바꿔도 정렬 버튼·종류 칩은 다시 그려지지 않음 |
+| 2-1. 값마다 provider를 나눈다 | 홈 설정은 `homeViewProvider`, `categoryFilterProvider`, `listDayProvider`, `listSortProvider`, `selectedRegionsProvider`로 따로 | 날짜를 바꿔도 정렬 버튼·종류 탭은 다시 그려지지 않음 |
 | 2-2. 모델은 불변 + 값 비교 | `EventSummary`는 `@immutable` + `==`/`hashCode` | 서버 문서가 다시 와도 내용이 같으면 알림 없음 |
 | 2-3. 목록·집합은 `IList`/`ISet` | `fast_immutable_collections`. 일반 `List`는 내용이 같아도 `==`가 다름 | 파생 목록을 다시 계산해도 결과가 같으면 알림 없음 |
 | 2-4. 필요한 부분만 `select` | `ref.watch(listViewEventsProvider.select((a) => a.value?.length))` | 개수 글자는 순서가 바뀌어도 다시 그려지지 않음 |
@@ -56,7 +56,7 @@ Riverpod 3은 **새 값이 이전 값과 `==`로 같으면 알림을 보내지 �
 |---|---|
 | 3-1. 정적 위젯은 모두 `const` | `prefer_const_*` 린트를 **경고**로 올려 둠 (`analysis_options.yaml`). `flutter analyze` 경고 0이 기준 |
 | 3-2. 화면은 배치만 | `HomeScreen`은 `StatelessWidget` + `const` 조각 목록. 상태를 구독하지 않음 |
-| 3-3. 구독은 가장 작은 위젯에서 | 바뀌는 부분만 `ConsumerWidget`으로 떼어 냄: `ViewModeToggle`, `CategoryChips`, `RegionFilterChip`, `ListPeriodChips`, `ListSortButton`, `ListCount`, `EventListSliver`, `SaveButton`, `DnBadge` |
+| 3-3. 구독은 가장 작은 위젯에서 | 바뀌는 부분만 `ConsumerWidget`으로 떼어 냄: `ViewModeToggle`, `RegionSelector`, `CategoryTabs`, `WeekendCell`, `DayStripCell`, `ListHeading`, `ListSortButton`, `EventListSliver`, `SaveButton`, `DnBadge` |
 | 3-4. 공통 아이템은 상태 없이 | `EventListTile`은 `StatelessWidget`. 안의 `SaveButton`·`DnBadge`만 각자 구독 |
 | 3-5. 긴 목록은 builder + 높이 고정 | `SliverFixedExtentList` + `SliverChildBuilderDelegate`, `itemExtent = EventListTile.extent(114)` → 보이는 것만 만들고, 크기를 재지 않음 |
 | 3-6. 목록 아이템에 `ValueKey(id)` | + `findChildIndexCallback`: 순서가 바뀌어도 아이템을 새로 만들지 않고 옮김 |
@@ -69,10 +69,9 @@ Riverpod 3은 **새 값이 이전 값과 `==`로 같으면 알림을 보내지 �
 ```
 HomeScreen (구독 없음)
 ├ HomeTopBar (구독 없음)
+│  ├ RegionSelector ............ selectedRegionsProvider
 │  └ ViewModeToggle ............ homeViewProvider
-├ HomeFilterBar (구독 없음)
-│  ├ CategoryChips ............. categoryFilterProvider
-│  └ RegionFilterChip .......... selectedRegionsProvider
+├ CategoryTabs ................. categoryFilterProvider (팝업 | 전시, 저장 안 함)
 └ HomeViewBody ................. homeViewProvider
    ├ (캘린더) MonthHeader ....... focusedMonthProvider · todayProvider.select(이번 달인지)
    │  CalendarPager ............ (구독 없음, 달이 바뀌면 ref.listen으로 페이지만 이동)
@@ -84,8 +83,10 @@ HomeScreen (구독 없음)
    │  ├ DaySheetHeader ......... dayEventsProvider(날짜).select(개수) · 종류·지역 필터 · todayProvider.select(지난 날)
    │  └ DaySheetList ........... dayEventsProvider(날짜) → EventListTile / 로딩은 스켈레톤(CMP-08)
    └ (리스트) ListControls (구독 없음)
-      ├ ListPeriodChips ........ listPeriodProvider
-      ├ ListCount .............. listViewEventsProvider.select(개수)
+      ├ DateStrip .............. listStripDaysProvider (자정에만 바뀜)
+      │  ├ WeekendCell ......... weekendCountProvider · listDayProvider.select(주말인지)
+      │  └ DayStripCell(날짜) .. dayCountProvider(날짜) · listDayProvider.select(이 날짜인지)
+      ├ ListHeading ............ listDayProvider · categoryFilterProvider · listViewEventsProvider.select(개수)
       ├ ListSortButton ......... listSortProvider
       └ EventListSliver ........ listViewEventsProvider
          └ EventListTile (구독 없음)
