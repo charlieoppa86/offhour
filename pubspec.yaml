@@ -69,6 +69,7 @@ dev_dependencies:
   flutter_lints: ^6.0.0
   flutter_native_splash: ^2.4.8
   fake_cloud_firestore: ^4.5.0
+  flutter_launcher_icons: ^0.14.4
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -94,3 +95,13 @@ flutter_native_splash:
   color: "#0F0F12"
   android_12:
     color: "#0F0F12"
+
+# 앱 아이콘: 원본 assets/brand/app-icon.png (1024, 투명 없음) → `dart run flutter_launcher_icons`
+flutter_launcher_icons:
+  image_path: "assets/brand/app-icon.png"
+  android: true
+  ios: true
+  remove_alpha_ios: true
+  min_sdk_android: 21
+  adaptive_icon_background: "#0F0F12"
+  adaptive_icon_foreground: "assets/brand/app-icon.png"
