@@ -9,6 +9,7 @@ import {
   toCandidates,
   type Search,
 } from "../src/jobs/collect-popup-candidates";
+import { runId } from "../src/lib/job-run";
 import { plainText, postedDate, searchNaver, toHit } from "../src/lib/naver";
 
 test("plainText: <b> 강조·엔티티 제거", () => {
@@ -111,4 +112,17 @@ test("toCandidates: 같은 링크·같은 제목은 처음 것(앞 검색어)만
 test("candidateId: URL SHA-1 앞 20자", () => {
   assert.equal(candidateId("https://a/1"), candidateId("https://a/1"));
   assert.match(candidateId("https://a/1"), /^[0-9a-f]{20}$/);
+});
+
+test("runId: 수동 실행(예정 시각이 10분 넘게 뒤)은 따로 기록", () => {
+  const now = Date.parse("2026-12-14T07:20:00+09:00");
+  assert.deepEqual(runId("collectPopupCandidates", "2026-12-20T14:00:00-08:00", now), {
+    id: "collectPopupCandidates_manual_2026-12-13T22:20:00.000Z",
+    manual: true,
+  });
+  // 정기 실행: 예정 시각 직후에 도착
+  assert.deepEqual(runId("collectExhibitions", "2026-12-13T12:00:00-08:00", Date.parse("2026-12-14T05:00:02+09:00")), {
+    id: "collectExhibitions_2026-12-13T12:00:00-08:00",
+    manual: false,
+  });
 });

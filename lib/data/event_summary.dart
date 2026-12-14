@@ -53,6 +53,20 @@ class EventSummary {
   bool isOpenOn(DateTime day) =>
       !day.isBefore(startDate) && !day.isAfter(endDate);
 
+  /// 상설 전시로 보는 기간 (이만큼 이상 이어지는 전시)
+  static const permanentMinDays = 365;
+
+  /// 상설 전시: 제목에 "상설"이 있거나 1년 이상 이어지는 전시.
+  /// 박물관 상설전처럼 언제 가도 되는 전시라서 모든 목록에서 맨 아래로 보냅니다.
+  bool get isPermanent =>
+      category == EventCategory.exhibition &&
+      (title.contains('상설') ||
+          endDate.difference(startDate).inDays >= permanentMinDays);
+
+  /// 정렬 첫 기준: 상설이 아닌 행사 먼저. 같으면 0이라 다음 기준으로 넘어갑니다.
+  static int permanentLast(EventSummary a, EventSummary b) =>
+      (a.isPermanent ? 1 : 0) - (b.isPermanent ? 1 : 0);
+
   /// [from]~[to] 중 하루라도 운영하는지
   bool overlaps(DateTime from, DateTime to) =>
       !endDate.isBefore(from) && !startDate.isAfter(to);

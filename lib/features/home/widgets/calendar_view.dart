@@ -198,7 +198,7 @@ class MonthGrid extends StatelessWidget {
 }
 
 /// 날짜 칸 하나. 자기 날의 행사 수, 오늘/지난 날 여부, 시트가 열렸는지만 구독합니다.
-/// 화면에는 행사가 있는지만 점으로 보이고, 개수는 스크린 리더 안내에만 씁니다 (DESIGN 8-3).
+/// 날짜 아래에 그날 볼 수 있는 행사(전시+팝업, 필터 반영) 개수를 숫자로 보입니다 (DESIGN 8-3).
 class DayCell extends ConsumerWidget {
   const DayCell({super.key, required this.day});
 
@@ -206,8 +206,11 @@ class DayCell extends ConsumerWidget {
 
   static const double height = 72;
 
-  /// 행사 있음 점 지름
-  static const double dotSize = 5;
+  /// 개수 줄 높이. 글자가 커져도 칸을 넘지 않게 줄여서 맞춥니다.
+  static const double countHeight = 16;
+
+  /// 100곳 이상은 "99+"
+  static String countLabel(int n) => n > 99 ? '99+' : '$n';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -256,15 +259,19 @@ class DayCell extends ConsumerWidget {
               ),
               child: number,
             ),
-            const SizedBox(height: 6),
-            SizedBox.square(
-              dimension: dotSize,
+            const SizedBox(height: 4),
+            SizedBox(
+              height: countHeight,
               child: count == null || count == 0
                   ? null
-                  : DecoratedBox(
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: isPast ? colors.text3 : colors.text2,
+                  : FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        countLabel(count),
+                        style: textTheme.labelSmall?.copyWith(
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                          color: isPast ? colors.text3 : colors.text2,
+                        ),
                       ),
                     ),
             ),

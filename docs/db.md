@@ -439,7 +439,7 @@ service cloud.firestore {
 
 > 공공 API 전시는 주소의 구·동으로 지역을 정합니다. 11개 지역에 해당하지 않으면 **저장하지 않습니다** (blueprint v0.3 범위).
 >
-> **구·동 → 지역 연결 표**: `shared/region-areas.json` (판정 함수 `shared/region-areas.ts`의 `regionFromArea`). 카카오 로컬 API(EXT-04)로 얻은 법정동·행정동 이름의 앞부분으로 맞추고, 위에서부터 처음 맞는 규칙을 씁니다. 요약:
+> **구·동 → 지역 연결 표**: `shared/region-areas.json` (판정 함수 `shared/region-areas.ts`의 `regionFromArea`). 카카오 로컬 API(EXT-04)로 얻은 법정동·행정동 이름의 앞부분으로 맞추고, 위에서부터 처음 맞는 규칙을 씁니다. **규칙에 없는 동은 가까워도 예외로 넣지 않습니다** (2026-12-14 결정: 예) 홍익대 와우산로 94는 창전동이라 홍대 밖). 요약:
 >
 > | 지역 | 범위 |
 > |---|---|

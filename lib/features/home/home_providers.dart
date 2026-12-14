@@ -185,15 +185,18 @@ final listViewEventsProvider = Provider<AsyncValue<IList<EventSummary>>>((ref) {
                 (regions.isEmpty || regions.contains(e.region)),
           )
           .toList()
-        ..sort(switch (sort) {
-          ListSort.ending => (a, b) {
-            final c = a.endDate.compareTo(b.endDate);
-            return c != 0 ? c : a.title.compareTo(b.title);
-          },
-          ListSort.newest => (a, b) {
-            final c = b.startDate.compareTo(a.startDate);
-            return c != 0 ? c : a.endDate.compareTo(b.endDate);
-          },
+        // 상설 전시는 어떤 정렬에서도 맨 아래
+        ..sort((a, b) {
+          final p = EventSummary.permanentLast(a, b);
+          if (p != 0) return p;
+          switch (sort) {
+            case ListSort.ending:
+              final c = a.endDate.compareTo(b.endDate);
+              return c != 0 ? c : a.title.compareTo(b.title);
+            case ListSort.newest:
+              final c = b.startDate.compareTo(a.startDate);
+              return c != 0 ? c : a.endDate.compareTo(b.endDate);
+          }
         });
   return AsyncData(list.lock);
 });

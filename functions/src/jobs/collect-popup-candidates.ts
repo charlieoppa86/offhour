@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
-import { FieldValue, getFirestore, Timestamp } from "firebase-admin/firestore";
+import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { logger } from "firebase-functions";
 import { defineSecret } from "firebase-functions/params";
 import { onSchedule } from "firebase-functions/scheduler";
+import { startRun } from "../lib/job-run";
 import regionsJson from "../../../shared/regions.json";
 import { searchNaver, type NaverKeys, type NaverKind, type SearchHit } from "../lib/naver";
 import { titleKey } from "./dedupe";
@@ -28,7 +29,6 @@ export const RECENT_DAYS = 14;
 const MAX_PAGES = 3; // 검색어·종류마다 최대 300건 (최신순이라 보통 1~2쪽이면 14일을 넘어감)
 const PAGE = 100;
 const TITLE_MAX = 200;
-const JOB_RUN_TTL_DAYS = 30;
 const KINDS: NaverKind[] = ["blog", "news"];
 
 const REGIONS = (regionsJson as { regions: { code: string; name: string }[] }).regions;
@@ -222,21 +222,9 @@ export const collectPopupCandidates = onSchedule(
     memory: "256MiB",
   },
   async (event) => {
-    const db = getFirestore();
-    const run = db.doc(`jobRuns/collectPopupCandidates_${event.scheduleTime}`);
-    const proceed = await db.runTransaction(async (tx) => {
-      const prev = await tx.get(run);
-      if (prev.exists && !prev.get("error")) return false;
-      tx.set(run, {
-        name: "collectPopupCandidates",
-        scheduledAt: Timestamp.fromDate(new Date(event.scheduleTime)),
-        startedAt: FieldValue.serverTimestamp(),
-        attempts: (prev.get("attempts") ?? 0) + 1,
-        expireAt: Timestamp.fromMillis(Date.now() + JOB_RUN_TTL_DAYS * 86_400_000),
-      });
-      return true;
-    });
-    if (!proceed) {
+    // 같은 예정 시각의 실행은 한 번만, 실패한 실행은 재시도 허용 (lib/job-run.ts)
+    const run = await startRun("collectPopupCandidates", event.scheduleTime);
+    if (!run) {
       logger.info("이미 처리했거나 처리 중인 실행이라 건너뜀", { scheduleTime: event.scheduleTime });
       return;
     }

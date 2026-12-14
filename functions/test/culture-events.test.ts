@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { GeoPoint } from "firebase-admin/firestore";
+import * as collect from "../src/jobs/collect-exhibitions";
 import { pickUnique } from "../src/jobs/collect-exhibitions";
 import {
   fetchCultureDetail,
@@ -142,4 +144,23 @@ test("pickUnique: 서울시 먼저, 기존 다른 문서·수동 등록과 같�
   // 문화정보 문서가 먼저 있었으면(그날 서울시 실패) 서울시 쪽을 건너뜀 → 문서는 계속 하나
   const r2 = pickUnique([s1, c1], [{ id: "culture_api_9", title: "100년의 울림 특별전", gu: "송파구" }]);
   assert.deepEqual(r2.picked.map((e) => e.source), ["culture_api"]);
+});
+
+test("spaced: 호출 사이 최소 간격", async () => {
+  const { spaced } = collect;
+  const times: number[] = [];
+  const f = spaced(async () => times.push(Date.now()), 40);
+  await Promise.all([f(), f(), f()]);
+  assert.ok(times[1] - times[0] >= 35 && times[2] - times[1] >= 35, String(times));
+});
+
+test("needsDetail: 새 행사·좌표 변경·공식 링크 없음일 때만", () => {
+  const { needsDetail } = collect;
+  const ex = toCultureExhibition(item, "2026-12-14") as Exhibition;
+  const geo = new GeoPoint(37.505, 127.106);
+  assert.equal(needsDetail(ex, undefined), true);
+  assert.equal(needsDetail(ex, { geo, officialUrl: "https://x" }), false);
+  assert.equal(needsDetail(ex, { geo }), true); // 예전에 상세 실패
+  assert.equal(needsDetail(ex, { geo: new GeoPoint(37.6, 127.0), officialUrl: "https://x" }), true);
+  assert.equal(needsDetail({ ...ex, gu: "노원구" }, undefined), false);
 });

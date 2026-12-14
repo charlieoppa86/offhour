@@ -169,11 +169,19 @@ final mySectionsProvider = Provider<MySections?>((ref) {
     return c != 0 ? c : a.summary.startDate.compareTo(b.summary.startDate);
   }
 
+  // 구역마다 상설 전시는 맨 아래
+  int Function(SavedEvent, SavedEvent) permanentLast(
+    int Function(SavedEvent, SavedEvent) then,
+  ) => (a, b) {
+    final p = EventSummary.permanentLast(a.summary, b.summary);
+    return p != 0 ? p : then(a, b);
+  };
+
   final upcoming = saved.where((s) => !s.summary.endDate.isBefore(today));
   final ended = saved.where((s) => s.summary.endDate.isBefore(today));
   return (
-    upcoming: upcoming.toList().sorted(byEnd).lock,
-    ended: ended.toList().sorted((a, b) => byEnd(b, a)).lock,
+    upcoming: upcoming.toList().sorted(permanentLast(byEnd)).lock,
+    ended: ended.toList().sorted(permanentLast((a, b) => byEnd(b, a))).lock,
   );
 });
 

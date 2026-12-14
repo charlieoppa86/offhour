@@ -1,7 +1,8 @@
-import { FieldValue, GeoPoint, getFirestore, Timestamp, type DocumentData } from "firebase-admin/firestore";
+import { FieldValue, GeoPoint, getFirestore, type DocumentData } from "firebase-admin/firestore";
 import { logger } from "firebase-functions";
 import { defineSecret } from "firebase-functions/params";
 import { onSchedule } from "firebase-functions/scheduler";
+import { startRun } from "../lib/job-run";
 import { AREA_RULES, regionFromArea, regionFromGuOnly, type Area } from "../../../shared/region-areas";
 import { rebuildCalendars } from "../lib/calendars";
 import { monthsBetween, searchTokens } from "../lib/event-fields";
@@ -38,7 +39,6 @@ const DATA_GO_KR_KEY = defineSecret("DATA_GO_KR_KEY");
 
 export const JOB = "job:collect-exhibitions";
 const SOURCE_NAME: Record<Source, string> = { seoul_api: "서울문화포털", culture_api: "문화포털" };
-const JOB_RUN_TTL_DAYS = 30; // db.md 8절
 
 export type Kakao = {
   area(point: { lat: number; lng: number }): Promise<Area | null>;
@@ -154,6 +154,12 @@ export type CultureClient = {
   detail(seq: string): Promise<CultureDetail | null>;
 };
 
+/** fetch 실패는 "fetch failed"만 보여서 원인(연결 시간 초과·DNS 등)을 덧붙입니다 */
+export function errText(err: unknown): string {
+  const cause = (err as { cause?: { code?: string; message?: string } })?.cause;
+  return cause ? `${String(err)} (${cause.code ?? cause.message ?? String(cause)})` : String(err);
+}
+
 const docId = (ex: Pick<Exhibition, "source" | "sourceId">) => `${ex.source}_${ex.sourceId}`;
 
 /** 저장된 주소 "서울 마포구 …"에서 구 */
@@ -187,11 +193,14 @@ export function pickUnique(
   return { picked, duplicates };
 }
 
-/** 문화정보 상세를 다시 받을지: 새 행사이거나 좌표가 바뀐 경우 (구를 모르면 상세 주소로 알아냄) */
-function needsDetail(ex: Exhibition, old: DocumentData | undefined): boolean {
+/**
+ * 문화정보 상세를 다시 받을지: 새 행사, 좌표가 바뀐 경우, 예전에 상세를 못 받아 공식 링크가 없는 경우
+ * (구를 모르면 상세 주소로 알아냄)
+ */
+export function needsDetail(ex: Exhibition, old: DocumentData | undefined): boolean {
   if (ex.source !== "culture_api") return false;
   if (ex.gu && !AREA_RULES.some((r) => r.gu === ex.gu)) return false; // 11개 지역 밖 구는 상세 불필요
-  return !old || !samePoint(old.geo, ex.point);
+  return !old || !samePoint(old.geo, ex.point) || !old.officialUrl;
 }
 
 /** 상세를 안 받을 때는 예전에 상세로 저장한 링크·포스터를 유지 (매일 바뀐 것으로 보이지 않게) */
@@ -229,15 +238,15 @@ export async function collectExhibitionsOnce(opts: {
     result.sources.seoul_api = seoul.value.length;
     for (const row of seoul.value) add(toExhibition(row, today));
   } else {
-    result.sources.seoul_api = String(seoul.reason);
-    logger.error("서울시 문화행사 받기 실패", { err: String(seoul.reason) });
+    result.sources.seoul_api = errText(seoul.reason);
+    logger.error("서울시 문화행사 받기 실패", { err: errText(seoul.reason) });
   }
   if (culture.status === "fulfilled" && culture.value) {
     result.sources.culture_api = culture.value.length;
     for (const item of culture.value) add(toCultureExhibition(item, today));
   } else if (culture.status === "rejected") {
-    result.sources.culture_api = String(culture.reason);
-    logger.error("문화정보 받기 실패", { err: String(culture.reason) });
+    result.sources.culture_api = errText(culture.reason);
+    logger.error("문화정보 받기 실패", { err: errText(culture.reason) });
   }
   const failed = Object.values(result.sources).filter((v) => typeof v === "string");
   if (failed.length > 0 && failed.length === Object.keys(result.sources).length) {
@@ -311,9 +320,26 @@ export async function collectExhibitionsOnce(opts: {
   return result;
 }
 
+/** 상세 호출 간격. 연달아 부르면 오류 23(초당 호출 한도 초과)이 남 (2026-12-14 확인) */
+export const DETAIL_GAP_MS = 300;
+
+/** 호출 사이에 최소 간격을 두는 함수로 감쌉니다 */
+export function spaced<A extends unknown[], R>(fn: (...a: A) => Promise<R>, gapMs: number): (...a: A) => Promise<R> {
+  let next = 0;
+  return async (...args: A) => {
+    const wait = next - Date.now();
+    next = Math.max(next, Date.now()) + gapMs;
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+    return fn(...args);
+  };
+}
+
 export function cultureClient(key: string): CultureClient | null {
   if (!key) return null;
-  return { list: () => fetchCultureExhibitions(key), detail: (seq) => fetchCultureDetail(seq, key) };
+  return {
+    list: () => fetchCultureExhibitions(key),
+    detail: spaced((seq: string) => fetchCultureDetail(seq, key), DETAIL_GAP_MS),
+  };
 }
 
 export function kakaoClient(key: string): Kakao | null {
@@ -331,22 +357,9 @@ export const collectExhibitions = onSchedule(
     memory: "512MiB",
   },
   async (event) => {
-    // 같은 예정 시각의 실행은 한 번만 (db.md 2-10). 실패로 끝난 실행은 재시도를 허용합니다.
-    const db = getFirestore();
-    const run = db.doc(`jobRuns/collectExhibitions_${event.scheduleTime}`);
-    const proceed = await db.runTransaction(async (tx) => {
-      const prev = await tx.get(run);
-      if (prev.exists && !prev.get("error")) return false;
-      tx.set(run, {
-        name: "collectExhibitions",
-        scheduledAt: Timestamp.fromDate(new Date(event.scheduleTime)),
-        startedAt: FieldValue.serverTimestamp(),
-        attempts: (prev.get("attempts") ?? 0) + 1,
-        expireAt: Timestamp.fromMillis(Date.now() + JOB_RUN_TTL_DAYS * 86_400_000),
-      });
-      return true;
-    });
-    if (!proceed) {
+    // 같은 예정 시각의 실행은 한 번만, 실패한 실행은 재시도 허용 (lib/job-run.ts)
+    const run = await startRun("collectExhibitions", event.scheduleTime);
+    if (!run) {
       logger.info("이미 처리했거나 처리 중인 실행이라 건너뜀", { scheduleTime: event.scheduleTime });
       return;
     }

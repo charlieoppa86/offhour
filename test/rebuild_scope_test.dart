@@ -4,7 +4,10 @@ import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:offhour/core/providers.dart';
+import 'package:offhour/core/seoul_time.dart';
 import 'package:offhour/data/calendar_repository.dart';
+import 'package:offhour/data/event_summary.dart';
+import 'package:offhour/features/home/calendar_providers.dart';
 import 'package:offhour/features/home/home_providers.dart';
 import 'package:offhour/features/saves/saves_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -74,6 +77,48 @@ void main() {
     c.read(listSortProvider.notifier).set(ListSort.newest);
     await pumpEventQueue();
     expect((listNotified, countNotified), (0, 0));
+  });
+
+  test('상설 전시(제목 "상설" 또는 1년 이상)는 어떤 정렬에서도 맨 아래', () async {
+    EventSummary ex(String id, String title, String start, String end) =>
+        EventSummary(
+          id: id,
+          title: title,
+          category: EventCategory.exhibition,
+          region: 'seongsu',
+          startDate: SeoulTime.parseYmd(start),
+          endDate: SeoulTime.parseYmd(end),
+        );
+    final c = ProviderContainer(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        ...fakeBackend(
+          months: {
+            '2026-12': [
+              ex('long', '국립 기증관', '2024-01-12', '2026-12-17'), // 1년 이상, 곧 끝남
+              ex('perm', '[상설] 외규장각 의궤실', '2026-12-01', '2026-12-20'),
+              ex('a', '겨울 기획전', '2026-12-01', '2026-12-25'),
+              ev('p', '2026-12-10', '2026-12-30'), // 팝업은 길어도 상설 아님
+            ],
+          },
+        ),
+      ],
+    );
+    addTearDown(c.dispose);
+    c.read(listPeriodProvider.notifier).set(ListPeriod.month);
+    // 구독해 두어야 월 묶음이 로딩 중에 정리되지 않음
+    c.listen(listViewEventsProvider, (_, _) {});
+    c.listen(dayEventsProvider(testToday), (_, _) {});
+    await c.read(calendarMonthProvider('2026-12').future);
+    await pumpEventQueue();
+    List<String> ids() =>
+        c.read(listViewEventsProvider).requireValue.map((e) => e.id).toList();
+
+    expect(ids(), ['a', 'p', 'long', 'perm']); // 종료 임박순, 상설 둘은 맨 아래
+    c.read(listSortProvider.notifier).set(ListSort.newest);
+    await pumpEventQueue();
+    expect(ids().sublist(2), ['perm', 'long']);
+    expect(c.read(dayEventsProvider(testToday)).requireValue.last.id, 'perm');
   });
 
   test('기간 계산: 이번 주말·이번 주·이번 달 (오늘 수요일)', () {

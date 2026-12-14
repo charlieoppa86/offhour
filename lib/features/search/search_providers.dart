@@ -247,8 +247,21 @@ SearchSections splitSections(Iterable<SearchHit> hits, DateTime today) {
       ongoing.add(h);
     }
   }
-  ongoing.sort((a, b) => a.event.endDate.compareTo(b.event.endDate));
-  upcoming.sort((a, b) => a.event.startDate.compareTo(b.event.startDate));
-  ended.sort((a, b) => b.event.endDate.compareTo(a.event.endDate));
+  // 구역마다 상설 전시는 맨 아래
+  int Function(SearchHit, SearchHit) permanentLast(
+    int Function(SearchHit, SearchHit) then,
+  ) => (a, b) {
+    final p = EventSummary.permanentLast(a.event, b.event);
+    return p != 0 ? p : then(a, b);
+  };
+  ongoing.sort(
+    permanentLast((a, b) => a.event.endDate.compareTo(b.event.endDate)),
+  );
+  upcoming.sort(
+    permanentLast((a, b) => a.event.startDate.compareTo(b.event.startDate)),
+  );
+  ended.sort(
+    permanentLast((a, b) => b.event.endDate.compareTo(a.event.endDate)),
+  );
   return (ongoing: ongoing, upcoming: upcoming, ended: ended);
 }

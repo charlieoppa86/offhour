@@ -101,7 +101,7 @@ final monthIsEmptyProvider = Provider.family<bool, String>((ref, month) {
   );
 });
 
-/// SCR-004 그날 운영 중 + 필터에 맞는 행사. 정렬: 종료일 가까운 순 → 이름순.
+/// SCR-004 그날 운영 중 + 필터에 맞는 행사. 정렬: 상설 전시는 맨 아래 → 종료일 가까운 순 → 이름순.
 final dayEventsProvider =
     Provider.family<AsyncValue<IList<EventSummary>>, DateTime>((ref, day) {
       return ref
@@ -109,6 +109,8 @@ final dayEventsProvider =
           .whenData(
             (events) =>
                 (events.where((e) => e.isOpenOn(day)).toList()..sort((a, b) {
+                      final p = EventSummary.permanentLast(a, b);
+                      if (p != 0) return p;
                       final c = a.endDate.compareTo(b.endDate);
                       return c != 0 ? c : a.title.compareTo(b.title);
                     }))
