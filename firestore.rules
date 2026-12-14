@@ -58,6 +58,25 @@ service cloud.firestore {
       allow update, delete: if false;   // 상태 변경은 ADM-05 함수가 처리 (푸시 발송 포함)
     }
 
+    // 피드백 (설정 > 피드백 보내기). 앱은 만들기만, 관리자 웹(ADM-06)이 읽고 "읽음" 표시
+    match /feedback/{id} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid','text','platform','appVersion','createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.text is string
+        && request.resource.data.text.size() >= 1
+        && request.resource.data.text.size() <= 1000
+        && request.resource.data.platform is string
+        && request.resource.data.platform.size() <= 20
+        && (!('appVersion' in request.resource.data)
+            || (request.resource.data.appVersion is string && request.resource.data.appVersion.size() <= 20))
+        && request.resource.data.createdAt == request.time;
+      allow read: if isAdmin();
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readAt']);
+      allow delete: if false;
+    }
+
     // 프리미엄 신청: 내 UID 문서 1개만 만들기
     match /premiumInterests/{uid} {
       allow create: if isMe(uid);

@@ -279,6 +279,48 @@ describe('reports: 정보 오류 신고 (SCR-015)', () => {
   });
 });
 
+describe('feedback: 피드백 보내기 (설정)', () => {
+  // lib/features/feedback/feedback_gateway.dart가 보내는 모양
+  const feedback = (extra = {}) => ({
+    uid: 'u1',
+    text: '지도 길찾기가 바로 열렸으면 좋겠어요',
+    platform: 'iOS',
+    appVersion: '1.0.0',
+    createdAt: serverTimestamp(),
+    ...extra,
+  });
+  const add = (data, uid = 'u1') => setDoc(doc(collection(app(uid), 'feedback')), data);
+
+  test('로그인한 사용자는 피드백 만들기 (앱 버전은 없어도 됨)', async () => {
+    await assertSucceeds(add(feedback()));
+    const { appVersion: _, ...noVersion } = feedback();
+    await assertSucceeds(add(noVersion));
+  });
+
+  test('잘못된 피드백은 거부 (로그인 전·남의 이름·빈 글·1000자 초과·다른 칸·시각)', async () => {
+    await assertFails(setDoc(doc(collection(guest(), 'feedback')), feedback()));
+    await assertFails(add(feedback({ uid: 'u2' })));
+    await assertFails(add(feedback({ text: '' })));
+    await assertFails(add(feedback({ text: '가'.repeat(1001) })));
+    await assertSucceeds(add(feedback({ text: '가'.repeat(1000) })));
+    await assertFails(add(feedback({ email: 'a@b.c' })));
+    await assertFails(add(feedback({ createdAt: Timestamp.fromDate(new Date('2020-01-01')) })));
+  });
+
+  test('앱은 읽기·고치기·지우기 불가, 관리자는 최신순 목록 + 읽음 표시만 (ADM-06)', async () => {
+    await seed((db) => setDoc(doc(db, 'feedback/f1'), { ...feedback(), createdAt: Timestamp.now() }));
+    await assertFails(getDoc(doc(app('u1'), 'feedback/f1')));
+    await assertFails(updateDoc(doc(app('u1'), 'feedback/f1'), { text: '수정' }));
+    await assertFails(updateDoc(doc(app('u1'), 'feedback/f1'), { readAt: serverTimestamp() }));
+    await assertFails(deleteDoc(doc(app('u1'), 'feedback/f1')));
+    await assertSucceeds(getDocs(query(collection(admin(), 'feedback'), orderBy('createdAt', 'desc'), limit(200))));
+    await assertSucceeds(updateDoc(doc(admin(), 'feedback/f1'), { readAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(doc(admin(), 'feedback/f1'), { readAt: deleteField() }));
+    await assertFails(updateDoc(doc(admin(), 'feedback/f1'), { text: '관리자가 수정' }));
+    await assertFails(deleteDoc(doc(admin(), 'feedback/f1')));
+  });
+});
+
 describe('submissions: 행사 제보 (SCR-016)', () => {
   const submission = (extra = {}) => ({
     uid: 'u1',

@@ -245,6 +245,21 @@ Firestore
 | `attempts` | number | 필수 | 시도 횟수 (실패 후 재시도하면 늘어남) |
 | `expireAt` | timestamp | 필수 | 만든 지 30일 뒤. Firestore TTL 정책(`firestore.indexes.json`의 `fieldOverrides`)이 이 시각 뒤 자동 삭제 (8절) |
 
+### 2-12. `feedback/{autoId}` — 피드백 (설정 > 피드백 보내기)
+
+- 쓰는 곳: 앱(만들기만), 관리자 웹 ADM-08(`readAt`만)
+- 읽는 곳: 관리자 웹 `/feedback`만 (규칙). 메일로 보내지 않고 여기서 봅니다 (2026-12-14 결정)
+- 지우기: 없음 (앱·관리자 모두 불가)
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `uid` | string | 필수 | 보낸 사용자 (익명 UID) |
+| `text` | string | 필수 | 피드백 글 1~1000자 |
+| `platform` | string | 필수 | `iOS` / `android` 등 (20자 이하) |
+| `appVersion` | string | 선택 | 앱 버전 |
+| `createdAt` | timestamp | 필수 | 서버 시각 |
+| `readAt` | timestamp | 선택 | 관리자가 읽음 표시한 시각 (없으면 안 읽음) |
+
 ### 2-11. `waitlist/{emailHash}` — 출시 전 사전 신청 (랜딩 페이지)
 
 - 쓰는 곳: 랜딩 페이지(WEB-02)가 부르는 Cloud Function `joinWaitlist`만. 브라우저에서 Firestore에 직접 쓰지 않음

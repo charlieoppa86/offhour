@@ -325,7 +325,7 @@ Firestore·Cloud Functions 호출 결과를 PRD의 상태 표기에 맞춥니다
 | 로그인 | **Google 로그인 하나만** (Firebase Auth `signInWithPopup`). 이메일 로그인은 구글 계정이 없는 운영자가 생길 때 추가하고, 그때도 스스로 가입은 끄고 콘솔에서 계정을 만듦 |
 | 권한 | 로그인과 권한은 별개. `admin: true` 사용자 지정 클레임이 있어야 함 (5-2 "관리자 계정 만들기"). 화면은 `getIdTokenResult()`로 클레임이 없으면 "권한 없음" 화면만 보여주고, **실제 차단은 Cloud Functions와 보안 규칙**이 함 (페이지 코드는 공개돼도 됨) |
 | 데이터 쓰기 | 행사 등록·수정·숨김은 **반드시 ADM-01·02 함수로만** (월 묶음 `calendars` 재생성이 함수 안에 있음). Firebase 콘솔에서 `events`를 직접 고치지 않음. 팝업 후보·신고(ADM-03·04)만 Firestore 직접 읽기·쓰기 |
-| 주소 | 동적 경로(`/events/[id]`)는 정적 내보내기에서 미리 만들 수 없으므로 **검색 매개변수**를 씀: `/events`, `/events/edit?id={eventId}`, `/events/new`, `/candidates`, `/reports`, `/submissions`, `/featured` |
+| 주소 | 동적 경로(`/events/[id]`)는 정적 내보내기에서 미리 만들 수 없으므로 **검색 매개변수**를 씀: `/events`, `/events/edit?id={eventId}`, `/events/new`, `/candidates`, `/reports`, `/submissions`, `/feedback`, `/featured` |
 | 휴대폰 대응 | 반응형. 넓은 화면은 목록 + 편집 패널, 좁은 화면은 목록 → 편집 순서. 휴대폰 "홈 화면에 추가"로 앱처럼 사용. 휴대폰 우선 기능: 행사 숨김·종료 처리, 날짜·운영 시간 빠른 수정 |
 | 공통 값 | 지역 코드 11개 등은 저장소 루트 `shared/regions.json` 하나에 두고 앱(Dart)·관리자 웹·Cloud Functions(TS)가 함께 읽음. 입력 검증 스키마(zod)는 `functions`와 `admin`이 공유 |
 | 검색 차단 | `X-Robots-Tag: noindex, nofollow` 헤더 (위 `firebase.json`) + `robots.txt`에서 전체 차단 |
@@ -412,6 +412,7 @@ export const collectExhibitions = onSchedule(
 | ADM-04 | (함수 없음) | 신고 목록·처리도 직접. 같은 행사 신고를 묶어 보여 주고 한 번에 처리(`writeBatch`): "고쳤어요"=`resolved`, "문제없음"=`rejected` + `resolvedAt`. 첫 신고 후 24시간 지나면 빨간 표시 | `reports` |
 | ADM-05 | `adminResolveSubmission` | 제보 처리 (`{submissionId, status: registered, eventId}` 또는 `{submissionId, status: rejected}`, `shared/event-schema.ts`). 대기 제보만 처리(트랜잭션), 등록됨은 공개 행사만 연결. 제보자 `fcmFid`로 FCM 푸시 "제보하신 {행사명}이(가) 등록됐어요" → `notifiedAt`. 결과 `push: sent / no-device / failed` (푸시 실패해도 처리는 완료) | `submissions`, `users` |
 | ADM-06 | `adminSetFeatured` | 주간 추천 최대 3개 지정 (행사 요약 복사), 광고 여부 | `featured` |
+| ADM-08 | (함수 없음) | 피드백 보기도 직접. 화면 `/feedback`: 최신순 300건, "안 읽음"·"전체" 탭, 글·보낸 시각·기기·앱 버전·익명 UID 표시, "읽음"/"안 읽음으로" 토글(`readAt`만 바꿈, 지우기 없음). 메일로 보내지 않음 (2026-12-14 결정) | `feedback` |
 | ADM-07 | `adminWeeklyStats` | 주간 지표: 주간 찜 수(NSM), 출처별 행사 수, 후보→등록 비율, 신고·제보 수, 프리미엄 신청 수 (Firestore `count()` 집계) | 읽기만 |
 
 **관리자 계정 만들기**: 운영자가 관리자 웹에 Google로 한 번 로그인 → 개발자가 Admin SDK 스크립트로 그 UID에 `admin: true` 사용자 지정 클레임을 설정.

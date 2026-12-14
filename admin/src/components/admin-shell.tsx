@@ -12,6 +12,7 @@ const NAV = [
   { href: "/candidates", label: "팝업 후보" },
   { href: "/reports", label: "신고 처리" },
   { href: "/submissions", label: "제보 처리" },
+  { href: "/feedback", label: "피드백" },
   { href: "/featured", label: "주간 추천" },
 ] as const;
 

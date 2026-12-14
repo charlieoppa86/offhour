@@ -6,6 +6,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../data/regions.dart';
 import '../../theme/offhour_theme.dart';
+import '../feedback/feedback_sheet.dart';
 import '../home/home_providers.dart';
 import '../notifications/notification_providers.dart';
 
@@ -27,6 +28,7 @@ class SettingsScreen extends StatelessWidget {
           _NotificationTile(),
           InterestRegionTile(),
           _SubmitTile(),
+          _FeedbackTile(),
           _PremiumTile(),
           _AboutTile(),
         ],
@@ -117,7 +119,28 @@ class _SubmitTile extends StatelessWidget {
   }
 }
 
-/// C-05 프리미엄 + "준비 중" 칩 (SCR-009)
+/// 피드백 보내기: 모달에서 글을 써서 보내면 관리자 웹 피드백 화면(ADM-08)에서 봅니다
+class _FeedbackTile extends StatelessWidget {
+  const _FeedbackTile();
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      title: const Text('피드백 보내기'),
+      trailing: const _Trailing(),
+      onTap: () async {
+        final messenger = ScaffoldMessenger.of(context);
+        if (await showFeedbackSheet(context)) {
+          messenger.showSnackBar(
+            const SnackBar(content: Text('피드백을 보냈어요. 고마워요')),
+          );
+        }
+      },
+    );
+  }
+}
+
+/// C-05 프리미엄 + "출시 예정" 칩. 지금은 무료 이용 기간이라 화면 대신 안내만 띄웁니다.
 class _PremiumTile extends StatelessWidget {
   const _PremiumTile();
 
@@ -125,10 +148,13 @@ class _PremiumTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colors;
     return ListTile(
-      title: Row(
+      // 글자가 커져 한 줄에 안 들어가면 칩이 다음 줄로
+      title: Wrap(
+        spacing: 8,
+        runSpacing: 4,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           const Text('프리미엄'),
-          const SizedBox(width: 8),
           DecoratedBox(
             decoration: BoxDecoration(
               border: Border.all(color: colors.borderStrong),
@@ -137,7 +163,7 @@ class _PremiumTile extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
               child: Text(
-                '준비 중',
+                '출시 예정',
                 style: Theme.of(context).textTheme.labelSmall
                     ?.copyWith(color: colors.text2),
               ),
@@ -146,7 +172,10 @@ class _PremiumTile extends StatelessWidget {
         ],
       ),
       trailing: const _Trailing(),
-      onTap: () => context.go('/settings/premium'),
+      onTap: () => showDialog<void>(
+        context: context,
+        builder: (context) => const PremiumNoticeDialog(),
+      ),
     );
   }
 }
@@ -162,6 +191,25 @@ class _AboutTile extends ConsumerWidget {
       title: const Text('앱 정보'),
       trailing: _Trailing(text: version == null ? null : 'v$version'),
       onTap: () => context.go('/settings/about'),
+    );
+  }
+}
+
+/// 프리미엄 안내: 지금은 모든 기능이 무료이고, 프리미엄은 나중에 출시 예정
+class PremiumNoticeDialog extends StatelessWidget {
+  const PremiumNoticeDialog({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('지금은 무료 이용 기간이에요'),
+      content: const Text('오프아워의 모든 기능을 무료로 쓰실 수 있어요. 프리미엄은 준비해서 출시할 예정이에요'),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('확인'),
+        ),
+      ],
     );
   }
 }

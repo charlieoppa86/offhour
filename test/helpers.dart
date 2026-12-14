@@ -9,6 +9,7 @@ import 'package:offhour/data/calendar_repository.dart';
 import 'package:offhour/data/event_detail.dart';
 import 'package:offhour/data/event_summary.dart';
 import 'package:offhour/features/event_detail/external_actions.dart';
+import 'package:offhour/features/feedback/feedback_gateway.dart';
 import 'package:offhour/features/notifications/ending_reminders.dart';
 import 'package:offhour/features/report/report_gateway.dart';
 import 'package:offhour/features/notifications/notification_gateways.dart';
@@ -55,7 +56,9 @@ List<Override> fakeBackend({
   FakeReports? reports,
   FakeSearch? search,
   FakeSubmissions? submissions,
+  FakeFeedback? feedback,
 }) => [
+  feedbackGatewayProvider.overrideWithValue(feedback ?? FakeFeedback()),
   submissionGatewayProvider.overrideWithValue(submissions ?? FakeSubmissions()),
   searchRepositoryProvider.overrideWithValue(search ?? FakeSearch()),
   reportGatewayProvider.overrideWithValue(reports ?? FakeReports()),
@@ -268,6 +271,17 @@ class FakeSearch implements SearchRepository {
 }
 
 /// 제보 흉내: 받은 제보를 기록하고 [result]를 돌려줍니다. [hold]를 주면 그 Future가 끝날 때까지 기다립니다.
+class FakeFeedback implements FeedbackGateway {
+  bool result = true;
+  final sent = <String>[];
+
+  @override
+  Future<bool> send(String text) async {
+    sent.add(text);
+    return result;
+  }
+}
+
 class FakeSubmissions implements SubmissionGateway {
   bool result = true;
   Completer<void>? hold;
