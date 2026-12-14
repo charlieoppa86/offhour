@@ -4,30 +4,35 @@ import Link from "next/link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   CHANNEL_LABELS,
-  fetchNewCandidates,
+  decideGroups,
+  fetchGroupPosts,
+  fetchNewGroups,
+  looksEnded,
   NEW_LIMIT,
-  setCandidateStatus,
-  setManyStatus,
-  type Candidate,
-  type Channel,
+  shortDate,
+  sortGroups,
+  type Decision,
+  type Fact,
+  type GroupPost,
+  type PopupGroup,
 } from "@/lib/candidates";
 import { REGIONS } from "@/lib/regions";
 
-type Loaded = { kind: "loading" } | { kind: "error"; text: string } | { kind: "ready"; items: Candidate[] };
+type Loaded = { kind: "loading" } | { kind: "error"; text: string } | { kind: "ready"; items: PopupGroup[] };
 
-const PAGE = 100;
-const EMPTY: Candidate[] = [];
+const PAGE = 50;
+const EMPTY: PopupGroup[] = [];
 const regionName = (code: string) => REGIONS.find((r) => r.code === code)?.name ?? code;
 
 /**
- * ADM-03 팝업 후보. FN-02가 매주 월요일 네이버 블로그·뉴스에서 모은 제목·링크입니다.
- * 링크를 열어 실제 팝업이면 "행사로 등록"(공식 출처에서 기간·주소 확인), 아니면 "팝업 아님".
+ * ADM-03 팝업 후보. FN-02가 매주 월요일 네이버 블로그·뉴스에서 모은 글을 같은 팝업끼리 묶은 목록입니다.
+ * 묶음 하나 = 팝업 하나로 보고 한 번만 판단합니다: "행사로 등록"(공식 출처에서 확인) / "이미 있음" / "팝업 아님".
+ * 글에서 찾은 기간·주소·운영 시간은 공식 출처를 찾을 때 쓰는 단서일 뿐, 그대로 옮기지 않습니다.
  */
 export function CandidateList() {
   const [reload, setReload] = useState(0);
   const [result, setResult] = useState<{ key: number; list: Loaded } | null>(null);
   const list: Loaded = result?.key === reload ? result.list : { kind: "loading" };
-  const [channel, setChannel] = useState<Channel>("naver_news");
   const [region, setRegion] = useState("");
   const [shown, setShown] = useState(PAGE);
   const [busy, setBusy] = useState<string | null>(null);
@@ -35,8 +40,8 @@ export function CandidateList() {
 
   useEffect(() => {
     let cancelled = false;
-    fetchNewCandidates()
-      .then((items) => !cancelled && setResult({ key: reload, list: { kind: "ready", items } }))
+    fetchNewGroups()
+      .then((items) => !cancelled && setResult({ key: reload, list: { kind: "ready", items: sortGroups(items) } }))
       .catch((err: Error) => !cancelled && setResult({ key: reload, list: { kind: "error", text: err.message } }));
     return () => {
       cancelled = true;
@@ -53,18 +58,8 @@ export function CandidateList() {
     () => (result?.key === reload && result.list.kind === "ready" ? result.list.items : EMPTY),
     [result, reload],
   );
-  const counts = useMemo(() => {
-    const c: Record<string, number> = {};
-    for (const x of all) c[x.channel] = (c[x.channel] ?? 0) + 1;
-    return c;
-  }, [all]);
-  const visible = useMemo(
-    () =>
-      all
-        .filter((x) => x.channel === channel && (!region || x.region === region))
-        .sort((a, b) => (b.postedAt ?? "").localeCompare(a.postedAt ?? "")),
-    [all, channel, region],
-  );
+  const visible = useMemo(() => all.filter((g) => !region || g.region === region), [all, region]);
+  const posts = useMemo(() => visible.reduce((n, g) => n + g.count, 0), [visible]);
 
   const drop = (ids: string[]) =>
     setResult((r) =>
@@ -73,11 +68,12 @@ export function CandidateList() {
         : r,
     );
 
-  async function mark(c: Candidate, status: "rejected" | "duplicate") {
-    setBusy(c.id);
+  async function decide(ids: string[], status: Exclude<Decision, "registered">, busyKey: string) {
+    setBusy(busyKey);
     try {
-      await setCandidateStatus(c.id, status);
-      drop([c.id]);
+      await decideGroups(ids, status);
+      drop(ids);
+      if (ids.length > 1) setToast(`묶음 ${ids.length}개를 팝업 아님으로 처리했어요`);
     } catch (err) {
       setToast(`처리하지 못했어요: ${(err as Error).message}`);
     } finally {
@@ -85,45 +81,17 @@ export function CandidateList() {
     }
   }
 
-  async function rejectAll() {
-    const ids = visible.map((x) => x.id);
-    if (!confirm(`지금 보이는 후보 ${ids.length}건을 모두 "팝업 아님"으로 처리할까요?`)) return;
-    setBusy("all");
-    try {
-      await setManyStatus(ids, "rejected");
-      drop(ids);
-      setToast(`${ids.length}건을 팝업 아님으로 처리했어요`);
-    } catch (err) {
-      setToast(`처리하지 못했어요: ${(err as Error).message}`);
-    } finally {
-      setBusy(null);
-    }
+  function rejectAll() {
+    if (!confirm(`지금 보이는 묶음 ${visible.length}개(글 ${posts}개)를 모두 "팝업 아님"으로 처리할까요?`)) return;
+    return decide(
+      visible.map((g) => g.id),
+      "rejected",
+      "all",
+    );
   }
 
   return (
     <div>
-      <div role="tablist" className="mb-4 flex gap-1 border-b border-line">
-        {(["naver_news", "naver_blog"] as const).map((ch) => (
-          <button
-            key={ch}
-            role="tab"
-            aria-selected={ch === channel}
-            onClick={() => {
-              setChannel(ch);
-              setShown(PAGE);
-            }}
-            className={`-mb-px border-b-2 px-4 py-2.5 text-sm font-semibold ${
-              ch === channel ? "border-primary text-text1" : "border-transparent text-text3 hover:text-text2"
-            }`}
-          >
-            {CHANNEL_LABELS[ch]} {counts[ch] ?? 0}
-          </button>
-        ))}
-        <button onClick={() => setReload((n) => n + 1)} className="ml-auto px-3 text-sm text-text3 hover:text-text2">
-          새로고침
-        </button>
-      </div>
-
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <select
           value={region}
@@ -141,14 +109,19 @@ export function CandidateList() {
             </option>
           ))}
         </select>
-        <p className="text-sm text-text2">새 후보 {visible.length}건 (게시일 최신순)</p>
+        <p className="text-sm text-text2">
+          팝업 {visible.length}개 · 글 {posts}개 (글 많은 순, 끝난 것 같은 팝업은 맨 아래)
+        </p>
+        <button onClick={() => setReload((n) => n + 1)} className="px-2 text-sm text-text3 hover:text-text2">
+          새로고침
+        </button>
         {visible.length > 0 && (
           <button
             onClick={rejectAll}
             disabled={busy !== null}
             className="ml-auto h-9 rounded-lg border border-line px-3 text-[13px] font-semibold text-text2 disabled:opacity-50"
           >
-            보이는 {visible.length}건 모두 팝업 아님
+            보이는 {visible.length}개 모두 팝업 아님
           </button>
         )}
       </div>
@@ -163,39 +136,19 @@ export function CandidateList() {
         </div>
       )}
       {list.kind === "ready" && visible.length === 0 && (
-        <p className="py-10 text-center text-sm text-text3">새 후보가 없어요. 매주 월요일 아침에 새로 모여요.</p>
+        <p className="py-10 text-center text-sm text-text3">처리할 팝업 후보가 없어요. 매주 월요일 아침에 새로 모여요.</p>
       )}
 
       {visible.length > 0 && (
         <ul className="divide-y divide-line overflow-hidden rounded-xl bg-surface1">
-          {visible.slice(0, shown).map((c) => (
-            <li key={c.id} className={`p-3 ${busy === c.id || busy === "all" ? "opacity-50" : ""}`}>
-              <a
-                href={c.url}
-                target="_blank"
-                rel="noopener noreferrer nofollow"
-                className="font-semibold hover:text-primary hover:underline"
-              >
-                {c.title}
-              </a>
-              <p className="mt-0.5 text-[13px] text-text3">
-                {regionName(c.region)} · {c.postedAt ?? "날짜 모름"} · 검색어 &quot;{c.keyword}&quot;
-              </p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <Link
-                  href={`/events/new?candidate=${encodeURIComponent(c.id)}`}
-                  className="inline-flex h-8 items-center rounded-lg bg-primary px-3 text-[13px] font-semibold text-on-primary"
-                >
-                  행사로 등록
-                </Link>
-                <Action disabled={busy !== null} onClick={() => mark(c, "duplicate")}>
-                  이미 있음
-                </Action>
-                <Action disabled={busy !== null} onClick={() => mark(c, "rejected")}>
-                  팝업 아님
-                </Action>
-              </div>
-            </li>
+          {visible.slice(0, shown).map((g) => (
+            <GroupItem
+              key={g.id}
+              group={g}
+              dimmed={busy === g.id || busy === "all"}
+              disabled={busy !== null}
+              onDecide={(status) => decide([g.id], status, g.id)}
+            />
           ))}
         </ul>
       )}
@@ -204,12 +157,12 @@ export function CandidateList() {
           onClick={() => setShown((n) => n + PAGE)}
           className="mt-3 w-full rounded-lg border border-line py-2 text-sm text-text2"
         >
-          {visible.length - shown}건 더 보기
+          {visible.length - shown}개 더 보기
         </button>
       )}
       {all.length >= NEW_LIMIT && (
         <p className="mt-3 text-center text-xs text-text3">
-          최근 수집한 {NEW_LIMIT}건까지만 불러왔어요. 처리하고 새로고침하면 다음 후보가 보여요.
+          최근 묶음 {NEW_LIMIT}개까지만 불러왔어요. 처리하고 새로고침하면 다음 묶음이 보여요.
         </p>
       )}
 
@@ -222,6 +175,104 @@ export function CandidateList() {
         </div>
       )}
     </div>
+  );
+}
+
+type Posts = { kind: "closed" } | { kind: "loading" } | { kind: "error"; text: string } | { kind: "ready"; items: GroupPost[] };
+
+function GroupItem({
+  group: g,
+  dimmed,
+  disabled,
+  onDecide,
+}: {
+  group: PopupGroup;
+  dimmed: boolean;
+  disabled: boolean;
+  onDecide: (status: "rejected" | "duplicate") => void;
+}) {
+  const [posts, setPosts] = useState<Posts>({ kind: "closed" });
+
+  function toggle() {
+    if (posts.kind !== "closed") return setPosts({ kind: "closed" });
+    setPosts({ kind: "loading" });
+    fetchGroupPosts(g.id)
+      .then((items) => setPosts({ kind: "ready", items }))
+      .catch((err: Error) => setPosts({ kind: "error", text: err.message }));
+  }
+
+  const ended = looksEnded(g);
+  return (
+    <li className={`p-3 ${dimmed ? "opacity-50" : ""}`}>
+      <p className="font-semibold">
+        {g.title}
+        {ended && (
+          <span className="ml-2 rounded bg-surface3 px-1.5 py-0.5 align-middle text-[11px] font-semibold text-text2">
+            끝난 것 같아요
+          </span>
+        )}
+      </p>
+      <p className="mt-0.5 text-[13px] text-text3">
+        {regionName(g.region)} · 글 {g.count}개{g.newsCount > 0 && ` (뉴스 ${g.newsCount})`} · 최근 글 {g.lastPostedAt}
+        {g.tokens.length > 0 && <> · {g.tokens.slice(0, 5).join(" ")}</>}
+      </p>
+      <Facts group={g} />
+      <div className="mt-2 flex flex-wrap gap-2">
+        <Link
+          href={`/events/new?group=${encodeURIComponent(g.id)}`}
+          className="inline-flex h-8 items-center rounded-lg bg-primary px-3 text-[13px] font-semibold text-on-primary"
+        >
+          행사로 등록
+        </Link>
+        <Action disabled={disabled} onClick={() => onDecide("duplicate")}>
+          이미 있음
+        </Action>
+        <Action disabled={disabled} onClick={() => onDecide("rejected")}>
+          팝업 아님
+        </Action>
+        <button onClick={toggle} className="ml-auto h-8 px-2 text-[13px] text-text2 hover:underline">
+          {posts.kind === "closed" ? `글 ${g.count}개 보기` : "글 접기"}
+        </button>
+      </div>
+      {posts.kind === "loading" && <p className="mt-2 text-[13px] text-text3">글 불러오는 중…</p>}
+      {posts.kind === "error" && <p className="mt-2 text-[13px] text-error">불러오지 못했어요: {posts.text}</p>}
+      {posts.kind === "ready" && <PostList posts={posts.items} />}
+    </li>
+  );
+}
+
+const withVotes = (f: Fact | undefined, text: string) => (f ? `${text} (글 ${f.votes})` : null);
+
+/** 글에서 찾은 기간·주소·운영 시간. 여러 글이 같은 값을 말할수록 믿을 만함 */
+export function Facts({ group: g }: { group: PopupGroup }) {
+  const { start, end, address, hours } = g.facts;
+  const period =
+    start || end
+      ? withVotes(end ?? start, `${start ? shortDate(start.value) : ""}~${end ? shortDate(end.value) : ""}`)
+      : null;
+  const items = [
+    period && `기간 ${period}`,
+    withVotes(address, address?.value ?? ""),
+    hours && `운영 ${withVotes(hours, hours.value)}`,
+  ].filter(Boolean);
+  if (items.length === 0) return null;
+  return <p className="mt-1 text-[13px] text-text2">글에서 찾은 정보: {items.join(" · ")}</p>;
+}
+
+function PostList({ posts }: { posts: GroupPost[] }) {
+  return (
+    <ul className="mt-2 space-y-1 border-l-2 border-line pl-3">
+      {posts.map((p) => (
+        <li key={p.id} className="text-[13px]">
+          <span className="text-text3">
+            {CHANNEL_LABELS[p.channel]} · {p.postedAt ?? "날짜 모름"} ·{" "}
+          </span>
+          <a href={p.url} target="_blank" rel="noopener noreferrer nofollow" className="hover:text-primary hover:underline">
+            {p.title}
+          </a>
+        </li>
+      ))}
+    </ul>
   );
 }
 

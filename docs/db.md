@@ -34,7 +34,8 @@ Firestore
 ├── reports/{eventId_uid_yyyymmdd}   정보 오류 신고 (앱은 만들기만)
 ├── submissions/{autoId}             행사 제보 (앱은 만들기·내 것 읽기)
 ├── premiumInterests/{uid}           프리미엄 출시 알림 신청 (앱은 만들기만)
-├── popupCandidates/{urlHash}        팝업 후보 (서버·관리자만)
+├── popupCandidates/{urlHash}        팝업 후보 글 (서버·관리자만)
+├── popupGroups/{autoId}             팝업 후보 묶음 = 같은 팝업을 다룬 글 모음 (서버·관리자만)
 ├── jobRuns/{jobName_scheduledAt}    예약 작업 실행 기록 (서버만)
 └── waitlist/{emailHash}             랜딩 페이지 사전 신청 (서버만)
 
@@ -49,7 +50,8 @@ Firestore
 | `events` 1 → N `calendars` | 행사 1개는 걸쳐 있는 달 수만큼 월 묶음에 요약으로 들어감 (11/20~12/10이면 11월, 12월 두 곳) |
 | `events` 1 → N `users/*/saves` | 여러 사용자가 같은 행사를 찜함. 찜 문서 ID = 행사 ID |
 | `events` 1 → N `reports` | 한 행사에 여러 신고 |
-| `popupCandidates` N → 1 `events` | 후보를 등록하면 행사가 생기고 `eventId`로 연결 |
+| `popupCandidates` N → 1 `popupGroups` | 같은 팝업을 다룬 글들이 한 묶음 (`groupId`) |
+| `popupGroups` N → 1 `events` | 묶음을 등록하면 행사가 생기고 묶음과 그 안의 글에 `eventId`로 연결 |
 | `submissions` N → 1 `events` | 제보를 등록하면 `eventId`로 연결 |
 
 ---
@@ -210,10 +212,10 @@ Firestore
 | `uid` | string | 필수 | |
 | `createdAt` | timestamp | 필수 | |
 
-### 2-9. `popupCandidates/{urlHash}` — 팝업 후보 (운영용)
+### 2-9. `popupCandidates/{urlHash}` — 팝업 후보 글 (운영용)
 
 - 문서 ID: 원문 URL의 SHA-1 해시 앞 20자 → 같은 글이 다시 수집돼도 중복되지 않음
-- 쓰는 곳: FN-02 팝업 후보 수집, 관리자 (ADM-03)
+- 쓰는 곳: FN-02 팝업 후보 수집(만들기·묶기), 관리자 (ADM-03, 묶음 단위로 상태 변경)
 - 앱은 접근 불가
 
 | 필드 | 타입 | 필수 | 설명 |
@@ -224,12 +226,33 @@ Firestore
 | `url` | string | 필수 | 원문 링크 |
 | `channel` | string | 필수 | `naver_blog` / `naver_news` / `web` |
 | `postedAt` | string | 선택 | 원문 게시일 `YYYY-MM-DD` |
+| `facts` | map | 선택 | 제목·검색 요약에서 뽑은 사실 정보: `start`·`end`(`YYYY-MM-DD`), `address`("서울 성동구 연무장길 31-1"), `hours`("11:00~21:00"). 하나도 못 찾으면 없음 |
+| `groupId` | string | 선택 | 속한 묶음 (`popupGroups` 문서 ID). FN-02가 수집 직후 채움 |
 | `collectedAt` | timestamp | 필수 | 수집 시각 |
-| `status` | string | 필수 | `new`(새 후보) / `registered`(등록함) / `rejected`(팝업 아님) / `duplicate`(이미 있음) |
+| `status` | string | 필수 | 묶음 상태를 따름: `new` / `registered` / `rejected` / `duplicate` / `expired` (2-13) |
 | `eventId` | string | 선택 | 등록 시 연결된 행사 ID |
 | `reviewedAt` | timestamp | 선택 | 운영자 검토 시각 |
 
-> blueprint 6-3 스크래핑 원칙에 따라 **제목과 링크만 저장**합니다. 블로그 본문·사진·작성자 정보는 저장하지 않습니다.
+> blueprint 6-3 스크래핑 원칙에 따라 **제목·링크·게시일과 사실 정보만 저장**합니다. 검색 요약(description) 문장은 사실 정보를 뽑는 데만 쓰고 저장하지 않으며, 블로그 본문·사진·작성자 정보도 저장하지 않습니다 (2026-12-14 결정).
+
+### 2-13. `popupGroups/{autoId}` — 팝업 후보 묶음 (운영용)
+
+- 같은 팝업을 다룬 블로그·기사를 하나로 묶은 것. 운영자는 글이 아니라 **묶음 하나 = 팝업 하나**로 한 번만 판단합니다
+- 쓰는 곳: FN-02(만들기, 새 글 붙이기, 오래된 묶음 `expired`), 관리자 ADM-03(상태 변경)
+- 묶는 방법: 제목 단어로만 (AI 없음). 지역이 같고 구별 단어(예: "닷생본부", "슬램덩크")가 겹치면 같은 묶음. 마지막 글이 45일 안인 묶음에는 다음 주 새 글도 붙음 → 이미 처리한 팝업은 다시 보이지 않음 (`functions/src/jobs/popup-groups.ts`)
+- 앱은 접근 불가
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `region` | string | 필수 | 지역 코드 (묶음은 지역 안에서만) |
+| `title` | string | 필수 | 대표 제목 (기사 제목 우선, 없으면 가장 먼저 올라온 글) |
+| `tokens` | array<string> | 필수 | 구별 단어 (최대 12개). 다음 주 새 글을 붙일 때 비교 |
+| `count` · `newsCount` | number | 필수 | 글 수 · 그중 기사 수 |
+| `firstPostedAt` · `lastPostedAt` | string | 필수 | 첫 글·마지막 글 게시일 `YYYY-MM-DD` |
+| `votes` | map | 필수 | 글들의 사실 정보 표: `{start, end, address, hours}` 각각 값 → 그 값을 말한 글 수. 관리자 웹은 가장 많이 나온 값을 "글에서 찾은 정보"로 보여 줌 |
+| `status` | string | 필수 | `new`(처리 전) / `registered`(등록함) / `rejected`(팝업 아님) / `duplicate`(이미 있음) / `expired`(처리 없이 마지막 글 후 28일 지남. 새 글이 붙으면 다시 `new`) |
+| `eventId` | string | 선택 | 등록 시 연결된 행사 ID |
+| `createdAt` · `updatedAt` · `reviewedAt` | timestamp | 필수·필수·선택 | |
 
 ### 2-10. `jobRuns/{함수이름}_{예정시각}` — 예약 작업 실행 기록 (운영용)
 
@@ -378,7 +401,15 @@ service cloud.firestore {
     }
 
     // 운영용: 앱 접근 불가
-    match /popupCandidates/{id} { allow read, update: if isAdmin(); allow create, delete: if false; }  // ADM-03
+    // 팝업 후보·묶음 (ADM-03): 만들기는 FN-02만, 관리자는 읽기와 상태 바꾸기만
+    match /popupCandidates/{id} {
+      allow read: if isAdmin();
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','reviewedAt','eventId'])
+        && request.resource.data.status in ['registered','rejected','duplicate'];
+      allow create, delete: if false;
+    }
+    match /popupGroups/{id} { /* popupCandidates와 같음 */ }
     match /jobRuns/{id}         { allow read, write: if false; }
     match /waitlist/{id}        { allow read, write: if false; }
   }
@@ -401,7 +432,7 @@ service cloud.firestore {
 | `events` | `source` + `sourceId` | 공공 API 중복 확인 (FN-01, 서버) |
 | `events` | `status` + `updatedAt` 내림차순 | sitemap 생성 (WEB-05), 관리자 행사 목록 |
 | `events` | `status` + `category` (+ `region`) + `updatedAt` 내림차순 | 관리자 행사 목록 종류·지역 필터 (색인 3개: 종류, 지역, 종류+지역) |
-| `popupCandidates` | `status` + `collectedAt` 내림차순 | 관리자 후보 목록 |
+| `popupGroups` | `status` + `lastPostedAt` 내림차순 | 관리자 후보 묶음 목록 (ADM-03), 오래된 묶음 `expired` 처리 (FN-02) |
 | `reports` | `status` + `createdAt` 오름차순 | 관리자 미처리 신고 (오래된 순, ADM-04) |
 | `reports` | `status` + `resolvedAt` 내림차순 | 관리자 처리된 신고 (최근 순, ADM-04) |
 | `submissions` | `status` + `createdAt` 내림차순 | 관리자 제보 목록 |
@@ -477,6 +508,6 @@ service cloud.firestore {
 |---|---|
 | `events` | 계속 보관 (검색의 "끝났어요" 구역, 찜 기록에 필요). 종료 1년이 지나면 `status=deleted` 검토 |
 | `calendars` | 지난 달도 보관 (달력을 뒤로 넘길 때 필요). 13개월보다 오래된 묶음은 삭제 |
-| `popupCandidates` | `rejected`·`duplicate`는 90일 뒤 삭제 |
+| `popupCandidates`, `popupGroups` | `rejected`·`duplicate`·`expired`는 90일 뒤 삭제 |
 | `jobRuns` | 30일 뒤 삭제 (Firestore TTL 정책 사용) |
 | `users`, `saves` | 사용자가 앱을 지워도 서버에 남음 → 마지막 실행(`lastSeenAt`) 후 1년이 지나면 삭제. **개인정보 처리방침에 명시** |

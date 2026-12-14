@@ -8,50 +8,74 @@ import {
   orderBy,
   query,
   serverTimestamp,
-  updateDoc,
   where,
   writeBatch,
   type DocumentSnapshot,
-  type Timestamp,
 } from "firebase/firestore";
+import { seoulToday } from "./events";
 import { getFirebaseApp } from "./firebase";
 
 /**
- * db.md 2-9 popupCandidates/{urlHash} — FN-02가 매주 월요일 만들고, 관리자가 처리 (ADM-03).
- * 함수 없이 Firestore를 직접 읽고 씁니다 (규칙: 관리자만 read·update).
+ * ADM-03 팝업 후보. FN-02가 매주 월요일 네이버 블로그·뉴스 글(popupCandidates)을 모아
+ * 같은 팝업끼리 묶음(popupGroups, db.md 2-9·2-11)으로 만듭니다. 운영자는 묶음 단위로 판단하고,
+ * 상태를 바꾸면 묶음 안의 글도 같은 상태가 됩니다. 함수 없이 Firestore를 직접 읽고 씁니다 (규칙: 관리자만).
  */
-export type CandidateStatus = "new" | "registered" | "rejected" | "duplicate";
+export type GroupStatus = "new" | "registered" | "rejected" | "duplicate" | "expired";
+export type Decision = "registered" | "rejected" | "duplicate";
 export type Channel = "naver_blog" | "naver_news" | "web";
 
-export type Candidate = {
+/** 값 → 그 값을 말한 글 수 */
+type Votes = Record<string, number>;
+
+export type Fact = { value: string; votes: number };
+
+export type PopupGroup = {
   id: string;
-  keyword: string;
   region: string;
+  title: string;
+  tokens: string[];
+  count: number;
+  newsCount: number;
+  firstPostedAt: string;
+  lastPostedAt: string;
+  /** 글에서 찾은 사실 정보 (가장 많이 나온 값). 공식 출처에서 확인하기 전에는 참고만 */
+  facts: { start?: Fact; end?: Fact; address?: Fact; hours?: Fact };
+  status: GroupStatus;
+  eventId?: string;
+};
+
+export type GroupPost = {
+  id: string;
   title: string;
   url: string;
   channel: Channel;
   postedAt?: string;
-  collectedAt?: Date;
-  status: CandidateStatus;
-  eventId?: string;
 };
 
 export const CHANNEL_LABELS: Record<Channel, string> = { naver_news: "뉴스", naver_blog: "블로그", web: "웹" };
 
-/** 한 번에 불러오는 새 후보 수 (FN-02 측정: 주 약 700건) */
+/** 한 번에 불러오는 새 묶음 수 (2026-12-14 측정: 2주 후보 846건 → 묶음 321개) */
 export const NEW_LIMIT = 1000;
 
-function toCandidate(snap: DocumentSnapshot): Candidate {
+/** 가장 많은 글이 말한 값 (같으면 먼저 나온 값) */
+export function topFact(votes: Votes | undefined): Fact | undefined {
+  const best = Object.entries(votes ?? {}).sort((a, b) => b[1] - a[1])[0];
+  return best ? { value: best[0], votes: best[1] } : undefined;
+}
+
+function toGroup(snap: DocumentSnapshot): PopupGroup {
   const d = snap.data() ?? {};
+  const v = d.votes ?? {};
   return {
     id: snap.id,
-    keyword: d.keyword ?? "",
     region: d.region ?? "",
     title: d.title ?? "",
-    url: d.url ?? "",
-    channel: d.channel ?? "web",
-    postedAt: d.postedAt,
-    collectedAt: (d.collectedAt as Timestamp | undefined)?.toDate(),
+    tokens: d.tokens ?? [],
+    count: d.count ?? 0,
+    newsCount: d.newsCount ?? 0,
+    firstPostedAt: d.firstPostedAt ?? "",
+    lastPostedAt: d.lastPostedAt ?? "",
+    facts: { start: topFact(v.start), end: topFact(v.end), address: topFact(v.address), hours: topFact(v.hours) },
     status: d.status,
     eventId: d.eventId,
   };
@@ -62,43 +86,71 @@ function db() {
   return app ? getFirestore(app) : null;
 }
 
-/** 새 후보, 최근 수집 순 (색인: status + collectedAt 내림차순) */
-export async function fetchNewCandidates(): Promise<Candidate[]> {
+/** 처리할 묶음, 최근 글 순 (색인: status + lastPostedAt 내림차순) */
+export async function fetchNewGroups(): Promise<PopupGroup[]> {
   const fs = db();
   if (!fs) return [];
   const snap = await getDocs(
-    query(collection(fs, "popupCandidates"), where("status", "==", "new"), orderBy("collectedAt", "desc"), limit(NEW_LIMIT)),
+    query(collection(fs, "popupGroups"), where("status", "==", "new"), orderBy("lastPostedAt", "desc"), limit(NEW_LIMIT)),
   );
-  return snap.docs.map(toCandidate);
+  return snap.docs.map(toGroup);
 }
 
-export async function fetchCandidate(id: string): Promise<Candidate | null> {
+export async function fetchGroup(id: string): Promise<PopupGroup | null> {
   const fs = db();
   if (!fs) return null;
-  const snap = await getDoc(doc(fs, "popupCandidates", id));
-  return snap.exists() ? toCandidate(snap) : null;
+  const snap = await getDoc(doc(fs, "popupGroups", id));
+  return snap.exists() ? toGroup(snap) : null;
 }
 
-/** 상태 바꾸기. 등록이면 행사 ID를 함께 */
-export async function setCandidateStatus(id: string, status: Exclude<CandidateStatus, "new">, eventId?: string) {
+/** 묶음 안의 글, 최근 게시일 순 */
+export async function fetchGroupPosts(groupId: string): Promise<GroupPost[]> {
   const fs = db();
-  if (!fs) throw new Error("Firebase 설정이 없어요");
-  await updateDoc(doc(fs, "popupCandidates", id), {
-    status,
-    reviewedAt: serverTimestamp(),
-    ...(eventId ? { eventId } : {}),
-  });
+  if (!fs) return [];
+  const snap = await getDocs(query(collection(fs, "popupCandidates"), where("groupId", "==", groupId)));
+  return snap.docs
+    .map((d) => {
+      const x = d.data();
+      return { id: d.id, title: x.title ?? "", url: x.url ?? "", channel: x.channel ?? "web", postedAt: x.postedAt };
+    })
+    .sort((a, b) => (b.postedAt ?? "").localeCompare(a.postedAt ?? ""));
 }
 
-/** 여러 후보를 한 번에 (Firestore 일괄 쓰기 한도 500건씩) */
-export async function setManyStatus(ids: string[], status: "rejected" | "duplicate") {
+/** 묶음과 그 안의 글을 한 번에 같은 상태로 (등록이면 행사 ID도). Firestore 일괄 쓰기 한도 500건씩 */
+export async function decideGroups(ids: string[], status: Decision, eventId?: string) {
   const fs = db();
   if (!fs) throw new Error("Firebase 설정이 없어요");
-  for (let i = 0; i < ids.length; i += 500) {
+  const change = { status, reviewedAt: serverTimestamp(), ...(eventId ? { eventId } : {}) };
+  const refs = [];
+  for (const id of ids) {
+    refs.push(doc(fs, "popupGroups", id));
+    const posts = await getDocs(query(collection(fs, "popupCandidates"), where("groupId", "==", id)));
+    refs.push(...posts.docs.map((d) => d.ref));
+  }
+  for (let i = 0; i < refs.length; i += 500) {
     const batch = writeBatch(fs);
-    for (const id of ids.slice(i, i + 500)) {
-      batch.update(doc(fs, "popupCandidates", id), { status, reviewedAt: serverTimestamp() });
-    }
+    for (const ref of refs.slice(i, i + 500)) batch.update(ref, change);
     await batch.commit();
   }
+}
+
+/** 글에서 찾은 끝나는 날이 지났으면 끝난 것 같은 묶음 */
+export const looksEnded = (g: PopupGroup, today = seoulToday()) => !!g.facts.end && g.facts.end.value < today;
+
+/**
+ * 목록 순서: 끝난 것 같은 묶음은 맨 아래, 나머지는 글이 많은 순(많이 이야기되는 팝업 먼저) → 최근 글 순
+ */
+export function sortGroups(groups: PopupGroup[], today = seoulToday()): PopupGroup[] {
+  return [...groups].sort(
+    (a, b) =>
+      Number(looksEnded(a, today)) - Number(looksEnded(b, today)) ||
+      b.count - a.count ||
+      b.lastPostedAt.localeCompare(a.lastPostedAt),
+  );
+}
+
+/** "2026-12-18" → "12.18", 다른 해면 "2027.1.3" */
+export function shortDate(iso: string, today = seoulToday()): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  return y === Number(today.slice(0, 4)) ? `${m}.${d}` : `${y}.${m}.${d}`;
 }

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { FieldValue, getFirestore } from "firebase-admin/firestore";
+import { FieldValue, getFirestore, type Firestore } from "firebase-admin/firestore";
 import { logger } from "firebase-functions";
 import { defineSecret } from "firebase-functions/params";
 import { onSchedule } from "firebase-functions/scheduler";
@@ -7,6 +7,9 @@ import { startRun } from "../lib/job-run";
 import regionsJson from "../../../shared/regions.json";
 import { searchNaver, type NaverKeys, type NaverKind, type SearchHit } from "../lib/naver";
 import { titleKey } from "./dedupe";
+import { extractFacts, type Facts } from "./popup-facts";
+import { addVotes, assignGroups, emptyVotes, pickTitle, type FactVotes, type GroupMember } from "./popup-groups";
+import { REGION_ALIASES } from "./popup-regions";
 import { seoulToday } from "./seoul-events";
 
 /**
@@ -15,8 +18,10 @@ import { seoulToday } from "./seoul-events";
  * 11개 지역 × "팝업"·"팝업스토어" = 검색어 22개 → 네이버 블로그·뉴스(EXT-03) 최신순
  * → 최근 14일 글 중 제목에 "팝업"과 그 지역 이름(별칭 포함)이 있고, 끝난 팝업(성료·종료) 기사가 아닌 것만
  *   (2026-12-14 실제 측정: 이 조건 없이 2주 1,471건 → 지역 이름 조건으로 842건)
- * → popupCandidates/{URL 해시}에 status "new"로 저장.
- * 제목·링크·게시일만 저장합니다 (본문·사진·작성자 X). 운영자가 관리자 웹(ADM-03)에서 확인해 행사로 등록합니다.
+ * → popupCandidates/{URL 해시}에 status "new"로 저장
+ * → 같은 팝업을 다룬 글끼리 popupGroups로 묶음 (popup-groups.ts). 운영자는 묶음 단위로 판단합니다 (ADM-03).
+ * 제목·링크·게시일과, 검색 요약에서 뽑은 사실 정보(기간·주소·운영 시간, popup-facts.ts)만 저장합니다.
+ * 요약 문장·본문·사진·작성자는 저장하지 않습니다.
  *
  * - 같은 링크는 문서 ID가 같아 한 번만 (이미 있으면 상태를 건드리지 않음 — 운영자가 처리한 후보 보존)
  * - 이번 실행 안에서 제목이 같은 글(같은 기사 여러 언론사 등)은 하나만
@@ -43,20 +48,7 @@ export function popupKeywords(): Keyword[] {
   ]);
 }
 
-/** 제목에 이 이름 중 하나가 있어야 그 지역 후보 (검색어에만 걸린 다른 동네 글 제외) */
-export const REGION_ALIASES: Record<string, string[]> = {
-  seongsu: ["성수"],
-  yongsan: ["용산", "이태원", "한남"],
-  hongdae: ["홍대", "연남"],
-  hapjeong: ["합정", "망원"],
-  songpa: ["송파", "잠실", "롯데월드"],
-  jongno: ["종로", "인사동", "익선동", "삼청동", "북촌"],
-  euljiro: ["을지로", "명동", "충무로"],
-  apgujeong: ["압구정", "청담"],
-  sinsa: ["신사", "가로수길"],
-  samseong: ["삼성", "코엑스"],
-  gangnam: ["강남"],
-};
+export { REGION_ALIASES };
 
 /** 제목에 팝업이 들어간 글만 (검색어만 맞고 상관없는 맛집·데이트 글 제외) */
 export const isPopupTitle = (title: string) => /팝업|pop[\s-]?up/i.test(title);
@@ -100,9 +92,15 @@ export async function recentHits(search: Search, kind: NaverKind, query: string,
   return { hits, calls };
 }
 
-export type Candidate = Keyword & { title: string; url: string; channel: "naver_blog" | "naver_news"; postedAt?: string };
+export type Candidate = Keyword & {
+  title: string;
+  url: string;
+  channel: "naver_blog" | "naver_news";
+  postedAt?: string;
+  facts?: Facts;
+};
 
-/** 검색 결과 → 후보 (팝업 제목만, 같은 링크·같은 제목은 처음 것만) */
+/** 검색 결과 → 후보 (팝업 제목만, 같은 링크·같은 제목은 처음 것만). 요약에서는 사실 정보만 뽑고 요약 자체는 버림 */
 export function toCandidates(results: { kw: Keyword; kind: NaverKind; hits: SearchHit[] }[]): {
   candidates: Candidate[];
   rejected: Record<Rejection, number>;
@@ -133,12 +131,14 @@ export function toCandidates(results: { kw: Keyword; kind: NaverKind; hits: Sear
         continue;
       }
       if (key) titles.add(key);
+      const facts = extractFacts(h.title, h.snippet, h.postedAt);
       candidates.push({
         ...kw,
         title: Array.from(h.title).slice(0, TITLE_MAX).join(""),
         url: h.url,
         channel: kind === "blog" ? "naver_blog" : "naver_news",
         postedAt: h.postedAt,
+        ...(facts ? { facts } : {}),
       });
     }
   }
@@ -153,11 +153,13 @@ export type CandidateResult = {
   sameTitle: number;
   created: number;
   existing: number;
+  withFacts: number;
   byRegion: Record<string, number>;
-};
+} & GroupResult;
 
 export async function collectPopupCandidatesOnce(opts: { search: Search; today?: string }): Promise<CandidateResult> {
-  const since = sinceDate(opts.today ?? seoulToday());
+  const today = opts.today ?? seoulToday();
+  const since = sinceDate(today);
   const results: { kw: Keyword; kind: NaverKind; hits: SearchHit[] }[] = [];
   let calls = 0;
   for (const kw of popupKeywords()) {
@@ -169,7 +171,7 @@ export async function collectPopupCandidatesOnce(opts: { search: Search; today?:
   }
 
   const { candidates, rejected, sameUrl, sameTitle } = toCandidates(results);
-  const result: CandidateResult = {
+  const counts = {
     calls,
     recent: results.reduce((n, r) => n + r.hits.length, 0),
     rejected,
@@ -177,33 +179,147 @@ export async function collectPopupCandidatesOnce(opts: { search: Search; today?:
     sameTitle,
     created: 0,
     existing: 0,
-    byRegion: {},
+    withFacts: candidates.filter((c) => c.facts).length,
+    byRegion: {} as Record<string, number>,
   };
-  if (candidates.length === 0) return result;
 
   const db = getFirestore();
-  const refs = candidates.map((c) => db.doc(`popupCandidates/${candidateId(c.url)}`));
-  const snaps = await db.getAll(...refs);
-  const writer = db.bulkWriter();
-  snaps.forEach((snap, i) => {
-    if (snap.exists) {
-      result.existing++;
-      return;
-    }
-    const c = candidates[i];
-    writer.create(snap.ref, {
-      keyword: c.keyword,
-      region: c.region,
-      title: c.title,
-      url: c.url,
-      channel: c.channel,
-      ...(c.postedAt ? { postedAt: c.postedAt } : {}),
-      collectedAt: FieldValue.serverTimestamp(),
-      status: "new",
+  if (candidates.length > 0) {
+    const refs = candidates.map((c) => db.doc(`popupCandidates/${candidateId(c.url)}`));
+    const snaps = await db.getAll(...refs);
+    const writer = db.bulkWriter();
+    snaps.forEach((snap, i) => {
+      const c = candidates[i];
+      if (snap.exists) {
+        counts.existing++;
+        // 아직 묶기 전인 예전 후보(사실 정보 도입 전 수집분)에는 이번에 뽑은 사실 정보를 채움
+        if (c.facts && !snap.get("facts") && !snap.get("groupId") && snap.get("status") === "new") {
+          writer.update(snap.ref, { facts: c.facts });
+        }
+        return;
+      }
+      writer.create(snap.ref, {
+        keyword: c.keyword,
+        region: c.region,
+        title: c.title,
+        url: c.url,
+        channel: c.channel,
+        ...(c.postedAt ? { postedAt: c.postedAt } : {}),
+        ...(c.facts ? { facts: c.facts } : {}),
+        collectedAt: FieldValue.serverTimestamp(),
+        status: "new",
+      });
+      counts.created++;
+      counts.byRegion[c.region] = (counts.byRegion[c.region] ?? 0) + 1;
     });
-    result.created++;
-    result.byRegion[c.region] = (result.byRegion[c.region] ?? 0) + 1;
-  });
+    await writer.close();
+  }
+
+  return { ...counts, ...(await groupCandidates(db, today)) };
+}
+
+/** 최근 이 기간 안에 글이 있었던 묶음에만 새 글을 붙임 (같은 브랜드의 몇 달 뒤 새 팝업은 새 묶음) */
+export const GROUP_OPEN_DAYS = 45;
+/** 처리하지 않은 묶음은 마지막 글 이후 이 기간이 지나면 "expired" (목록에서 빠짐, 새 글이 붙으면 다시 열림) */
+export const GROUP_EXPIRE_DAYS = 28;
+
+export type GroupResult = { grouped: number; joined: number; groupsCreated: number; groupsExpired: number };
+
+type GroupSummary = {
+  count: number;
+  newsCount: number;
+  firstPostedAt: string;
+  lastPostedAt: string;
+  votes: FactVotes;
+};
+
+/** 묶음 숫자·기간·사실 정보 표에 새 글을 더함 */
+export function summarize(prev: GroupSummary | null, members: GroupMember[], today: string): GroupSummary {
+  const dates = members.map((m) => m.postedAt ?? today);
+  return {
+    count: (prev?.count ?? 0) + members.length,
+    newsCount: (prev?.newsCount ?? 0) + members.filter((m) => m.channel === "naver_news").length,
+    firstPostedAt: [prev?.firstPostedAt ?? "9999", ...dates].sort()[0],
+    lastPostedAt: [prev?.lastPostedAt ?? "0000", ...dates].sort().at(-1)!,
+    votes: members.reduce((v, m) => addVotes(v, m.facts), prev?.votes ?? emptyVotes()),
+  };
+}
+
+/**
+ * 아직 묶음이 없는 새 후보를 묶음(popupGroups)에 넣고, 오래 처리하지 않은 묶음은 expired로.
+ * 이미 처리한 묶음(등록함·이미 있음·팝업 아님)에 붙는 새 글은 묶음 상태를 그대로 따름 → 같은 팝업을 다시 보지 않음.
+ */
+export async function groupCandidates(db: Firestore, today: string): Promise<GroupResult> {
+  const result: GroupResult = { grouped: 0, joined: 0, groupsCreated: 0, groupsExpired: 0 };
+  const fresh = await db.collection("popupCandidates").where("status", "==", "new").get();
+  const members: GroupMember[] = fresh.docs
+    .filter((d) => !d.get("groupId"))
+    .map((d) => ({
+      id: d.id,
+      region: d.get("region"),
+      title: d.get("title"),
+      channel: d.get("channel"),
+      postedAt: d.get("postedAt"),
+      facts: d.get("facts"),
+    }));
+
+  const open = await db.collection("popupGroups").where("lastPostedAt", ">=", sinceDate(today, GROUP_OPEN_DAYS)).get();
+  const openById = new Map(open.docs.map((d) => [d.id, d]));
+  const { joins, created } = assignGroups(
+    members,
+    open.docs.map((d) => ({ id: d.id, region: d.get("region"), tokens: d.get("tokens") ?? [] })),
+  );
+
+  const writer = db.bulkWriter();
+  const now = FieldValue.serverTimestamp();
+  for (const [groupId, list] of joins) {
+    const g = openById.get(groupId)!;
+    const status = g.get("status") as string;
+    const reopen = status === "expired";
+    writer.update(g.ref, {
+      ...summarize(g.data() as GroupSummary, list, today),
+      ...(reopen ? { status: "new" } : {}),
+      updatedAt: now,
+    });
+    const decided = !reopen && status !== "new";
+    const eventId = g.get("eventId");
+    for (const m of list) {
+      writer.update(db.doc(`popupCandidates/${m.id}`), {
+        groupId,
+        ...(decided ? { status, reviewedAt: now, ...(eventId ? { eventId } : {}) } : {}),
+      });
+    }
+    result.joined += list.length;
+  }
+  for (const c of created) {
+    const ref = db.collection("popupGroups").doc();
+    writer.create(ref, {
+      region: c.members[0].region,
+      title: pickTitle(c.members),
+      tokens: c.tokens,
+      ...summarize(null, c.members, today),
+      status: "new",
+      createdAt: now,
+      updatedAt: now,
+    });
+    for (const m of c.members) writer.update(db.doc(`popupCandidates/${m.id}`), { groupId: ref.id });
+    result.groupsCreated++;
+  }
+  result.grouped = members.length;
+
+  const stale = await db
+    .collection("popupGroups")
+    .where("status", "==", "new")
+    .where("lastPostedAt", "<", sinceDate(today, GROUP_EXPIRE_DAYS))
+    .orderBy("lastPostedAt", "desc") // 관리자 목록과 같은 색인 (status + lastPostedAt 내림차순)
+    .get();
+  for (const g of stale.docs) {
+    if (joins.has(g.id)) continue; // 이번에 새 글이 붙은 묶음
+    writer.update(g.ref, { status: "expired", updatedAt: now });
+    const list = await db.collection("popupCandidates").where("groupId", "==", g.id).get();
+    for (const m of list.docs) if (m.get("status") === "new") writer.update(m.ref, { status: "expired" });
+    result.groupsExpired++;
+  }
   await writer.close();
   return result;
 }

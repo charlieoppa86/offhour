@@ -1,6 +1,7 @@
 // firestore.rules 검사 (db.md 4절). `npm test`가 Firestore 에뮬레이터를 띄워 실행합니다.
 // 앱·관리자 웹이 실제로 보내는 모양 그대로 써서, 규칙과 코드가 어긋나면 여기서 잡히게 합니다.
 import { after, before, beforeEach, describe, test } from 'node:test';
+import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   assertFails,
@@ -391,5 +392,63 @@ describe('premiumInterests: 프리미엄 신청 (내 UID 문서 1개)', () => {
     await assertFails(
       setDoc(doc(app('u1'), 'premiumInterests/u2'), { createdAt: serverTimestamp() }),
     );
+  });
+});
+
+describe('popupGroups · popupCandidates: 팝업 후보 묶음 (ADM-03)', () => {
+  beforeEach(() =>
+    seed(async (db) => {
+      await setDoc(doc(db, 'popupGroups/g1'), {
+        region: 'seongsu', title: '오픈AI, 성수동에 챗GPT 팝업', tokens: ['챗gpt'], count: 2, newsCount: 1,
+        firstPostedAt: '2026-12-07', lastPostedAt: '2026-12-13',
+        votes: { start: {}, end: { '2026-12-20': 2 }, address: {}, hours: {} }, status: 'new',
+      });
+      await setDoc(doc(db, 'popupGroups/g2'), {
+        region: 'seongsu', title: '처리한 묶음', tokens: [], count: 1, newsCount: 0,
+        firstPostedAt: '2026-12-01', lastPostedAt: '2026-12-01', votes: {}, status: 'rejected',
+      });
+      for (const id of ['c1', 'c2']) {
+        await setDoc(doc(db, `popupCandidates/${id}`), {
+          keyword: '성수 팝업', region: 'seongsu', title: id, url: `https://a/${id}`, channel: 'naver_blog',
+          postedAt: '2026-12-13', status: 'new', groupId: 'g1', facts: { end: '2026-12-20' },
+        });
+      }
+    }),
+  );
+
+  test('관리자: 처리할 묶음 최근 글 순 목록, 묶음 안의 글', async () => {
+    const groups = await assertSucceeds(
+      getDocs(query(collection(admin(), 'popupGroups'), where('status', '==', 'new'), orderBy('lastPostedAt', 'desc'), limit(1000))),
+    );
+    assert.deepEqual(groups.docs.map((d) => d.id), ['g1']);
+    const posts = await assertSucceeds(getDocs(query(collection(admin(), 'popupCandidates'), where('groupId', '==', 'g1'))));
+    assert.equal(posts.size, 2);
+  });
+
+  test('관리자: 묶음과 글을 한 번에 등록함 + 행사 ID (decideGroups)', async () => {
+    const db = admin();
+    const batch = writeBatch(db);
+    const change = { status: 'registered', reviewedAt: serverTimestamp(), eventId: 'e1' };
+    for (const path of ['popupGroups/g1', 'popupCandidates/c1', 'popupCandidates/c2']) batch.update(doc(db, path), change);
+    await assertSucceeds(batch.commit());
+    await assertSucceeds(updateDoc(doc(admin(), 'popupGroups/g1'), { status: 'rejected', reviewedAt: serverTimestamp() }));
+  });
+
+  test('관리자도 상태·검토 시각·행사 ID 밖의 칸, 정해진 상태 밖의 값은 못 바꿈', async () => {
+    await assertFails(updateDoc(doc(admin(), 'popupGroups/g1'), { title: '고친 제목' }));
+    await assertFails(updateDoc(doc(admin(), 'popupGroups/g1'), { status: 'new' }));
+    await assertFails(updateDoc(doc(admin(), 'popupGroups/g1'), { status: 'expired' }));
+    await assertFails(updateDoc(doc(admin(), 'popupCandidates/c1'), { groupId: 'g2' }));
+    await assertFails(updateDoc(doc(admin(), 'popupCandidates/c1'), { status: 'new' }));
+  });
+
+  test('만들기·지우기는 아무도 (FN-02만), 앱은 읽기도 불가', async () => {
+    await assertFails(setDoc(doc(admin(), 'popupGroups/g9'), { status: 'new' }));
+    await assertFails(deleteDoc(doc(admin(), 'popupGroups/g1')));
+    await assertFails(setDoc(doc(admin(), 'popupCandidates/c9'), { status: 'new' }));
+    await assertFails(deleteDoc(doc(admin(), 'popupCandidates/c1')));
+    await assertFails(getDoc(doc(app(), 'popupGroups/g1')));
+    await assertFails(getDoc(doc(app(), 'popupCandidates/c1')));
+    await assertFails(updateDoc(doc(app(), 'popupGroups/g1'), { status: 'rejected' }));
   });
 });

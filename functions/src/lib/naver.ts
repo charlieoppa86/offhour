@@ -12,15 +12,18 @@ const TIMEOUT_MS = 10_000;
 export type NaverKind = "blog" | "news";
 export type NaverKeys = { id: string; secret: string };
 
-/** 후보로 쓸 값만: 제목·링크·게시일 (본문·작성자는 저장하지 않음 — blueprint 6-3) */
-export type SearchHit = { title: string; url: string; postedAt?: string };
+/**
+ * 후보로 쓸 값만: 제목·링크·게시일 + 요약(snippet).
+ * 요약은 기간·주소·운영 시간을 뽑는 데만 쓰고 **저장하지 않습니다** (popup-facts.ts). 작성자는 받지 않음 — blueprint 6-3
+ */
+export type SearchHit = { title: string; url: string; postedAt?: string; snippet?: string };
 
 type FetchFn = (
   url: string,
   init: { headers: Record<string, string>; signal: AbortSignal },
 ) => Promise<{ ok: boolean; status: number; text(): Promise<string> }>;
 
-type RawItem = { title?: string; link?: string; originallink?: string; postdate?: string; pubDate?: string };
+type RawItem = { title?: string; link?: string; originallink?: string; description?: string; postdate?: string; pubDate?: string };
 
 /** 검색어 강조 <b>와 HTML 엔티티 제거 */
 export function plainText(s: string): string {
@@ -45,7 +48,8 @@ export function toHit(item: RawItem, kind: NaverKind): SearchHit | null {
   const url = (kind === "news" ? item.originallink || item.link : item.link)?.trim();
   const title = plainText(item.title ?? "");
   if (!url || !/^https?:\/\//.test(url) || !title) return null;
-  return { title, url, postedAt: postedDate(item) };
+  const snippet = plainText(item.description ?? "");
+  return { title, url, postedAt: postedDate(item), ...(snippet ? { snippet } : {}) };
 }
 
 /** 한 페이지 (start 1~1000, display 1~100) */

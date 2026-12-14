@@ -85,7 +85,21 @@ service cloud.firestore {
     }
 
     // 운영용: 앱 접근 불가
-    match /popupCandidates/{id} { allow read, update: if isAdmin(); allow create, delete: if false; }  // ADM-03
+    // 팝업 후보·묶음 (ADM-03): 만들기는 FN-02만, 관리자는 읽기와 상태 바꾸기만
+    match /popupCandidates/{id} {
+      allow read: if isAdmin();
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','reviewedAt','eventId'])
+        && request.resource.data.status in ['registered','rejected','duplicate'];
+      allow create, delete: if false;
+    }
+    match /popupGroups/{id} {
+      allow read: if isAdmin();
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','reviewedAt','eventId'])
+        && request.resource.data.status in ['registered','rejected','duplicate'];
+      allow create, delete: if false;
+    }
     match /jobRuns/{id}         { allow read, write: if false; }
     match /waitlist/{id}        { allow read, write: if false; }
   }
