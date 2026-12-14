@@ -15,9 +15,19 @@ const KAKAO_REST_KEY = defineSecret("KAKAO_REST_KEY");
 
 const OPTIONAL_FIELDS = ["brand", "openingHours", "imageUrl", "officialUrl"] as const;
 
-const saveRequestSchema = z.object({
-  eventId: z.string().min(1).optional(),
-  event: z.unknown(),
+/**
+ * 관리자 웹의 함수 호출 SDK는 값이 없는 칸(undefined)을 null로 바꿔 보냅니다.
+ * 새 행사(eventId 없음)와 빈 선택 칸을 막지 않도록 null은 "없음"으로 받습니다 (2026-12-14 수정).
+ */
+export const saveRequestSchema = z.object({
+  eventId: z
+    .string()
+    .min(1)
+    .nullish()
+    .transform((v) => v ?? undefined),
+  event: z.record(z.string(), z.unknown()).transform((e) =>
+    Object.fromEntries(Object.entries(e).map(([k, v]) => [k, v ?? ""])),
+  ),
 });
 
 /**

@@ -6,7 +6,6 @@ import {
   emptyEventForm,
   eventInputSchema,
   type EventFormValues,
-  type EventInput,
 } from "@shared/event-schema";
 import { ImageField } from "@/components/image-field";
 import { FUNCTIONS_REGION, getFirebaseApp } from "@/lib/firebase";
@@ -94,11 +93,13 @@ export function EventForm({ eventId, initial = emptyEventForm, onSaved, autoImag
     if (!app) return;
     setSaving(true);
     try {
-      const save = httpsCallable<{ eventId?: string; event: EventInput }, SaveResult>(
+      const save = httpsCallable<{ eventId?: string; event: EventFormValues }, SaveResult>(
         getFunctions(app, FUNCTIONS_REGION),
         "adminSaveEvent",
       );
-      const res = await save({ eventId, event: parsed.data });
+      // 폼 값(모두 문자열)을 그대로 보내고 서버가 같은 규칙으로 다시 검사합니다.
+      // 검사 결과(빈 칸 → undefined)를 보내면 SDK가 null로 바꿔 서버 검사에 걸리고, 새 행사에 eventId: null도 같은 문제 (2026-12-14)
+      const res = await save(eventId ? { eventId, event: values } : { event: values });
       const saved = [`저장했어요 (${res.data.eventId})`, geoNote(res.data)].filter(Boolean).join(" · ");
       setMessage({ kind: "ok", text: saved });
       if (onSaved) {

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { eventInputSchema } from "../../shared/event-schema";
+import { saveRequestSchema } from "../src/admin/events";
 import { monthsBetween, searchTokens } from "../src/lib/event-fields";
 
 test("monthsBetween: 같은 달", () => {
@@ -46,4 +47,21 @@ test("스키마: 종료일이 시작일보다 앞이면 거부", () => {
 
 test("스키마: 11개 밖 지역 코드 거부", () => {
   assert.equal(eventInputSchema.safeParse({ ...valid, region: "busan" }).success, false);
+});
+
+test("saveRequestSchema: SDK가 보낸 null은 없음으로 (새 행사 eventId·빈 선택 칸)", () => {
+  const req = saveRequestSchema.parse({
+    eventId: null,
+    event: {
+      title: "메탈카드봇 팝업스토어", brand: null, category: "popup", region: "yongsan",
+      startDate: "2026-12-10", endDate: "2026-12-31", openingHours: null, address: "서울 용산구 한강대로23길 55",
+      imageUrl: null, officialUrl: null, sourceName: "언론 보도",
+    },
+  });
+  assert.equal(req.eventId, undefined);
+  const ev = eventInputSchema.parse(req.event);
+  assert.equal(ev.brand, undefined);
+  assert.equal(ev.imageUrl, undefined);
+  assert.equal(saveRequestSchema.safeParse({ eventId: "abc", event: {} }).data?.eventId, "abc");
+  assert.equal(saveRequestSchema.safeParse({ event: "x" }).success, false);
 });
