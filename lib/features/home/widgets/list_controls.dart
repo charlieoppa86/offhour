@@ -7,28 +7,22 @@ import '../../../theme/offhour_theme.dart';
 import '../calendar_providers.dart';
 import '../home_providers.dart';
 
-/// 리스트 보기 위쪽: 날짜 띠 + (제목 문장 · 정렬). 줄 자체는 상태가 없습니다.
+/// 리스트 보기 목록 위: 제목 문장 · 정렬. 날짜 띠는 위에 고정된 HomeStickyHeader에 있습니다.
+/// 줄 자체는 상태가 없습니다.
 class ListControls extends StatelessWidget {
   const ListControls({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(height: 8),
-        DateStrip(),
-        Padding(
-          padding: EdgeInsets.fromLTRB(20, 8, 12, 4),
-          child: Row(
-            children: [
-              Expanded(child: ListHeading()),
-              SizedBox(width: 8),
-              ListSortButton(),
-            ],
-          ),
-        ),
-      ],
+    return const Padding(
+      padding: EdgeInsets.fromLTRB(20, 4, 12, 4),
+      child: Row(
+        children: [
+          Expanded(child: ListHeading()),
+          SizedBox(width: 8),
+          ListSortButton(),
+        ],
+      ),
     );
   }
 }

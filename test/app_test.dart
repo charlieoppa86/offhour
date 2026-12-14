@@ -4,6 +4,7 @@ import 'package:offhour/app/app.dart';
 import 'package:offhour/core/providers.dart';
 import 'package:offhour/data/regions.dart';
 import 'package:offhour/features/home/home_screen.dart';
+import 'package:offhour/features/home/widgets/category_tabs.dart';
 import 'package:offhour/features/home/widgets/home_top_bar.dart';
 import 'package:offhour/features/home/widgets/list_controls.dart';
 import 'package:offhour/features/regions/region_select_sheet.dart';
@@ -250,5 +251,47 @@ void main() {
     await tester.tap(find.text('팝업'));
     await tester.pumpAndSettle();
     expect(find.byType(EventListTile), findsNWidgets(2));
+  });
+
+  testWidgets('좌우로 밀면 팝업 ↔ 전시', (tester) async {
+    await pumpApp(tester, {'onboarding_done': true, 'home_view_mode': 'list'});
+    final list = find.byType(EventListTile).first;
+    await tester.fling(list, const Offset(-300, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text('오늘(12월 16일) 열려 있는 전시 0곳'), findsOneWidget);
+
+    // 전시에서 왼쪽으로 더 밀어도 그대로
+    await tester.fling(
+      find.text('이 날 열린 전시가 없어요'),
+      const Offset(-300, 0),
+      1000,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('오늘(12월 16일) 열려 있는 전시 0곳'), findsOneWidget);
+
+    await tester.fling(find.text('이 날 열린 전시가 없어요'), const Offset(300, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text('오늘(12월 16일) 열려 있는 팝업 2곳'), findsOneWidget);
+  });
+
+  testWidgets('아래로 스크롤하면 지역 줄은 올라가고 종류 탭·날짜 띠는 위에 고정', (tester) async {
+    tester.view.physicalSize = const Size(390, 360);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await pumpApp(tester, {'onboarding_done': true, 'home_view_mode': 'list'});
+
+    final tabsTop = tester.getTopLeft(find.byType(CategoryTabs)).dy;
+    // 목록 자리(아래쪽)를 잡고 위로 끌어올림
+    await tester.dragFrom(const Offset(200, 250), const Offset(0, -200));
+    await tester.pumpAndSettle();
+
+    expect(tester.getTopLeft(find.byType(CategoryTabs)).dy, lessThan(tabsTop));
+    // 스크롤 영역 맨 위(안전 영역 아래)에 붙음
+    expect(
+      tester.getTopLeft(find.byType(CategoryTabs)).dy,
+      tester.getTopLeft(find.byType(CustomScrollView)).dy,
+    );
+    expect(find.byType(WeekendCell).hitTestable(), findsOneWidget);
+    expect(find.byType(RegionSelector).hitTestable(), findsNothing);
   });
 }

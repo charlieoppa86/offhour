@@ -68,10 +68,15 @@ Riverpod 3은 **새 값이 이전 값과 `==`로 같으면 알림을 보내지 �
 
 ```
 HomeScreen (구독 없음)
-├ HomeTopBar (구독 없음)
+CategorySwipeArea (구독 없음, 좌우로 밀 때만 읽음)
+├ HomeTopBar (구독 없음, 스크롤하면 올라감)
 │  ├ RegionSelector ............ selectedRegionsProvider
 │  └ ViewModeToggle ............ homeViewProvider
-├ CategoryTabs ................. categoryFilterProvider (팝업 | 전시, 저장 안 함)
+├ HomeStickyHeader (위에 고정) .. homeViewProvider.select(리스트인지)
+│  ├ CategoryTabs .............. categoryFilterProvider (팝업 | 전시, 저장 안 함)
+│  └ (리스트) DateStrip ........ listStripDaysProvider (자정에만 바뀜)
+│     ├ WeekendCell ............ weekendCountProvider · listDayProvider.select(주말인지)
+│     └ DayStripCell(날짜) ..... dayCountProvider(날짜) · listDayProvider.select(이 날짜인지)
 └ HomeViewBody ................. homeViewProvider
    ├ (캘린더) MonthHeader ....... focusedMonthProvider · todayProvider.select(이번 달인지)
    │  CalendarPager ............ (구독 없음, 달이 바뀌면 ref.listen으로 페이지만 이동)
@@ -83,9 +88,6 @@ HomeScreen (구독 없음)
    │  ├ DaySheetHeader ......... dayEventsProvider(날짜).select(개수) · 종류·지역 필터 · todayProvider.select(지난 날)
    │  └ DaySheetList ........... dayEventsProvider(날짜) → EventListTile / 로딩은 스켈레톤(CMP-08)
    └ (리스트) ListControls (구독 없음)
-      ├ DateStrip .............. listStripDaysProvider (자정에만 바뀜)
-      │  ├ WeekendCell ......... weekendCountProvider · listDayProvider.select(주말인지)
-      │  └ DayStripCell(날짜) .. dayCountProvider(날짜) · listDayProvider.select(이 날짜인지)
       ├ ListHeading ............ listDayProvider · categoryFilterProvider · listViewEventsProvider.select(개수)
       ├ ListSortButton ......... listSortProvider
       └ EventListSliver ........ listViewEventsProvider
