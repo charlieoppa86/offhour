@@ -14,10 +14,14 @@ const PLACE_WORDS = new Set([
   "본점", "잠실점", "고속터미널", "부산", "한국",
 ]);
 
-/** 행사명이 될 수 없는 흔한 낱말 */
+/** 이름 안에 들어갈 수는 있지만 혼자서는 이름이 못 되는 말 ("몬치치 해피 윈터", "브랜드 체험형") */
+const SOFT_WORDS = new Set([
+  "크리스마스", "연말", "홀리데이", "겨울", "윈터", "뷰티", "디저트", "브랜드", "체험형", "한정", "신규", "공식", "단독",
+]);
+
+/** 행사명이 될 수 없는 흔한 낱말 (이름을 모으다 만나면 멈춤) */
 const GENERIC_WORDS = new Set([
-  "크리스마스", "연말", "홀리데이", "뷰티", "맛집", "먹거리", "디저트", "브랜드", "체험형", "첫", "한정", "신규",
-  "공식", "단독", "대형", "인기", "화제의", "핫한", "가볼만한", "추천", "후기", "방문", "오픈", "개최", "운영", "개최한",
+  "맛집", "먹거리", "첫", "대형", "인기", "화제의", "핫한", "가볼만한", "추천", "후기", "방문", "오픈", "개최", "운영", "개최한",
   "그", "이", "새", "곳", "외", "및", "현장", "트렌드", "lab", "biz", "now", "최대", "오늘", "마감", "마지막", "기간", "일정",
   "총정리", "정리", "라인업", "후쿠오카",
 ]);
@@ -26,7 +30,7 @@ const QUOTE_RE = /['‘"“「『]([^'’"”」』\n]{2,24})['’"”」』]/g;
 const PARTICLE_RE = /(에서|서|에|의|에도|까지|부터|으로|로)$/;
 
 export type PopupDraft = {
-  /** 행사명 초안 ("슬램덩크 팝업스토어") */
+  /** 행사명 초안 ("대원씨아이 슬램덩크"). "팝업스토어"는 붙이지 않음 */
   title: string;
   /** 브랜드·주최 초안. 못 찾으면 빈 문자열 */
   brand: string;
@@ -50,6 +54,7 @@ function bare(word: string): string {
 
 const isPlace = (w: string) => PLACE_WORDS.has(bare(w)) || PLACE_WORDS.has(w);
 const isGeneric = (w: string) => GENERIC_WORDS.has(bare(w).toLowerCase());
+const isSoft = (w: string) => SOFT_WORDS.has(bare(w).toLowerCase());
 const isNumberish = (w: string) => /^[\d.~/월일시분년,원%]+$/.test(bare(w)) || /^\d+(주차|곳|종|건|편)$/.test(bare(w)) || /^D-\d+$/i.test(w);
 /** 두 이름을 잇는 기호 ("999휴머니티 × 기묘한 이야기") */
 const isJoiner = (w: string) => /^[×xX&+]$/.test(w);
@@ -75,8 +80,9 @@ function wordsBeforePopup(title: string): string | undefined {
     const words = seg.slice(0, idx).split(/\s+/).filter(Boolean);
     const picked: string[] = [];
     let named = 0;
-    // 끝에서부터: 장소·숫자·흔한 말은 건너뜀. 이름을 모으기 시작한 뒤 그런 말이나 쉼표를 만나면 멈춤
-    for (let i = words.length - 1; i >= 0 && named < 4; i--) {
+    // 끝에서부터 최대 5낱말: 장소·숫자·흔한 말은 건너뜀. 이름을 모으기 시작한 뒤 그런 말이나 쉼표를 만나면 멈춤.
+    // 행사명이 조금 길거나 틀려도 운영자가 고치는 편이 빠르므로 넉넉하게 가져옵니다 (2026-12-14)
+    for (let i = words.length - 1; i >= 0 && named < 5; i--) {
       const w = words[i];
       const endsWithComma = /[,，]$/.test(w);
       if (isJoiner(w)) {
@@ -84,8 +90,13 @@ function wordsBeforePopup(title: string): string | undefined {
         continue;
       }
       if (isPlace(w) || isNumberish(w) || isGeneric(w)) {
-        if (picked.length > 0) break;
-        continue;
+        // 아직 "연말"처럼 흔한 말만 모았으면 버리고 계속 찾음 ("LENSME AWARDS 성수 연말 팝업")
+        if (picked.every((p) => isSoft(p) || isJoiner(p))) {
+          picked.length = 0;
+          named = 0;
+          continue;
+        }
+        break;
       }
       if (endsWithComma && picked.length > 0) break;
       picked.unshift(bare(w));
@@ -93,6 +104,8 @@ function wordsBeforePopup(title: string): string | undefined {
       if (endsWithComma) break;
     }
     while (picked.length > 0 && isJoiner(picked[0])) picked.shift();
+    // "크리스마스"·"뷰티"처럼 흔한 말뿐이면 이름이 아님
+    if (picked.every((w) => isSoft(w) || isJoiner(w))) continue;
     const name = picked.join(" ").trim();
     if (name.length >= 2) return name;
   }
@@ -104,7 +117,9 @@ function wordAfterPopup(title: string): string | undefined {
   const idx = title.search(/팝업/);
   if (idx < 0) return undefined;
   const after = title.slice(idx).replace(/^팝업(스토어)?/, "").split(/[\s,·]+/).filter(Boolean);
-  const next = after.find((w) => !isPlace(w) && !isNumberish(w) && !isGeneric(w) && !isJoiner(w) && /^[가-힣A-Za-z]/.test(w));
+  const next = after.find(
+    (w) => !isPlace(w) && !isNumberish(w) && !isGeneric(w) && !isSoft(w) && !isJoiner(w) && /^[가-힣A-Za-z]/.test(w),
+  );
   return next && bare(next).length >= 2 ? bare(next) : undefined;
 }
 
@@ -126,7 +141,10 @@ export function popupDraft(group: { title: string; tokens?: string[] }): PopupDr
     quotedName(clean) ??
     short ??
     wordsBeforePopup(clean) ??
-    (brand || group.tokens?.find((t) => !isPlace(t) && !isGeneric(t)) || wordAfterPopup(clean) || clean.slice(0, 20));
-  const title = /팝업/.test(core) ? core : `${core} 팝업스토어`;
-  return { title, brand, imageQuery: `${brand || core} 로고` };
+    (brand || group.tokens?.find((t) => !isPlace(t) && !isGeneric(t) && !isSoft(t)) || wordAfterPopup(clean) || clean.slice(0, 20));
+  // "팝업스토어"는 붙이지 않고, 이름 끝에 있으면 뗌 (2026-12-14)
+  const name = core.replace(/\s*팝업(스토어)?$/, "").trim() || core;
+  // 기사 머리의 회사명이 이름에 없으면 앞에 붙여 더 온전한 이름으로 ("SAMG엔터 메탈카드봇")
+  const title = brand && !name.includes(brand) ? `${brand} ${name}` : name;
+  return { title, brand, imageQuery: `${brand || name} 로고` };
 }
