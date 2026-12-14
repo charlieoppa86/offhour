@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../features/notifications/notification_settings_screen.dart';
 import '../features/push/push_inbox_screen.dart';
 import '../features/onboarding/region_onboarding_screen.dart';
+import '../features/onboarding/notification_onboarding_screen.dart';
 import '../features/regions/region_select_sheet.dart';
 import '../features/settings/settings_screen.dart';
 import '../core/local_keys.dart';
@@ -57,6 +58,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/onboarding/region',
         builder: (_, _) => const RegionOnboardingScreen(),
+      ),
+      // SCR-019 첫 실행 알림 허용 (알림 권한을 물을 수 있을 때만 SCR-002 다음에)
+      GoRoute(
+        path: '/onboarding/notifications',
+        builder: (_, _) => const NotificationOnboardingScreen(),
       ),
 
       StatefulShellRoute.indexedStack(

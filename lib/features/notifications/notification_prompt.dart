@@ -112,7 +112,7 @@ class NotificationPromptDialog extends StatelessWidget {
       icon: const Icon(Symbols.notifications_active, size: 32),
       title: const Text('끝나기 전에 알려드릴까요?'),
       content: const Text(
-        '찜한 전시·팝업이 끝나기 3일 전 오전 10시에 한 번만 알려드려요. 다른 알림은 보내지 않아요',
+        '찜한 전시·팝업이 끝나기 3일 전 오전 10시에 한 번만 알려드려요. 그 밖에는 제보 등록과 공지처럼 꼭 필요한 알림만 보내요',
       ),
       actions: [
         action('나중에', value: false),

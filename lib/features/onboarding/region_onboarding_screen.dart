@@ -3,11 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/local_keys.dart';
-import '../../core/providers.dart';
 import '../../shared/widgets/region_chips.dart';
 import '../../theme/offhour_theme.dart';
 import '../home/home_providers.dart';
+import '../notifications/notification_gateways.dart';
+import '../notifications/notification_providers.dart';
+import 'notification_onboarding_screen.dart';
 
 /// SCR-002 온보딩 지역 선택. 첫 실행 때만 보이고, 건너뛸 수 있습니다.
 /// 칩 그룹은 SCR-017 지역 선택 시트와 같은 [RegionChips].
@@ -23,14 +24,26 @@ class _RegionOnboardingScreenState
     extends ConsumerState<RegionOnboardingScreen> {
   ISet<String> _selected = const ISetConst({});
 
-  /// 온보딩 완료(LS-01) → 홈. [regions]가 있으면 지역도 저장(LS-02).
-  /// 저장이 실패해도 막지 않고 홈으로 갑니다 (SCR-002 에러 상태).
-  void _finish({ISet<String>? regions}) {
+  bool _leaving = false;
+
+  /// [regions]가 있으면 지역 저장(LS-02) → 알림 권한을 물을 수 있으면 알림 안내(SCR-019),
+  /// 이미 허용·거부됐거나 확인에 실패하면 바로 온보딩 완료(LS-01) → 홈.
+  /// 저장이 실패해도 막지 않고 넘어갑니다 (SCR-002 에러 상태).
+  Future<void> _finish({ISet<String>? regions}) async {
+    if (_leaving) return;
+    _leaving = true;
     if (regions != null) {
       ref.read(selectedRegionsProvider.notifier).set(normalizeRegions(regions));
     }
-    ref.read(sharedPreferencesProvider).setBool(LocalKeys.onboardingDone, true);
-    context.go('/home');
+    final permission = await ref
+        .read(notificationPermissionProvider.future)
+        .catchError((_) => NotiPermission.granted);
+    if (!mounted) return;
+    if (permission == NotiPermission.requestable) {
+      context.go('/onboarding/notifications');
+    } else {
+      finishOnboarding(ref, context);
+    }
   }
 
   @override
