@@ -83,7 +83,9 @@ class _FeedbackSheetState extends ConsumerState<FeedbackSheet> {
               maxLength: feedbackMax,
               keyboardType: TextInputType.multiline,
               textCapitalization: TextCapitalization.sentences,
-              onChanged: (_) => setState(() => _failed = false),
+              onChanged: (_) {
+                if (_failed) setState(() => _failed = false);
+              },
               decoration: InputDecoration(
                 hintText: '예: 지도에서 길찾기가 바로 열렸으면 좋겠어요',
                 errorText: _failed ? '보내지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요' : null,
@@ -92,15 +94,19 @@ class _FeedbackSheetState extends ConsumerState<FeedbackSheet> {
             const SizedBox(height: 12),
             SizedBox(
               height: 52,
-              child: FilledButton.icon(
-                onPressed: _ready && !_sending ? _send : null,
-                icon: _sending
-                    ? const SizedBox.square(
-                        dimension: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Symbols.send),
-                label: const Text('보내기'),
+              // 글자를 쳐도 시트 전체가 아니라 버튼만 다시 그림
+              child: ListenableBuilder(
+                listenable: _text,
+                builder: (_, _) => FilledButton.icon(
+                  onPressed: _ready && !_sending ? _send : null,
+                  icon: _sending
+                      ? const SizedBox.square(
+                          dimension: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Symbols.send),
+                  label: const Text('보내기'),
+                ),
               ),
             ),
           ],

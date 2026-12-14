@@ -2,7 +2,7 @@
 
 | 항목 | 내용 |
 |---|---|
-| 문서 버전 | v0.1 |
+| 문서 버전 | v0.2 |
 | 작성일 | 2026-12-13 |
 | 목표 | 빠른 시작, 바뀐 값만 다시 그리기, 가벼운 스크롤 |
 | 기준 코드 | 홈 리스트 보기(`lib/features/home/`), 찜 하트(`lib/shared/widgets/save_button.dart`) |
@@ -63,6 +63,7 @@ Riverpod 3은 **새 값이 이전 값과 `==`로 같으면 알림을 보내지 �
 | 3-7. 이미지는 보이는 크기로 디코딩 | `CachedNetworkImage(memCacheWidth: 너비 × 화면 배율)` |
 | 3-8. 가벼운 위젯 사용 | 색만 칠하면 `ColoredBox`, 여백만 있으면 `SizedBox`/`Padding` (린트 `use_colored_box`, `sized_box_for_whitespace`) |
 | 3-9. `build`에서 무거운 일 금지 | 정렬·필터·날짜 계산은 provider에서. `build`는 값을 그리기만 |
+| 3-10. 입력 폼은 글자마다 폼 전체를 다시 그리지 않음 | 입력칸 값에 기대는 부분(보내기 버튼, X 버튼, 나가기 확인)만 `ListenableBuilder`/`ValueListenableBuilder`로 감쌈. `setState`는 보내는 중·오류처럼 드문 변화에만, 그것도 값이 실제로 바뀔 때만 (제보·신고·피드백·검색) |
 
 **홈 화면 구독 지도**
 
@@ -99,10 +100,24 @@ CategorySwipeArea (구독 없음, 좌우로 밀 때만 읽음)
 **내 캘린더 구독 지도** (`lib/features/saves/`)
 
 ```
-MyCalendarScreen ............... mySectionsProvider (savedEventsProvider + todayProvider → 가볼 곳·끝난 행사)
+MyCalendarScreen (구독 없음, 첫 표시 때 listenManual로 비교만 시작)
+  _SavedCount ("찜 n") .......... mySectionsProvider.select(개수)
+  _SavedSections ................ mySectionsProvider (savedEventsProvider + todayProvider → 가볼 곳·끝난 행사)
   각 항목 하트 .................. isSavedProvider(id)
   API-010 비교 .................. SavesSync.run() — 탭 열 때·첫 표시(1시간 규칙), 당겨서 새로고침(force)
                                   비교 결과는 찜 문서에 써서 savedEventsProvider·알림 계획이 저절로 따라옴
+```
+
+**검색 구독 지도** (`lib/features/search/`)
+
+```
+SearchScreen (구독 없음, 글자를 쳐도 다시 그려지지 않음)
+  _ClearButton (X) .............. 입력칸 controller만 (ValueListenableBuilder)
+  _SearchProgress (진행 막대) ... searchProvider.select(새 검색 중인지)
+  _SearchBody ................... searchProvider.select(어떤 화면인지: 안내·오류·결과 없음·결과)
+  └ _ResultList ................. searchSectionsProvider (결과 목록 + todayProvider → 세 구역, IList)
+     ├ EventListTile (구독 없음)
+     └ _LoadingMore ............. searchProvider.select(다음 쪽 불러오는 중인지)
 ```
 
 **행사 상세 구독 지도** (`lib/features/event_detail/`)

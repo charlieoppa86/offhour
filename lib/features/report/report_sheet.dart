@@ -33,12 +33,6 @@ class _ReportSheetState extends ConsumerState<ReportSheet> {
       .contains(widget.eventId, ref.read(todayProvider));
 
   @override
-  void initState() {
-    super.initState();
-    _memo.addListener(() => setState(() {}));
-  }
-
-  @override
   void dispose() {
     _memo.dispose();
     _memoFocus.dispose();
@@ -178,16 +172,20 @@ class _ReportSheetState extends ConsumerState<ReportSheet> {
                       padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
                       child: SizedBox(
                         height: 52,
-                        child: FilledButton(
-                          onPressed: _canSubmit ? _submit : null,
-                          child: _sending
-                              ? const SizedBox.square(
-                                  dimension: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : const Text('알려주기'),
+                        // 메모를 쳐도 시트 전체가 아니라 버튼만 다시 그림
+                        child: ListenableBuilder(
+                          listenable: _memo,
+                          builder: (_, _) => FilledButton(
+                            onPressed: _canSubmit ? _submit : null,
+                            child: _sending
+                                ? const SizedBox.square(
+                                    dimension: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Text('알려주기'),
+                          ),
                         ),
                       ),
                     ),

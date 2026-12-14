@@ -239,6 +239,44 @@ void main() {
     });
   });
 
+  test('구역은 결과가 바뀔 때만 알림 (진행 막대·더 불러오기 표시로는 다시 계산 안 함)', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final many = [
+      for (var i = 0; i < 25; i++)
+        _hit(
+          'e$i',
+          '팝업 $i',
+          '2026-12-01',
+          '2027-01-${(i + 1).toString().padLeft(2, '0')}',
+        ),
+    ];
+    final fake = FakeSearch(many, 10)
+      ..delays['팝업'] = const Duration(milliseconds: 10);
+    final c = ProviderContainer(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        ...fakeBackend(search: fake),
+      ],
+    );
+    addTearDown(c.dispose);
+    var sections = 0;
+    c.listen(searchSectionsProvider, (_, _) => sections++);
+
+    await c.read(searchProvider.notifier).search('팝업');
+    await pumpEventQueue();
+    expect(sections, 1); // 결과 10개
+    expect(c.read(searchSectionsProvider).ongoing, hasLength(10));
+
+    final more = c.read(searchProvider.notifier).loadMore();
+    await pumpEventQueue(); // loadingMore = true 상태
+    expect(sections, 1);
+    await more;
+    await pumpEventQueue();
+    expect(sections, 2); // 20개로 늘었을 때만
+    expect(c.read(searchSectionsProvider).ongoing, hasLength(20));
+  });
+
   test('구역 나누기: 오늘 시작은 진행 중, 오늘 끝은 진행 중', () {
     final today = DateTime.utc(2026, 12, 16);
     final s = splitSections([

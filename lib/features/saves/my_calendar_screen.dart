@@ -29,65 +29,85 @@ class _MyCalendarScreenState extends ConsumerState<MyCalendarScreen> {
     }, fireImmediately: true);
   }
 
+  /// 화면은 배치만 합니다. 찜 개수 글자(`_SavedCount`)와 목록(`_SavedSections`)이 각자 구독합니다.
   @override
   Widget build(BuildContext context) {
-    final sections = ref.watch(mySectionsProvider);
-    final count = sections == null
-        ? null
-        : sections.upcoming.length + sections.ended.length;
-
     return Scaffold(
       body: RefreshIndicator.adaptive(
         onRefresh: () => ref.read(savesSyncProvider).run(force: true),
-        child: CustomScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
+        child: const CustomScrollView(
+          physics: AlwaysScrollableScrollPhysics(),
           slivers: [
-            SliverAppBar.large(
-              title: const Text('내 캘린더'),
-              actions: [
-                if (count != null && count > 0)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 20),
-                    child: Text(
-                      '찜 $count',
-                      style: Theme.of(context).textTheme.labelLarge
-                          ?.copyWith(color: context.colors.text2),
-                    ),
-                  ),
-              ],
-            ),
-            ...switch (sections) {
-              // 캐시가 올라오기 전 아주 잠깐: 아무것도 그리지 않음 (스켈레톤 없음)
-              null => const <Widget>[],
-              final s when s.upcoming.isEmpty && s.ended.isEmpty => const [
-                SliverFillRemaining(hasScrollBody: false, child: _Empty()),
-              ],
-              final s => [
-                if (s.upcoming.isNotEmpty) ...[
-                  const _SectionTitle('가볼 곳'),
-                  SliverFixedExtentList(
-                    itemExtent: EventListTile.extentOf(context),
-                    delegate: SliverChildBuilderDelegate(
-                      (_, i) => _SavedTile(
-                        key: ValueKey(s.upcoming[i].summary.id),
-                        saved: s.upcoming[i],
-                      ),
-                      childCount: s.upcoming.length,
-                      findChildIndexCallback: (key) => s.upcoming.indexWhere(
-                        (e) => ValueKey(e.summary.id) == key,
-                      ),
-                    ),
-                  ),
-                ],
-                if (s.ended.isNotEmpty)
-                  SliverToBoxAdapter(child: _EndedSection(ended: s.ended)),
-                const SliverToBoxAdapter(child: SizedBox(height: 24)),
-              ],
-            },
+            SliverAppBar.large(title: Text('내 캘린더'), actions: [_SavedCount()]),
+            _SavedSections(),
           ],
         ),
       ),
     );
+  }
+}
+
+/// 앱바 오른쪽 "찜 n". 개수만 구독합니다.
+class _SavedCount extends ConsumerWidget {
+  const _SavedCount();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final count = ref.watch(
+      mySectionsProvider.select(
+        (s) => s == null ? 0 : s.upcoming.length + s.ended.length,
+      ),
+    );
+    if (count == 0) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(right: 20),
+      child: Text(
+        '찜 $count',
+        style: Theme.of(context).textTheme.labelLarge
+            ?.copyWith(color: context.colors.text2),
+      ),
+    );
+  }
+}
+
+/// 가볼 곳·끝난 행사 목록 (sliver).
+class _SavedSections extends ConsumerWidget {
+  const _SavedSections();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return switch (ref.watch(mySectionsProvider)) {
+      // 캐시가 올라오기 전 아주 잠깐: 아무것도 그리지 않음 (스켈레톤 없음)
+      null => const SliverToBoxAdapter(child: SizedBox.shrink()),
+      final s when s.upcoming.isEmpty && s.ended.isEmpty =>
+        const SliverFillRemaining(hasScrollBody: false, child: _Empty()),
+      final s => SliverMainAxisGroup(
+        slivers: [
+          if (s.upcoming.isNotEmpty) ...[
+            const _SectionTitle('가볼 곳'),
+            SliverFixedExtentList(
+              itemExtent: EventListTile.extentOf(context),
+              delegate: SliverChildBuilderDelegate(
+                (_, i) => _SavedTile(
+                  key: ValueKey(s.upcoming[i].summary.id),
+                  saved: s.upcoming[i],
+                ),
+                childCount: s.upcoming.length,
+                findChildIndexCallback: (key) {
+                  final i = s.upcoming.indexWhere(
+                    (e) => ValueKey(e.summary.id) == key,
+                  );
+                  return i < 0 ? null : i;
+                },
+              ),
+            ),
+          ],
+          if (s.ended.isNotEmpty)
+            SliverToBoxAdapter(child: _EndedSection(ended: s.ended)),
+          const SliverToBoxAdapter(child: SizedBox(height: 24)),
+        ],
+      ),
+    };
   }
 }
 

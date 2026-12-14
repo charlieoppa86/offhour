@@ -228,10 +228,22 @@ final searchProvider =
     );
 
 /// C-03 세 구역: 진행 중(곧 끝나는 순) / 열릴 예정(곧 시작하는 순) / 끝났어요(최근 끝난 순)
+/// 구역은 `IList`라 같은 결과면 값이 같음 → 다시 계산해도 목록이 다시 그려지지 않음 (2-3)
 typedef SearchSections = ({
-  List<SearchHit> ongoing,
-  List<SearchHit> upcoming,
-  List<SearchHit> ended,
+  IList<SearchHit> ongoing,
+  IList<SearchHit> upcoming,
+  IList<SearchHit> ended,
+});
+
+/// 검색 결과를 세 구역으로 (2-6: build에서 계산하지 않음).
+/// 결과 목록(`hits`)만 골라 보므로 진행 막대·더 불러오기 표시가 바뀌어도 다시 계산하지 않습니다.
+final searchSectionsProvider = Provider.autoDispose<SearchSections>((ref) {
+  final hits = ref.watch(
+    searchProvider.select(
+      (s) => s is SearchResults ? s.hits : const IListConst<SearchHit>([]),
+    ),
+  );
+  return splitSections(hits, ref.watch(todayProvider));
 });
 
 SearchSections splitSections(Iterable<SearchHit> hits, DateTime today) {
@@ -263,5 +275,5 @@ SearchSections splitSections(Iterable<SearchHit> hits, DateTime today) {
   ended.sort(
     permanentLast((a, b) => b.event.endDate.compareTo(a.event.endDate)),
   );
-  return (ongoing: ongoing, upcoming: upcoming, ended: ended);
+  return (ongoing: ongoing.lock, upcoming: upcoming.lock, ended: ended.lock);
 }

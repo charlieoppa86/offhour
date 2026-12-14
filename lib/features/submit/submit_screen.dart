@@ -23,7 +23,10 @@ class _SubmitScreenState extends ConsumerState<SubmitScreen> {
   );
   final _link = TextEditingController();
   final _linkFocus = FocusNode();
-  String? _region;
+  final _region = ValueNotifier<String?>(null);
+
+  /// 버튼·나가기 확인이 들을 값 (글자를 쳐도 폼 전체는 다시 그려지지 않음)
+  late final _inputs = Listenable.merge([_title, _link, _region]);
   String? _linkError;
   bool _sending = false;
 
@@ -43,6 +46,7 @@ class _SubmitScreenState extends ConsumerState<SubmitScreen> {
     _title.dispose();
     _link.dispose();
     _linkFocus.dispose();
+    _region.dispose();
     super.dispose();
   }
 
@@ -67,7 +71,7 @@ class _SubmitScreenState extends ConsumerState<SubmitScreen> {
   bool get _dirty =>
       _title.text.trim() != _clip(widget.initialTitle?.trim() ?? '') ||
       _link.text.trim().isNotEmpty ||
-      _region != null;
+      _region.value != null;
 
   Future<void> _submit() async {
     final url = normalizeLink(_link.text);
@@ -77,7 +81,7 @@ class _SubmitScreenState extends ConsumerState<SubmitScreen> {
     final messenger = ScaffoldMessenger.of(context);
     final ok = await ref
         .read(submissionGatewayProvider)
-        .submit(title: _title.text.trim(), url: url, region: _region);
+        .submit(title: _title.text.trim(), url: url, region: _region.value);
     if (!mounted) return;
     setState(() => _sending = false);
     messenger
@@ -110,11 +114,15 @@ class _SubmitScreenState extends ConsumerState<SubmitScreen> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    return PopScope(
-      canPop: !_sending && !_dirty,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) _maybeLeave();
-      },
+    return ListenableBuilder(
+      listenable: _inputs,
+      builder: (_, child) => PopScope(
+        canPop: !_sending && !_dirty,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) _maybeLeave();
+        },
+        child: child!,
+      ),
       child: Scaffold(
         appBar: AppBar(
           title: const Text('행사 제보'),
@@ -141,7 +149,6 @@ class _SubmitScreenState extends ConsumerState<SubmitScreen> {
               enabled: !_sending,
               maxLength: submissionTitleMax,
               textInputAction: TextInputAction.next,
-              onChanged: (_) => setState(() {}),
               decoration: const InputDecoration(
                 labelText: '행사 이름',
                 hintText: '예: ○○ 브랜드 성수 팝업',
@@ -155,10 +162,10 @@ class _SubmitScreenState extends ConsumerState<SubmitScreen> {
               keyboardType: TextInputType.url,
               autocorrect: false,
               textInputAction: TextInputAction.done,
-              onChanged: (_) => setState(() {
+              onChanged: (_) {
                 // 고치기 시작하면 안내를 지우고, 칸을 벗어날 때 다시 검사
-                _linkError = null;
-              }),
+                if (_linkError != null) setState(() => _linkError = null);
+              },
               onSubmitted: (_) => _checkLink(),
               decoration: InputDecoration(
                 labelText: '링크',
@@ -168,8 +175,8 @@ class _SubmitScreenState extends ConsumerState<SubmitScreen> {
             ),
             const SizedBox(height: 20),
             DropdownButtonFormField<String?>(
-              initialValue: _region,
-              onChanged: _sending ? null : (v) => setState(() => _region = v),
+              initialValue: _region.value,
+              onChanged: _sending ? null : (v) => _region.value = v,
               decoration: const InputDecoration(labelText: '지역 (선택)'),
               items: [
                 const DropdownMenuItem(child: Text('잘 모르겠어요')),
@@ -183,14 +190,17 @@ class _SubmitScreenState extends ConsumerState<SubmitScreen> {
           minimum: const EdgeInsets.fromLTRB(20, 8, 20, 12),
           child: SizedBox(
             height: 52,
-            child: FilledButton(
-              onPressed: _ready && !_sending ? _submit : null,
-              child: _sending
-                  ? const SizedBox.square(
-                      dimension: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Text('제보하기'),
+            child: ListenableBuilder(
+              listenable: _inputs,
+              builder: (_, _) => FilledButton(
+                onPressed: _ready && !_sending ? _submit : null,
+                child: _sending
+                    ? const SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('제보하기'),
+              ),
             ),
           ),
         ),

@@ -1,11 +1,11 @@
 import 'dart:async';
 
+import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/providers.dart';
 import '../../shared/widgets/event_list_tile.dart';
 import '../../shared/widgets/status_view.dart';
 import '../../theme/offhour_theme.dart';
@@ -21,6 +21,8 @@ class SearchScreen extends ConsumerStatefulWidget {
   ConsumerState<SearchScreen> createState() => _SearchScreenState();
 }
 
+/// 화면은 입력칸과 조각 배치만 합니다. 글자를 쳐도 화면 전체는 다시 그려지지 않고,
+/// X 버튼(`_ClearButton`)·진행 막대(`_SearchProgress`)·결과(`_SearchBody`)가 각자 다시 그려집니다.
 class _SearchScreenState extends ConsumerState<SearchScreen> {
   final _controller = TextEditingController();
   Timer? _debounce;
@@ -35,7 +37,6 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   SearchNotifier get _search => ref.read(searchProvider.notifier);
 
   void _changed(String text) {
-    setState(() {}); // X 버튼 보이기·숨기기
     _debounce?.cancel();
     if (text.trim().isEmpty) {
       _search.search('');
@@ -52,15 +53,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
   void _clear() {
     _debounce?.cancel();
     _controller.clear();
-    setState(() {});
     _search.search('');
   }
 
   @override
   Widget build(BuildContext context) {
-    final loading = ref.watch(
-      searchProvider.select((s) => s is SearchResults && s.loading),
-    );
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 0,
@@ -78,25 +75,68 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
             filled: false,
           ),
         ),
-        actions: [
-          if (_controller.text.isNotEmpty)
-            IconButton(
-              tooltip: '검색어 지우기',
-              onPressed: _clear,
-              icon: const Icon(Symbols.close),
-            ),
-        ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(2),
-          child: loading
-              ? const LinearProgressIndicator(minHeight: 2)
-              : const SizedBox(height: 2),
-        ),
+        actions: [_ClearButton(controller: _controller, onClear: _clear)],
+        bottom: const _SearchProgress(),
       ),
       body: _SearchBody(onRetry: () => _submitted(_controller.text)),
     );
   }
 }
+
+/// 검색어가 있을 때만 X 버튼. 입력칸만 듣습니다.
+class _ClearButton extends StatelessWidget {
+  const _ClearButton({required this.controller, required this.onClear});
+
+  final TextEditingController controller;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: controller,
+    builder: (_, value, _) => value.text.isEmpty
+        ? const SizedBox.shrink()
+        : IconButton(
+            tooltip: '검색어 지우기',
+            onPressed: onClear,
+            icon: const Icon(Symbols.close),
+          ),
+  );
+}
+
+/// 새 검색어로 찾는 중이면 앱바 아래 진행 막대. 그 여부만 구독합니다.
+class _SearchProgress extends ConsumerWidget implements PreferredSizeWidget {
+  const _SearchProgress();
+
+  @override
+  Size get preferredSize => const Size.fromHeight(2);
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final loading = ref.watch(
+      searchProvider.select((s) => s is SearchResults && s.loading),
+    );
+    return loading
+        ? const LinearProgressIndicator(minHeight: 2)
+        : const SizedBox(height: 2);
+  }
+}
+
+enum _View { idle, tooShort, error, firstLoading, empty, results }
+
+/// 어떤 화면을 보일지만 고릅니다. 결과가 늘거나 진행 표시가 바뀌어도 [_View]가 같으면 다시 그리지 않습니다.
+({_View view, String? query}) _viewOf(SearchState s) => switch (s) {
+  SearchIdle() => (view: _View.idle, query: null),
+  SearchTooShort() => (view: _View.tooShort, query: null),
+  SearchResults(error: != null) => (view: _View.error, query: null),
+  // 첫 검색 중: 진행 막대만 (결과 자리는 비움)
+  SearchResults(loading: true) when s.hits.isEmpty => (
+    view: _View.firstLoading,
+    query: null,
+  ),
+  // 몇 쪽을 걸러도 맞는 게 없으면 결과 없음으로 (더 있을 수는 있지만 드묾)
+  SearchResults() when s.hits.isEmpty => (view: _View.empty, query: s.query),
+  SearchResults() => (view: _View.results, query: null),
+};
 
 class _SearchBody extends ConsumerWidget {
   const _SearchBody({required this.onRetry});
@@ -105,17 +145,14 @@ class _SearchBody extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final state = ref.watch(searchProvider);
-    return switch (state) {
-      SearchIdle() => const _Hint('행사 이름이나 브랜드를 입력해 주세요'),
-      SearchTooShort() => const _Hint('두 글자 이상 입력해 주세요'),
-      SearchResults(error: != null) => StatusView.error(onRetry: onRetry),
-      // 첫 검색 중: 진행 막대만 (결과 자리는 비움)
-      SearchResults(loading: true) when state.hits.isEmpty =>
-        const SizedBox.shrink(),
-      // 몇 쪽을 걸러도 맞는 게 없으면 결과 없음으로 (더 있을 수는 있지만 드묾)
-      SearchResults() when state.hits.isEmpty => _NoResult(query: state.query),
-      final SearchResults s => _ResultList(results: s),
+    final (:view, :query) = ref.watch(searchProvider.select(_viewOf));
+    return switch (view) {
+      _View.idle => const _Hint('행사 이름이나 브랜드를 입력해 주세요'),
+      _View.tooShort => const _Hint('두 글자 이상 입력해 주세요'),
+      _View.error => StatusView.error(onRetry: onRetry),
+      _View.firstLoading => const SizedBox.shrink(),
+      _View.empty => _NoResult(query: query!),
+      _View.results => const _ResultList(),
     };
   }
 }
@@ -179,18 +216,18 @@ class _NoResult extends StatelessWidget {
 }
 
 /// C-03 세 구역 목록. 끝에 가까워지면 다음 쪽을 부릅니다. 스크롤을 시작하면 키보드를 닫습니다.
+/// 구역은 [searchSectionsProvider]가 계산하고, 더 불러오기 표시는 [_LoadingMore]만 다시 그립니다.
 class _ResultList extends ConsumerWidget {
-  const _ResultList({required this.results});
-
-  final SearchResults results;
+  const _ResultList();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final sections = splitSections(results.hits, ref.watch(todayProvider));
+    final sections = ref.watch(searchSectionsProvider);
+    final extent = EventListTile.extentOf(context);
 
     List<Widget> section(
       String title,
-      List<SearchHit> hits, {
+      IList<SearchHit> hits, {
       bool ended = false,
     }) => [
       if (hits.isNotEmpty) ...[
@@ -201,15 +238,22 @@ class _ResultList extends ConsumerWidget {
           ),
         ),
         SliverFixedExtentList(
-          itemExtent: EventListTile.extentOf(context),
-          delegate: SliverChildBuilderDelegate((_, i) {
-            final tile = EventListTile(
-              key: ValueKey(hits[i].event.id),
-              event: hits[i].event,
-              showSave: !ended,
-            );
-            return ended ? Opacity(opacity: 0.5, child: tile) : tile;
-          }, childCount: hits.length),
+          itemExtent: extent,
+          delegate: SliverChildBuilderDelegate(
+            (_, i) {
+              final tile = EventListTile(
+                key: ValueKey(hits[i].event.id),
+                event: hits[i].event,
+                showSave: !ended,
+              );
+              return ended ? Opacity(opacity: 0.5, child: tile) : tile;
+            },
+            childCount: hits.length,
+            findChildIndexCallback: (key) {
+              final i = hits.indexWhere((h) => ValueKey(h.event.id) == key);
+              return i < 0 ? null : i;
+            },
+          ),
         ),
       ],
     ];
@@ -237,16 +281,27 @@ class _ResultList extends ConsumerWidget {
           ...section('진행 중', sections.ongoing),
           ...section('열릴 예정', sections.upcoming),
           ...section('끝났어요', sections.ended, ended: true),
-          SliverToBoxAdapter(
-            child: SizedBox(
-              height: 64,
-              child: results.loadingMore
-                  ? const Center(child: CircularProgressIndicator.adaptive())
-                  : null,
-            ),
-          ),
+          const SliverToBoxAdapter(child: _LoadingMore()),
         ],
       ),
+    );
+  }
+}
+
+/// 목록 끝 다음 쪽 불러오는 중 표시. 그 여부만 구독합니다.
+class _LoadingMore extends ConsumerWidget {
+  const _LoadingMore();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final loadingMore = ref.watch(
+      searchProvider.select((s) => s is SearchResults && s.loadingMore),
+    );
+    return SizedBox(
+      height: 64,
+      child: loadingMore
+          ? const Center(child: CircularProgressIndicator.adaptive())
+          : null,
     );
   }
 }
