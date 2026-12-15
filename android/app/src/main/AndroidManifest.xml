@@ -44,6 +44,10 @@
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="news" />
+        <!-- 분석: 자동 화면 기록은 Flutter 화면을 구분하지 못해 끄고, 앱이 라우터 주소로 screen_view를 기록 -->
+        <meta-data
+            android:name="google_analytics_automatic_screen_reporting_enabled"
+            android:value="false" />
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
         <meta-data

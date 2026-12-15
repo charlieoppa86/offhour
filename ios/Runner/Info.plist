@@ -53,21 +53,40 @@
 		<string>LaunchScreen</string>
 		<key>UIMainStoryboardFile</key>
 		<string>Main</string>
+		<!-- 세로 전용 (가로 화면 미지원) -->
 		<key>UISupportedInterfaceOrientations</key>
 		<array>
 			<string>UIInterfaceOrientationPortrait</string>
-			<string>UIInterfaceOrientationLandscapeLeft</string>
-			<string>UIInterfaceOrientationLandscapeRight</string>
 		</array>
 		<key>UISupportedInterfaceOrientations~ipad</key>
 		<array>
 			<string>UIInterfaceOrientationPortrait</string>
 			<string>UIInterfaceOrientationPortraitUpsideDown</string>
-			<string>UIInterfaceOrientationLandscapeLeft</string>
-			<string>UIInterfaceOrientationLandscapeRight</string>
 		</array>
+		<!-- iPad에서 세로만 지원하려면 전체 화면 전용이어야 합니다 (아니면 App Store 업로드 검증 ITMS-90474에서 거절).
+		     대신 iPad 화면 분할(Split View·Slide Over)은 쓸 수 없습니다. -->
+		<!-- 분석: 자동 화면 기록은 Flutter 화면을 구분하지 못해 끄고, 앱이 라우터 주소로 screen_view를 기록 -->
+		<key>FirebaseAutomaticScreenReportingEnabled</key>
+		<false/>
+		<key>UIRequiresFullScreen</key>
+		<true/>
 		<key>UIStatusBarHidden</key>
 		<false/>
+		<!--
+		  시스템 권한 (2026-12-15 점검)
+
+		  [알림] 선택 권한
+		  - 쓰는 기능: 찜한 전시·팝업 종료 3일 전 오전 10시 알림(NOTI-01, 기기 안 예약 알림),
+		    제보한 행사 등록 알림·오프아워 공지·(따로 켜면) 관심 지역 새 행사 알림(PUSH-01~03, 푸시)
+		  - 허용하지 않아도 앱의 모든 기능(행사 보기·검색·찜·제보)을 그대로 쓸 수 있고, 알림만 오지 않습니다.
+		    설정 > 알림에서 언제든 다시 켤 수 있습니다.
+		  - iOS 알림 권한에는 Info.plist 설명 키(NS…UsageDescription)가 없습니다. 시스템 창 문구는 iOS가 정하고,
+		    앱은 요청 전에 안내 화면(SCR-019 "놓치지 않게 알려드릴까요?")으로 위 내용을 먼저 설명합니다.
+
+		  쓰지 않는 권한: 카메라·사진·위치·연락처·캘린더·마이크·추적(ATT). permission_handler도 알림만 켜서
+		  빌드합니다(Podfile PERMISSION_NOTIFICATIONS=1). 이런 기능을 추가하면 해당 NS…UsageDescription을
+		  "어떤 기능에 쓰는지 + 필수/선택"으로 여기에 함께 적어야 합니다.
+		-->
 		<!-- 푸시(PUSH-02): 백그라운드·꺼진 상태에서 온 푸시를 받은 알림함에 기록 -->
 	<key>UIBackgroundModes</key>
 	<array>

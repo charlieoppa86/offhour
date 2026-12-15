@@ -159,6 +159,8 @@ OffhourApp (첫 화면 뒤 PushCenter.start)
 
 FCM은 `PushGateway`로 감싸 provider로 주입합니다. 테스트는 `FakePush`(`test/helpers.dart`).
 
+분석 이벤트(`app_open`·`screen_view`·`event_view`·`event_save`·`share_click`·`noti_open`)는 `Analytics`(`lib/core/analytics.dart`)로 감싸 `analyticsProvider`로 주입합니다. `screen_view`는 `OffhourApp`이 라우터 주소 틀(`/event/:eventId`)로 기록합니다. 테스트는 `FakeAnalytics`.
+
 기기 기능(권한 확인, 알림 예약)은 `PermissionGateway`·`ReminderScheduler`로 감싸 provider로 주입합니다 (2-10). 테스트는 `FakePermission`·`FakeScheduler`(`test/helpers.dart`).
 
 ---
@@ -168,8 +170,8 @@ FCM은 `PushGateway`로 감싸 provider로 주입합니다. 테스트는 `FakePu
 | 규칙 | 이렇게 |
 |---|---|
 | 4-1. 첫 화면에 꼭 필요한 것만, 동시에 기다림 | `Firebase.initializeApp`, `SharedPreferences`, 날짜 형식을 `(a, b, c).wait`로 병렬 |
-| 4-2. 첫 화면과 상관없는 일은 기다리지 않음 | 익명 로그인(AUTH-01), Crashlytics 설정은 `unawaited`. 알림 플러그인 준비·권한 확인·예약, 푸시 받기·토픽 구독·주소 저장은 첫 화면을 그린 뒤(`addPostFrameCallback`). `main`에서는 백그라운드 푸시 처리 함수 등록만 (기다리지 않음). 홈 데이터는 로그인 없이 읽고, 찜은 `uidProvider`가 준비되면 이어짐 |
-| 4-3. 스플래시는 네이티브 하나 | Flutter 스플래시 화면 없음. 라우터가 첫 화면(`/home` 또는 `/onboarding/region`)을 바로 정함 |
+| 4-2. 첫 화면과 상관없는 일은 기다리지 않음 | 익명 로그인(AUTH-01), Crashlytics 설정은 `unawaited`. 알림 플러그인 준비·권한 확인·예약, 푸시 받기·토픽 구독·주소 저장은 스플래시 다음 화면을 그린 뒤(`addPostFrameCallback`). `main`에서는 백그라운드 푸시 처리 함수 등록만 (기다리지 않음). 홈 데이터는 로그인 없이 읽고, 찜은 `uidProvider`가 준비되면 이어짐 |
+| 4-3. 홈 데이터가 준비될 때까지 스플래시 | 네이티브 스플래시 → 같은 `bg`의 Flutter 스플래시(`/splash`, 워드마크 + "행사 정보를 불러오는 중이에요"). `startupProvider`가 이번 달·이번 주말 달 묶음을 서버에서 새로 받아(`calendarServerRefreshProvider`) 구독 첫 값까지, 찜 목록 첫 값까지 기다림. 최대 `startupTimeout`(8초)이 지나면 오프라인이어도 넘어감. 끝나면 `OffhourApp`이 `go`로 `/home` 또는 `/onboarding/region`으로 보내고, 그다음에 알림·푸시를 시작(알림으로 켜져도 상세가 홈 위에 열림) |
 | 4-4. 무거운 초기화는 쓸 때 | 서울 시간은 UTC+9 고정 계산(시간대 DB 안 읽음). `timezone` DB는 로컬 알림 예약 때 초기화. 지역 코드는 상수(`data/regions.dart`) |
 | 4-5. Firestore 캐시 활용 | 휴대폰 캐시가 기본으로 켜져 있어, 두 번째 실행부터 홈이 캐시로 바로 그려짐 |
 | 4-6. 성능 확인은 프로필 빌드로 | `flutter run --profile` + DevTools의 "Track widget rebuilds". 디버그 빌드는 느린 게 정상 |

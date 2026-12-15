@@ -85,7 +85,7 @@ class SavesController {
   final Ref _ref;
 
   /// 찜/해제. 바뀐 결과를 돌려주고, 로그인(익명) 전이면 null → "연결이 불안정해요" 토스트.
-  /// 알림 예약은 reminderPlanProvider가 찜 목록을 보고 맞춥니다. TODO: event_save 분석 이벤트.
+  /// 알림 예약은 reminderPlanProvider가 찜 목록을 보고 맞춥니다. event_save 기록은 toggleSaveWithFeedback.
   ///
   /// 쓰기는 기다리지 않습니다: Firestore 쓰기 Future는 **서버 저장이 끝나야** 끝나서,
   /// 오프라인이면 계속 기다리게 됩니다. 휴대폰 캐시에는 즉시 반영되고

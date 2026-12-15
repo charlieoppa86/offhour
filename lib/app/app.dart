@@ -5,6 +5,9 @@ import '../features/notifications/notification_providers.dart';
 import '../features/push/push_banner.dart';
 import '../features/push/push_open.dart';
 import '../features/push/push_providers.dart';
+import '../features/splash/startup_providers.dart';
+import '../core/analytics.dart';
+import '../core/providers.dart';
 import '../theme/offhour_theme.dart';
 import 'router.dart';
 
@@ -22,26 +25,73 @@ class _OffhourAppState extends ConsumerState<OffhourApp> {
   @override
   void initState() {
     super.initState();
-    // 첫 화면을 그린 뒤에 시작 (architecture.md 4-2): 알림 플러그인 준비 → 종료 알림 예약 동기화.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final scheduler = ref.read(reminderSchedulerProvider);
-      // 알림을 누르면 행사 상세로 (알림으로 앱이 켜진 경우 포함)
-      scheduler.init(
-        onOpen: (eventId) => ref.read(routerProvider).push('/event/$eventId'),
-      );
-      // 찜·알림 켜기·권한이 바뀌어 "있어야 할 알림"이 달라질 때만 예약을 통째로 교체 (NOTI-01)
-      ref.listenManual(reminderPlanProvider, (_, plan) {
-        if (plan != null) scheduler.apply(plan);
-      }, fireImmediately: true);
-      _startPush();
-    });
+    // 스플래시(SCR-001): 홈 첫 화면 데이터가 준비되면(최대 startupTimeout) 다음 화면으로.
+    ref.listenManual(startupProvider, (_, next) {
+      if (next.isLoading || _started) return;
+      _started = true;
+      final router = ref.read(routerProvider);
+      router.go(firstScreenAfterSplash(ref.read(sharedPreferencesProvider)));
+      // 다음 화면을 그린 뒤에 시작 (architecture.md 4-2). 알림·푸시로 켜진 경우
+      // 행사 상세가 스플래시가 아니라 홈 위에 열리도록 이동한 다음에 시작합니다.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _startServices();
+      });
+    }, fireImmediately: true);
+  }
+
+  bool _started = false;
+
+  /// 알림 플러그인 준비 → 종료 알림 예약 동기화, 그리고 푸시.
+  void _startServices() {
+    _trackScreens();
+    final scheduler = ref.read(reminderSchedulerProvider);
+    // 알림을 누르면 행사 상세로 (알림으로 앱이 켜진 경우 포함)
+    scheduler.init(
+      onOpen: (eventId) {
+        ref.read(analyticsProvider).notificationOpen(NotiOpenType.reminder);
+        ref.read(routerProvider).push('/event/$eventId');
+      },
+    );
+    // 찜·알림 켜기·권한이 바뀌어 "있어야 할 알림"이 달라질 때만 예약을 통째로 교체 (NOTI-01)
+    ref.listenManual(reminderPlanProvider, (_, plan) {
+      if (plan != null) scheduler.apply(plan);
+    }, fireImmediately: true);
+    _startPush();
   }
 
   AppLifecycleListener? _pushResume;
+  String? _lastScreen;
+
+  /// app_open 한 번, 그 뒤 화면이 바뀔 때마다 screen_view (상세면 event_view도).
+  /// iOS·안드로이드의 자동 화면 기록은 Flutter 화면을 구분하지 못해 꺼 두고
+  /// (Info.plist·AndroidManifest), 라우터 주소로 직접 기록합니다.
+  void _trackScreens() {
+    final analytics = ref.read(analyticsProvider);
+    analytics.appOpen();
+    final router = ref.read(routerProvider);
+    void onRoute() {
+      final state = router.state;
+      final screen = state.fullPath;
+      final key = state.uri.toString();
+      if (screen == null || key == _lastScreen) return;
+      _lastScreen = key;
+      analytics.screenView(screen);
+      if (state.pathParameters['eventId'] case final id?
+          when screen == '/event/:eventId') {
+        analytics.eventView(id);
+      }
+    }
+
+    router.routerDelegate.addListener(onRoute);
+    _untrackScreens = () => router.routerDelegate.removeListener(onRoute);
+    onRoute();
+  }
+
+  VoidCallback? _untrackScreens;
 
   @override
   void dispose() {
+    _untrackScreens?.call();
     _pushResume?.dispose();
     super.dispose();
   }
@@ -51,7 +101,10 @@ class _OffhourAppState extends ConsumerState<OffhourApp> {
     final router = ref.read(routerProvider);
     final center = ref.read(pushCenterProvider);
     center.start(
-      open: (link) => openPushLink(router, link),
+      open: (link) {
+        ref.read(analyticsProvider).notificationOpen(NotiOpenType.push);
+        openPushLink(router, link);
+      },
       banner: (m) => showPushBanner(
         rootMessengerKey.currentState,
         m,

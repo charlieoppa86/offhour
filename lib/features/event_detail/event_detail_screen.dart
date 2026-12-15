@@ -10,6 +10,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/analytics.dart';
 import '../../core/providers.dart';
 import '../../core/seoul_time.dart';
 import '../../data/event_detail.dart';
@@ -126,6 +127,7 @@ class _ImageHeader extends ConsumerWidget {
                 ? null
                 : () {
                     final box = button.findRenderObject() as RenderBox?;
+                    ref.read(analyticsProvider).shareClick(detail!.summary.id);
                     ref
                         .read(externalActionsProvider)
                         .share(

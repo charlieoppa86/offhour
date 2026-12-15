@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../features/notifications/notification_settings_screen.dart';
 import '../features/push/push_inbox_screen.dart';
@@ -8,8 +9,8 @@ import '../features/onboarding/region_onboarding_screen.dart';
 import '../features/onboarding/notification_onboarding_screen.dart';
 import '../features/regions/region_select_sheet.dart';
 import '../features/settings/settings_screen.dart';
+import '../features/splash/splash_screen.dart';
 import '../core/local_keys.dart';
-import '../core/providers.dart';
 import '../core/seoul_time.dart';
 import '../features/home/home_screen.dart';
 import '../features/home/widgets/day_sheet.dart';
@@ -28,6 +29,12 @@ import 'sheet_page.dart';
 /// 바텀시트 화면(SCR-015·017)은 SheetPage로 엽니다.
 final rootNavigatorKey = GlobalKey<NavigatorState>();
 
+/// 스플래시 다음 화면: 첫 실행이면 지역 선택(SCR-002), 아니면 홈.
+String firstScreenAfterSplash(SharedPreferences prefs) =>
+    (prefs.getBool(LocalKeys.onboardingDone) ?? false)
+    ? '/home'
+    : '/onboarding/region';
+
 final routerProvider = Provider<GoRouter>((ref) {
   GoRoute page(
     String path,
@@ -45,16 +52,13 @@ final routerProvider = Provider<GoRouter>((ref) {
     );
   }
 
-  // SCR-001 스플래시는 네이티브 스플래시만 씁니다. 첫 화면을 여기서 바로 정해
-  // Flutter 스플래시 화면을 한 번 더 그리지 않습니다 (docs/architecture.md 4절).
-  final onboarded =
-      ref.read(sharedPreferencesProvider).getBool(LocalKeys.onboardingDone) ??
-      false;
-
+  // SCR-001 스플래시에서 시작합니다. 홈 첫 화면 데이터가 준비되면 OffhourApp이
+  // firstScreenAfterSplash로 보냅니다 (docs/architecture.md 4-3).
   return GoRouter(
     navigatorKey: rootNavigatorKey,
-    initialLocation: onboarded ? '/home' : '/onboarding/region',
+    initialLocation: '/splash',
     routes: [
+      GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
       GoRoute(
         path: '/onboarding/region',
         builder: (_, _) => const RegionOnboardingScreen(),

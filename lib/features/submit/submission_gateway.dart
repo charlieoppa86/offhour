@@ -96,17 +96,19 @@ class FcmPushTokenSource implements PushTokenSource {
 
   @override
   Future<String?> token() async {
+    Future<String>? fid;
     try {
       // firebase_messaging 17: getToken 대신 register() → onRegistered로 FID를 받습니다.
       // iOS는 APNs 키가 Firebase에 올라가 있어야 등록됩니다 (안 되면 시간 초과 → null).
       await waitForApnsToken();
       final messaging = FirebaseMessaging.instance;
-      final fid = messaging.onRegistered.first.timeout(
-        const Duration(seconds: 10),
-      );
+      fid = messaging.onRegistered.first.timeout(const Duration(seconds: 10));
       await messaging.register();
       return await fid;
     } catch (e) {
+      // register()가 먼저 실패하면 기다리던 fid가 10초 뒤 혼자 시간 초과를 냅니다.
+      // 그대로 두면 받을 곳 없는 오류가 Crashlytics에 치명적 오류로 기록되므로 버립니다.
+      fid?.ignore();
       debugPrint('푸시 등록 실패: $e');
       return null;
     }

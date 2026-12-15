@@ -1,6 +1,10 @@
 # Uncomment this line to define a global platform for your project
 platform :ios, '15.0'
 
+# Firebase Analytics에서 광고 식별자(IDFA) 기능을 뺍니다. 앱은 추적(ATT)을 하지 않음
+# (App Store 개인정보 라벨 "추적 안 함"과 맞춤). 광고(AdMob)를 넣을 때 다시 검토.
+$FirebaseAnalyticsWithoutAdIdSupport = true
+
 # CocoaPods analytics sends network stats synchronously affecting flutter build latency.
 ENV['COCOAPODS_DISABLE_STATS'] = 'true'
 

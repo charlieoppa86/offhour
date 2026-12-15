@@ -3,6 +3,7 @@ import 'dart:ui' show Rect;
 
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_riverpod/misc.dart';
+import 'package:offhour/core/analytics.dart';
 import 'package:offhour/core/providers.dart';
 import 'package:offhour/core/seoul_time.dart';
 import 'package:offhour/data/calendar_repository.dart';
@@ -20,6 +21,7 @@ import 'package:offhour/features/push/push_providers.dart';
 import 'package:offhour/features/saves/saves_providers.dart';
 import 'package:offhour/features/saves/saves_sync.dart';
 import 'package:offhour/features/search/search_providers.dart';
+import 'package:offhour/features/splash/startup_providers.dart';
 import 'package:offhour/features/submit/submission_gateway.dart';
 
 /// 테스트 기준일: 2026-12-16 (수)
@@ -61,7 +63,10 @@ List<Override> fakeBackend({
   FakeSubmissions? submissions,
   FakeFeedback? feedback,
   FakePush? push,
+  Stream<IList<EventSummary>> Function(String month)? monthStream,
+  FakeAnalytics? analytics,
 }) => [
+  analyticsProvider.overrideWithValue(analytics ?? FakeAnalytics()),
   pushGatewayProvider.overrideWithValue(push ?? FakePush()),
   // 개별 발송 주소: 테스트에서는 FCM을 부르지 않음 (주소 없음 → 저장 안 함)
   pushTokenSourceProvider.overrideWithValue(const FakePushToken()),
@@ -89,8 +94,12 @@ List<Override> fakeBackend({
   savedEndingsProvider.overrideWith((ref) => Stream.value(savedEndings.lock)),
   todayProvider.overrideWith(FixedToday.new),
   uidProvider.overrideWith((ref) => Stream.value('test-uid')),
+  // 스플래시의 서버 새로 받기: 테스트에서는 Firestore 없이 바로 끝냄
+  calendarServerRefreshProvider.overrideWithValue((_) async {}),
   calendarMonthProvider.overrideWith(
-    (ref, month) => Stream.value((months[month] ?? const []).lock),
+    (ref, month) =>
+        monthStream?.call(month) ??
+        Stream.value((months[month] ?? const []).lock),
   ),
   if (saves != null)
     ...saves.overrides
@@ -363,3 +372,28 @@ PushMessage push(
   receivedAt: at ?? DateTime.utc(2026, 12, 16, 1),
   link: link,
 );
+
+/// 기록한 분석 이벤트를 "이름 값" 문자열로 모읍니다.
+class FakeAnalytics implements Analytics {
+  final List<String> logged = [];
+
+  @override
+  void appOpen() => logged.add('app_open');
+
+  @override
+  void screenView(String screen) => logged.add('screen_view $screen');
+
+  @override
+  void eventView(String eventId) => logged.add('event_view $eventId');
+
+  @override
+  void eventSave(String eventId, String category) =>
+      logged.add('event_save $eventId $category');
+
+  @override
+  void shareClick(String eventId) => logged.add('share_click $eventId');
+
+  @override
+  void notificationOpen(NotiOpenType type) =>
+      logged.add('noti_open ${type.name}');
+}

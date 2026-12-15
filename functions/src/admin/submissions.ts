@@ -69,7 +69,8 @@ export const adminResolveSubmission = onCall(async (request): Promise<ResolveRes
       notification: { title: "오프아워", body: registeredMessage(submission.title) },
       // 알림을 누르면 열 행사 (앱: lib/features/push/push_message.dart pushLinkFrom)
       data: { type: "submission_registered", eventId: input.eventId, link: `/event/${input.eventId}` },
-      apns: { payload: { aps: { sound: "default" } } },
+      // content-available: 백그라운드에서도 앱을 깨워 받은 알림함에 기록 (누르지 않고 지워도 남음, push.ts와 같음)
+      apns: { payload: { aps: { sound: "default", contentAvailable: true } } },
     });
     await ref.update({ notifiedAt: FieldValue.serverTimestamp() });
     return { status: "registered", push: "sent" };

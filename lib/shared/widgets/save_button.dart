@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/analytics.dart';
 import '../../core/providers.dart';
 import '../../core/seoul_time.dart';
 import '../../data/event_summary.dart';
@@ -60,6 +61,7 @@ void toggleSaveWithFeedback(
     case null:
       show('연결이 불안정해요. 다시 시도해 주세요');
     case SaveToggle.saved:
+      ref.read(analyticsProvider).eventSave(event.id, event.category.name);
       final daysLeft = SeoulTime.daysUntil(
         event.endDate,
         today: ref.read(todayProvider),
