@@ -4,6 +4,7 @@ import {
   badge,
   esc,
   pageTitle,
+  period,
   renderEventPage,
   renderNotFound,
   safeUrl,
@@ -102,4 +103,11 @@ test("toShareEvent: 공개 행사만, 필수 값이 없으면 null", () => {
 test("제목에 지역·종류 (검색·탭 제목)", () => {
   assert.equal(pageTitle({ ...ev, category: "exhibition", region: "jongno" }), "오프아워 성수 팝업 종로 전시 (12.1~12.20) | 오프아워");
   assert.match(renderNotFound(), /찾을 수 없는 행사예요/);
+});
+
+test("기간: 해를 넘기면 연도를 붙임 (장기 전시)", () => {
+  assert.equal(period("2026-12-01", "2026-12-20"), "12.1 ~ 12.20");
+  assert.equal(period("2023-06-15", "2027-05-30"), "2023.6.15 ~ 2027.5.30");
+  const html = renderEventPage({ ...ev, startDate: "2023-06-15", endDate: "2027-05-30" }, "2026-12-16");
+  assert.match(html, /<meta property="og:title" content="오프아워 성수 팝업 \(2023\.6\.15~2027\.5\.30\)">/);
 });

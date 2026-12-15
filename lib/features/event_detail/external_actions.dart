@@ -104,7 +104,9 @@ Future<void> openMap(
 
 /// 공유 메시지 (SCR-014 카피 덱). 받는 사람이 앱 없이도 이해하도록 정보 + 웹 링크.
 String shareMessage(EventDetail d) {
-  String md(DateTime x) => '${x.month}.${x.day}';
+  // 해를 넘기는 장기 전시는 연도를 붙임 (공유 페이지 period()와 같은 규칙)
+  final years = d.summary.startDate.year != d.summary.endDate.year;
+  String md(DateTime x) => '${years ? '${x.year}.' : ''}${x.month}.${x.day}';
   final e = d.summary;
   return [
     '[오프아워] ${e.title}',

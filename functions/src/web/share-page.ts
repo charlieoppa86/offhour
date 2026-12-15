@@ -71,6 +71,13 @@ const md = (ymd: string) => {
   return `${Number(m)}.${Number(d)}`;
 };
 
+/** 기간 글자. 해를 넘기면 연도를 붙임 ("12.1 ~ 12.20" / "2023.6.15 ~ 2027.5.30") */
+export function period(start: string, end: string, sep = " ~ "): string {
+  if (start.slice(0, 4) === end.slice(0, 4)) return `${md(start)}${sep}${md(end)}`;
+  const ymd = (x: string) => `${x.slice(0, 4)}.${md(x)}`;
+  return `${ymd(start)}${sep}${ymd(end)}`;
+}
+
 /** 서울 날짜 문자열 사이의 일수 (b - a) */
 function daysBetween(a: string, b: string): number {
   return Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
@@ -88,12 +95,12 @@ const categoryName = (c: ShareEvent["category"]) => (c === "exhibition" ? "전�
 
 export function pageTitle(e: ShareEvent): string {
   const region = REGION_NAMES[e.region];
-  return `${e.title} ${region ? `${region} ` : ""}${categoryName(e.category)} (${md(e.startDate)}~${md(e.endDate)}) | 오프아워`;
+  return `${e.title} ${region ? `${region} ` : ""}${categoryName(e.category)} (${period(e.startDate, e.endDate, "~")}) | 오프아워`;
 }
 
 export function pageDescription(e: ShareEvent): string {
   return [
-    `${md(e.startDate)} ~ ${md(e.endDate)}`,
+    period(e.startDate, e.endDate),
     e.address,
     e.openingHours,
   ].filter(Boolean).join(" · ");
@@ -192,7 +199,7 @@ export function renderEventPage(e: ShareEvent, today: string, related: RelatedEv
     `<meta property="og:site_name" content="오프아워">`,
     `<meta property="og:locale" content="ko_KR">`,
     `<meta property="og:url" content="${esc(url)}">`,
-    `<meta property="og:title" content="${esc(`${e.title} (${md(e.startDate)}~${md(e.endDate)})`)}">`,
+    `<meta property="og:title" content="${esc(`${e.title} (${period(e.startDate, e.endDate, "~")})`)}">`,
     `<meta property="og:description" content="${esc(description)}">`,
     `<meta property="og:image" content="${esc(ogImage)}">`,
     `<meta name="twitter:card" content="summary_large_image">`,
@@ -213,7 +220,7 @@ export function renderEventPage(e: ShareEvent, today: string, related: RelatedEv
   ].filter(Boolean).join("\n");
 
   const rows = [
-    ["기간", `${md(e.startDate)} ~ ${md(e.endDate)}`],
+    ["기간", period(e.startDate, e.endDate)],
     ["장소", e.address],
     ["운영 시간", e.openingHours ?? "공식 채널에서 확인해 주세요"],
     ["정보 출처", e.sourceName],
@@ -221,7 +228,7 @@ export function renderEventPage(e: ShareEvent, today: string, related: RelatedEv
 
   const relatedHtml = ended && related.length > 0
     ? `<h2 style="font-size:17px;margin:0">${esc(region ?? "같은 지역")}에서 지금 열리는 행사</h2>
-<ul class="related">${related.map((r) => `<li><a href="/e/${encodeURIComponent(r.id)}">${esc(r.title)}<small>${categoryName(r.category)} · ${md(r.startDate)} ~ ${md(r.endDate)}</small></a></li>`).join("")}</ul>`
+<ul class="related">${related.map((r) => `<li><a href="/e/${encodeURIComponent(r.id)}">${esc(r.title)}<small>${categoryName(r.category)} · ${period(r.startDate, r.endDate)}</small></a></li>`).join("")}</ul>`
     : "";
 
   const body = `${image ? `<img class="hero" src="${esc(image)}" width="480" height="600" alt="${esc(e.title)} 대표 이미지">` : ""}
