@@ -78,6 +78,11 @@ dev_dependencies:
 flutter:
   uses-material-design: true
 
+  # 스플래시(SCR-001): 로고는 앱 아이콘 원본, 배경은 Higgsfield로 만든 스트리트 그래픽(752×1344)
+  assets:
+    - assets/brand/app-icon.png
+    - assets/brand/splash-bg.jpg
+
   fonts:
     - family: Pretendard
       fonts:

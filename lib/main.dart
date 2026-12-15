@@ -19,7 +19,7 @@ import 'firebase_options.dart';
 /// 시작 속도 원칙 (docs/architecture.md 4절)
 /// 1. 첫 화면에 꼭 필요한 것만 기다리고, 그것들은 동시에 시작합니다.
 /// 2. 로그인·오류 수집 설정처럼 첫 화면과 상관없는 일은 기다리지 않습니다.
-/// 3. 홈 첫 화면 데이터는 Flutter 스플래시(SCR-001)에서 기다립니다 (최대 8초, 4-3).
+/// 3. 홈 첫 화면 데이터는 Flutter 스플래시(SCR-001)에서 기다립니다 (최소 2.5초·최대 8초, 4-3).
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 

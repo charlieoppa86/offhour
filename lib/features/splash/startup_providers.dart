@@ -10,6 +10,9 @@ import '../../data/calendar_repository.dart';
 import '../home/home_providers.dart';
 import '../saves/saves_providers.dart';
 
+/// 스플래시(SCR-001)를 보여 주는 최소 시간. 데이터가 빨리 와도 로고를 이만큼은 보여 줍니다.
+const startupMinDuration = Duration(milliseconds: 2500);
+
 /// 스플래시(SCR-001)에서 기다리는 최대 시간. 오프라인이어도 여기서 멈추지 않고
 /// 다음 화면으로 갑니다 (홈이 캐시·에러 뷰로 이어받음, prd UC-03).
 const startupTimeout = Duration(seconds: 8);
@@ -25,7 +28,8 @@ final calendarServerRefreshProvider = Provider<Future<void> Function(String)>((
       db.doc('calendars/$month').get(const GetOptions(source: Source.server));
 });
 
-/// 홈 첫 화면에 필요한 데이터가 준비되면 끝납니다 (실패해도 끝남, 최대 [startupTimeout]).
+/// 홈 첫 화면에 필요한 데이터가 준비되고 [startupMinDuration]이 지나면 끝납니다.
+/// 데이터가 늦으면 그만큼 더 기다리고(실패해도 끝남), 최대 [startupTimeout]까지입니다.
 ///
 /// - 이번 달과 이번 주말이 걸친 달의 행사 묶음: 서버에서 새로 받은 뒤 구독 첫 값까지
 ///   (캘린더 보기는 이번 달, 리스트 보기는 오늘·이번 주말을 바로 그림)
@@ -52,10 +56,16 @@ final startupProvider = FutureProvider<void>((ref) async {
     await _settled(ref, savedIdsProvider);
   }
 
-  await _within(
-    startupTimeout,
-    Future.wait([for (final m in months) month(m), saves()]),
-  );
+  final minimum = Completer<void>();
+  final minTimer = Timer(startupMinDuration, minimum.complete);
+  ref.onDispose(minTimer.cancel);
+  await Future.wait([
+    _within(
+      startupTimeout,
+      Future.wait([for (final m in months) month(m), saves()]),
+    ),
+    minimum.future,
+  ]);
 });
 
 /// provider가 첫 값(또는 오류)을 낼 때까지. 구독자가 없으면 Riverpod 3이

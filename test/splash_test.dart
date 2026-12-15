@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:offhour/app/app.dart';
 import 'package:offhour/core/providers.dart';
 import 'package:offhour/data/event_summary.dart';
@@ -35,15 +36,29 @@ void main() {
     await tester.pump();
   }
 
-  testWidgets('행사 데이터가 오기 전에는 스플래시, 오면 홈', (tester) async {
+  testWidgets('로고와 로딩 표시, 데이터가 빨리 와도 최소 2.5초는 스플래시', (tester) async {
     await pumpSplash(tester);
+    expect(find.bySemanticsLabel('오프아워'), findsOneWidget);
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+    month.add([ev('a', '2026-12-01', '2026-12-31')].lock); // 데이터는 바로 옴
+    await tester.pump(startupMinDuration - const Duration(milliseconds: 100));
     expect(find.byType(SplashScreen), findsOneWidget);
-    expect(find.text('행사 정보를 불러오는 중이에요'), findsOneWidget);
     expect(find.byType(HomeScreen), findsNothing);
+
+    await tester.pump(const Duration(milliseconds: 200));
+    await tester.pumpAndSettle();
+    expect(find.byType(SplashScreen), findsNothing);
+    expect(find.byType(HomeScreen), findsOneWidget);
+  });
+
+  testWidgets('데이터가 2.5초보다 늦으면 데이터가 올 때까지 기다림', (tester) async {
+    await pumpSplash(tester);
+    await tester.pump(const Duration(seconds: 4));
+    expect(find.byType(SplashScreen), findsOneWidget);
 
     month.add([ev('a', '2026-12-01', '2026-12-31')].lock);
     await tester.pumpAndSettle();
-    expect(find.byType(SplashScreen), findsNothing);
     expect(find.byType(HomeScreen), findsOneWidget);
   });
 
