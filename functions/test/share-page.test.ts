@@ -1,0 +1,105 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  badge,
+  esc,
+  pageTitle,
+  renderEventPage,
+  renderNotFound,
+  safeUrl,
+  SITE,
+  toShareEvent,
+  type ShareEvent,
+} from "../src/web/share-page";
+
+const ev: ShareEvent = {
+  id: "abc_123",
+  title: "오프아워 성수 팝업",
+  brand: "오프아워 브랜드",
+  category: "popup",
+  region: "seongsu",
+  startDate: "2026-12-01",
+  endDate: "2026-12-20",
+  address: "서울 성동구 연무장길 1",
+  openingHours: "11:00~20:00 (월 휴무)",
+  imageUrl: "https://example.com/a.jpg",
+  officialUrl: "https://instagram.com/offhour",
+  sourceName: "브랜드 공식 인스타그램",
+};
+
+test("미리보기(OG) 태그: 제목·기간·설명·이미지·주소 (카카오톡·iMessage 카드)", () => {
+  const html = renderEventPage(ev, "2026-12-16");
+  assert.match(html, /<meta property="og:title" content="오프아워 성수 팝업 \(12\.1~12\.20\)">/);
+  assert.match(html, /<meta property="og:description" content="12\.1 ~ 12\.20 · 서울 성동구 연무장길 1 · 11:00~20:00 \(월 휴무\)">/);
+  assert.match(html, /<meta property="og:image" content="https:\/\/example\.com\/a\.jpg">/);
+  assert.ok(html.includes(`<meta property="og:url" content="${SITE.origin}/e/abc_123">`));
+  assert.match(html, /<title>오프아워 성수 팝업 성수 팝업 \(12\.1~12\.20\) \| 오프아워<\/title>/);
+  assert.match(html, /"@type":"Event"/);
+  assert.match(html, /D-4/);
+});
+
+test("이미지가 없거나 https가 아니면 앱 아이콘으로 미리보기", () => {
+  const html = renderEventPage({ ...ev, imageUrl: "http://example.com/a.jpg" }, "2026-12-16");
+  assert.ok(html.includes(`<meta property="og:image" content="${SITE.origin}/brand/app-icon.png">`));
+  assert.ok(!html.includes('class="hero"'));
+});
+
+test("행사 정보는 이스케이프: 태그·스크립트가 HTML로 들어가지 않음", () => {
+  const html = renderEventPage(
+    { ...ev, title: '<script>alert(1)</script>"x', officialUrl: "javascript:alert(1)", brand: "</script><b>" },
+    "2026-12-16",
+  );
+  assert.ok(!html.includes("<script>alert(1)</script>"));
+  assert.ok(html.includes("&lt;script&gt;alert(1)&lt;/script&gt;&quot;x"));
+  assert.ok(!html.includes("javascript:alert"));
+  // JSON-LD 안에서도 </script>로 빠져나갈 수 없음
+  const ld = html.slice(html.indexOf("application/ld+json"), html.indexOf("</script>", html.indexOf("application/ld+json")));
+  assert.ok(!ld.includes("</script><b>"));
+  assert.equal(esc(`<a href="x">'&`), "&lt;a href=&quot;x&quot;&gt;&#39;&amp;");
+});
+
+test("safeUrl: http(s)만, httpsOnly면 https만", () => {
+  assert.equal(safeUrl("https://a.com/x"), "https://a.com/x");
+  assert.equal(safeUrl("http://a.com/x"), "http://a.com/x");
+  assert.equal(safeUrl("http://a.com/x", true), undefined);
+  assert.equal(safeUrl("javascript:alert(1)"), undefined);
+  assert.equal(safeUrl("not a url"), undefined);
+});
+
+test("상태 배지: 시작 전 · D-n · 오늘 마감 · 끝난 행사", () => {
+  assert.equal(badge(ev, "2026-11-30"), "12.1 시작");
+  assert.equal(badge(ev, "2026-12-16"), "D-4");
+  assert.equal(badge(ev, "2026-12-20"), "오늘 마감");
+  assert.equal(badge(ev, "2026-12-21"), "끝난 행사");
+});
+
+test("끝난 행사: 안내 + 같은 지역 지금 열리는 행사, 지도 버튼 없음", () => {
+  const html = renderEventPage(ev, "2026-12-21", [
+    { id: "next_1", title: "다음 팝업", category: "popup", startDate: "2026-12-10", endDate: "2026-12-31" },
+  ]);
+  assert.match(html, /끝난 행사예요/);
+  assert.match(html, /성수에서 지금 열리는 행사/);
+  assert.match(html, /href="\/e\/next_1"/);
+  assert.ok(!html.includes("네이버 지도"));
+});
+
+test("앱 출시 전: 설치 버튼 대신 출시 준비 안내", () => {
+  if (SITE.appStoreId) return; // 출시 후에는 버튼이 보임
+  const html = renderEventPage(ev, "2026-12-16");
+  assert.match(html, /곧 출시돼요/);
+  assert.ok(!html.includes("apple-itunes-app"));
+});
+
+test("toShareEvent: 공개 행사만, 필수 값이 없으면 null", () => {
+  const doc = { ...ev, status: "published" } as Record<string, unknown>;
+  assert.equal(toShareEvent("abc_123", doc)?.title, "오프아워 성수 팝업");
+  assert.equal(toShareEvent("abc_123", { ...doc, status: "hidden" }), null);
+  assert.equal(toShareEvent("abc_123", { ...doc, status: "deleted" }), null);
+  assert.equal(toShareEvent("abc_123", { ...doc, title: "  " }), null);
+  assert.equal(toShareEvent("abc_123", undefined), null);
+});
+
+test("제목에 지역·종류 (검색·탭 제목)", () => {
+  assert.equal(pageTitle({ ...ev, category: "exhibition", region: "jongno" }), "오프아워 성수 팝업 종로 전시 (12.1~12.20) | 오프아워");
+  assert.match(renderNotFound(), /찾을 수 없는 행사예요/);
+});

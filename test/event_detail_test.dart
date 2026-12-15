@@ -140,7 +140,7 @@ void main() {
     expect(
       external.shared.single,
       '[오프아워] 행사 run\n📅 12.1 ~ 12.20\n📍 서울 성동구 연무장길 1\n\n'
-      '자세히 보기 👉 https://offhour.app/e/run',
+      '자세히 보기 👉 https://offhour-2026.web.app/e/run',
     );
   });
 

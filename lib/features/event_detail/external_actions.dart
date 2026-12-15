@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/app_links.dart';
 import '../../data/event_detail.dart';
 
 /// 앱 밖으로 나가는 동작(지도·브라우저·공유창)을 감쌉니다.
@@ -110,6 +111,6 @@ String shareMessage(EventDetail d) {
     '📅 ${md(e.startDate)} ~ ${md(e.endDate)}',
     if (d.address.isNotEmpty) '📍 ${d.address}',
     '',
-    '자세히 보기 👉 https://offhour.app/e/${e.id}',
+    '자세히 보기 👉 ${AppLinks.eventShare(e.id)}',
   ].join('\n');
 }

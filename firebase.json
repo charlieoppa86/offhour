@@ -52,6 +52,31 @@
           ]
         }
       ]
+    },
+    {
+      "target": "share",
+      "public": "web/share",
+      "cleanUrls": true,
+      "rewrites": [
+        {
+          "source": "/e/**",
+          "function": {
+            "functionId": "ssrEvent",
+            "region": "asia-northeast3"
+          }
+        }
+      ],
+      "headers": [
+        {
+          "source": "/brand/**",
+          "headers": [
+            {
+              "key": "Cache-Control",
+              "value": "public, max-age=604800"
+            }
+          ]
+        }
+      ]
     }
   ],
   "functions": [

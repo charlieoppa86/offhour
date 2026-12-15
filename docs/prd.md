@@ -61,7 +61,7 @@
 | PUSH-01 | 푸시 주소 등록 `[Should]` | Firebase Messaging `register()` → `users/{uid}.fcmFid` (알림 허용 시, 제보할 때와 하루 1번) |
 | PUSH-02 | 푸시 받기·누르기 | `onMessage`(앱 안 배너)·`onBackgroundMessage`(알림함 기록)·`onMessageOpenedApp`/`getInitialMessage`(그 화면으로) |
 | PUSH-03 | 토픽 구독 | `all`(공지) + `region-*`(관심 지역 새 행사, LS-16을 켠 경우) |
-| WEB-01 | 공유 페이지 | Firebase Hosting + Cloud Function `https://offhour.app/e/{eventId}` (가칭 도메인) |
+| WEB-01 | 공유 페이지 | Firebase Hosting(share 사이트) + Cloud Function `ssrEvent` `https://offhour-2026.web.app/e/{eventId}` (도메인 구매 전 Firebase 기본 주소. 사면 `SITE.origin`·`AppLinks.shareBase`를 함께 교체) |
 | RC-01 | 원격 설정 | Firebase Remote Config (`ads_enabled` 등, 0-6 참고) |
 | ADS-01 | 날짜별 목록 네이티브 광고 `[Should]` | AdMob `NativeAd` 템플릿 (SCR-004) |
 | ADS-02 | 행사 상세 배너 광고 `[Should]` | AdMob 인라인 적응형 `BannerAd` (SCR-014) |
@@ -189,8 +189,8 @@
 ### 2. 화면 구성 요소
 | 컴포넌트 ID | 종류 | 내용 | 데이터 소스 | 상호작용 |
 |---|---|---|---|---|
-| C-01 | 로고 (`Image.asset`, 가운데 정렬) | 오프아워 로고 + 워드마크 | 앱 내 이미지 | 없음 |
-| C-02 | 배경 (`Scaffold` 배경색) | 브랜드 기본색 | - | 없음 |
+| C-01 | 로고 (`Image.asset`, 가운데 정렬) | 앱 아이콘(`assets/brand/app-icon.png`, 둥근 모서리) | 앱 내 이미지 | 없음 |
+| C-02 | 배경 (`Image.asset`, 화면 꽉 채움) | 키컬러(라임·잉크) 스트리트 그래픽 (`assets/brand/splash-bg.jpg`, Higgsfield 생성) | 앱 내 이미지 | 없음 |
 
 > 네이티브 스플래시(`flutter_native_splash`)와 같은 화면을 써서 깜빡임이 없게 합니다.
 
@@ -198,7 +198,7 @@
 | 상태 | 트리거 | 화면 표시 |
 |---|---|---|
 | 초기 | 앱 실행 | 로고 표시 |
-| 로딩 | 홈 첫 화면 데이터(이번 달·이번 주말 행사, 찜 목록) 받는 중 | 워드마크 아래 작은 `CircularProgressIndicator` + "행사 정보를 불러오는 중이에요". 홈에 들어가지 않음 (최대 8초) |
+| 로딩 | 홈 첫 화면 데이터(이번 달·이번 주말 행사, 찜 목록) 받는 중 | 스트리트 그래픽 배경 위 가운데 앱 아이콘 로고 + 아래 작은 `CircularProgressIndicator`. 최소 2.5초 보여 주고, 데이터가 늦으면 올 때까지(최대 8초) 홈에 들어가지 않음 |
 | 성공 | 준비 완료 | 다음 화면으로 교체 이동 (`context.go`, 뒤로 가기로 돌아올 수 없음) |
 | 빈 데이터 | 해당 없음 | - |
 | 에러 | 익명 로그인(AUTH-01)·사용자 갱신(API-009)·행사 데이터 받기 실패, 또는 8초 초과 | 화면 변화 없이 다음 화면으로 이동 (홈은 캐시나 에러 뷰로 이어받음, 연결되면 자동 재시도) |
