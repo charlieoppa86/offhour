@@ -14,7 +14,7 @@ class MainShell extends ConsumerWidget {
 
   static const _tabs = [
     (icon: Symbols.home, label: '홈'),
-    (icon: Symbols.event_available, label: '내 캘린더'),
+    (icon: Symbols.favorite, label: '찜한 곳'),
     (icon: Symbols.settings, label: '설정'),
   ];
 
@@ -38,7 +38,7 @@ class MainShell extends ConsumerWidget {
             if (again && i == 0) {
               ref.read(focusedMonthProvider.notifier).goToday();
             }
-            // 내 캘린더 탭을 열 때마다: 1시간이 지났으면 찜한 행사 최신 정보 비교 (API-010)
+            // 찜한 곳 탭을 열 때마다: 1시간이 지났으면 찜한 행사 최신 정보 비교 (API-010)
             if (i == 1) ref.read(savesSyncProvider).run();
             navigationShell.goBranch(i, initialLocation: again);
           },

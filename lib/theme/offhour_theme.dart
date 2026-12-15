@@ -231,11 +231,16 @@ ThemeData buildOffhourDarkTheme() {
         borderRadius: BorderRadius.all(Radius.circular(20)),
       ),
     ),
-    snackBarTheme: const SnackBarThemeData(
+    snackBarTheme: SnackBarThemeData(
       backgroundColor: OffhourPalette.ink800,
+      // DESIGN 8-7: 글자 bodyMd text1. 지정하지 않으면 Material 기본값(onInverseSurface =
+      // 화면 배경색)이 쓰여 어두운 토스트 위에 검은 글자가 됨
+      contentTextStyle: textTheme.bodyLarge?.copyWith(
+        color: OffhourPalette.gray50,
+      ),
       actionTextColor: OffhourPalette.lime500,
       behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(
+      shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.all(Radius.circular(12)),
       ),
     ),

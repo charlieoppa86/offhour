@@ -20,6 +20,7 @@ import 'package:offhour/features/push/push_message.dart';
 import 'package:offhour/features/push/push_providers.dart';
 import 'package:offhour/features/saves/saves_providers.dart';
 import 'package:offhour/features/saves/saves_sync.dart';
+import 'package:offhour/features/search/popular_providers.dart';
 import 'package:offhour/features/search/search_providers.dart';
 import 'package:offhour/features/splash/startup_providers.dart';
 import 'package:offhour/features/submit/submission_gateway.dart';
@@ -60,6 +61,7 @@ List<Override> fakeBackend({
   FakeSync? sync,
   FakeReports? reports,
   FakeSearch? search,
+  FakePopular? popular,
   FakeSubmissions? submissions,
   FakeFeedback? feedback,
   FakePush? push,
@@ -73,6 +75,7 @@ List<Override> fakeBackend({
   feedbackGatewayProvider.overrideWithValue(feedback ?? FakeFeedback()),
   submissionGatewayProvider.overrideWithValue(submissions ?? FakeSubmissions()),
   searchRepositoryProvider.overrideWithValue(search ?? FakeSearch()),
+  popularRepositoryProvider.overrideWithValue(popular ?? FakePopular()),
   reportGatewayProvider.overrideWithValue(reports ?? FakeReports()),
   savesSyncProvider.overrideWithValue(sync ?? FakeSync()),
   // 행사 상세: EventDetail = 성공, null = 찾을 수 없음, Exception = 네트워크 오류, 없으면 계속 로딩
@@ -246,6 +249,20 @@ class FakeReports implements ReportGateway {
 
 /// 검색 흉내: 서버처럼 searchTokens 조각으로 찾고 종료일 늦은 순으로 [pageSize]개씩 돌려줍니다.
 /// [delays]: 조각별 응답 지연 (늦게 오는 이전 요청 흉내). [fail]: true면 오류.
+/// 인기 순위 (rankings/popular). 기본은 비어 있음 = 찜이 아직 없을 때
+class FakePopular implements PopularRepository {
+  FakePopular([this.events = const []]);
+
+  final List<EventSummary> events;
+  int fetches = 0;
+
+  @override
+  Future<List<EventSummary>> fetch() async {
+    fetches++;
+    return events;
+  }
+}
+
 class FakeSearch implements SearchRepository {
   FakeSearch([this.events = const [], this.pageSize = 20]);
 

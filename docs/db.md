@@ -286,6 +286,18 @@ Firestore
 | `createdAt` | timestamp | 필수 | 서버 시각 |
 | `readAt` | timestamp | 선택 | 관리자가 읽음 표시한 시각 (없으면 안 읽음) |
 
+### 2-14. `rankings/popular` — 인기 순위 (많이 찜한 곳)
+
+- 쓰는 곳: 서버만 (FN-04 `rankPopular`, 1시간마다 덮어쓰기)
+- 읽는 곳: 앱 검색 화면(SCR-005 C-02b). 누구나 읽기 (행사별 찜 수 합계만 있고 개인 정보 없음)
+- 만드는 법: 이번 달·다음 달 `calendars`에서 끝나지 않은 행사마다 `saves` 컬렉션 그룹 `eventId ==` count 집계 (행사당 읽기 1회, 약 80건 × 24회/일) → 찜 1개 이상만, 찜 많은 순 → 곧 끝나는 순 → 이름순으로 10개
+
+| 필드 | 타입 | 설명 |
+|---|---|---|
+| `items` | array | `calendars` 항목 모양(`id`, `title`, `category`, `region`, `startDate`, `endDate`, `imageUrl`) + `saves`(찜 수). 앱은 그사이 끝난 행사를 빼고 앞 5개만 보여 줌 (찜 수는 화면에 보이지 않음) |
+| `today` | string | 계산한 날 (서울, YYYY-MM-DD) |
+| `updatedAt` | timestamp | 계산 시각 |
+
 ### 2-11. `waitlist/{emailHash}` — 출시 전 사전 신청 (랜딩 페이지)
 
 - 쓰는 곳: 랜딩 페이지(WEB-02)가 부르는 Cloud Function `joinWaitlist`만. 브라우저에서 Firestore에 직접 쓰지 않음
@@ -461,7 +473,7 @@ service cloud.firestore {
 | LS-08 | `report_log` | 오늘 신고한 행사 ID 목록 (시트 열 때 바로 "이미 알려주셨어요" 표시용) | [] |
 | LS-10 | `launch_count` | 앱 실행 횟수 (iOS 추적 허용 질문 시점 판단, api.md 3-3) | 0 |
 | LS-11 | `att_prompted` | iOS 추적 허용 질문을 했는지 (iOS만) | false |
-| LS-12 | `home_view_mode` | 홈 보기 방식 (`calendar` / `list`). 값이 없으면 원격 설정 `home_default_view`(기본 `calendar`) 사용 | 없음 |
+| LS-12 | `home_view_mode` | 홈 보기 방식 (`calendar` / `list`). 값이 없으면 원격 설정 `home_default_view`(기본 `list`, 2026-12-15 캘린더→리스트) 사용 | 없음 |
 | LS-13 | `list_period` | 리스트 보기 기간 (`today` / `weekend` / `week` / `month`) | `week` |
 | LS-14 | `list_sort` | 리스트 보기 정렬 (`ending` 종료 임박순 / `newest` 새로 열린 순) | `ending` |
 

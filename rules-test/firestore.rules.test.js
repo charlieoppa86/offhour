@@ -133,6 +133,14 @@ describe('calendars · featured: 누구나 읽기, 쓰기 불가', () => {
   });
 });
 
+describe('rankings: 인기 순위 (FN-04), 누구나 읽기, 쓰기는 서버만', () => {
+  test('읽기 허용, 앱 쓰기 거부', async () => {
+    await assertSucceeds(getDoc(doc(guest(), 'rankings/popular')));
+    await assertFails(setDoc(doc(app(), 'rankings/popular'), { items: [] }));
+    await assertFails(setDoc(doc(guest(), 'rankings/popular'), { items: [] }));
+  });
+});
+
 describe('users/{uid}/saves: 본인 찜만', () => {
   /** SavesController.toggle()이 쓰는 모양 */
   const save = (eventId = 'ev1') => ({

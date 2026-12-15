@@ -32,7 +32,11 @@ void main() {
     NotiPermission initial, {
     NotiPermission afterRequest = NotiPermission.granted,
   }) async {
-    SharedPreferences.setMockInitialValues({'onboarding_done': true});
+    // 캘린더 날짜 칸(16일)에서 시작하는 흐름이라 캘린더 보기로 고정
+    SharedPreferences.setMockInitialValues({
+      'onboarding_done': true,
+      'home_view_mode': 'calendar',
+    });
     prefs = await SharedPreferences.getInstance();
     permission = FakePermission(initial, afterRequest: afterRequest);
     saves = FakeSaves();

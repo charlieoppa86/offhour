@@ -76,13 +76,11 @@ class PrefEnumNotifier<T extends Enum> extends Notifier<T> {
   }
 }
 
-/// LS-12 홈 보기. TODO(RC-01): 값이 없으면 원격 설정 home_default_view
+/// LS-12 홈 보기. 처음에는 리스트 보기로 시작하고(2026-12-15), 사용자가 바꾸면 그 보기를 기억합니다.
+/// TODO(RC-01): 값이 없으면 원격 설정 home_default_view
 final homeViewProvider = NotifierProvider<PrefEnumNotifier<HomeView>, HomeView>(
-  () => PrefEnumNotifier(
-    LocalKeys.homeViewMode,
-    HomeView.values,
-    HomeView.calendar,
-  ),
+  () =>
+      PrefEnumNotifier(LocalKeys.homeViewMode, HomeView.values, HomeView.list),
 );
 
 /// 종류 탭. 저장하지 않아 앱을 열 때마다 팝업부터 보입니다 (전시는 원할 때 탭으로).

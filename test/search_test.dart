@@ -5,6 +5,7 @@ import 'package:offhour/app/app.dart';
 import 'package:offhour/app/router.dart';
 import 'package:offhour/core/providers.dart';
 import 'package:offhour/data/event_summary.dart';
+import 'package:offhour/features/event_detail/event_detail_screen.dart';
 import 'package:offhour/features/search/search_providers.dart';
 import 'package:offhour/features/search/search_screen.dart';
 import 'package:offhour/shared/widgets/event_list_tile.dart';
@@ -65,7 +66,11 @@ void main() {
   group('검색 화면 (SCR-005)', () {
     late FakeSearch search;
 
-    Future<void> open(WidgetTester tester, FakeSearch fake) async {
+    Future<void> open(
+      WidgetTester tester,
+      FakeSearch fake, {
+      FakePopular? popular,
+    }) async {
       tester.view.physicalSize = const Size(1170, 2532);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
@@ -79,7 +84,7 @@ void main() {
         ProviderScope(
           overrides: [
             sharedPreferencesProvider.overrideWithValue(prefs),
-            ...fakeBackend(search: search),
+            ...fakeBackend(search: search, popular: popular),
           ],
           child: const OffhourApp(),
         ),
@@ -100,6 +105,44 @@ void main() {
         .widgetList<EventListTile>(find.byType(EventListTile))
         .map((t) => t.event.title)
         .toList();
+
+    testWidgets('입력 전: 많이 찜한 곳 5개(끝난 행사 빼고) → 한 글자라도 치면 사라짐', (tester) async {
+      final popular = FakePopular([
+        ev('ended', '2026-12-01', '2026-12-15'), // 어제 끝남 (서버 갱신 전)
+        for (var i = 1; i <= 6; i++) ev('p$i', '2026-12-01', '2026-12-31'),
+      ]);
+      await open(tester, FakeSearch(), popular: popular);
+      expect(find.text('지금 많이 찜한 곳'), findsOneWidget);
+      final rows = tester.widgetList<PopularRow>(find.byType(PopularRow));
+      expect(rows.map((r) => (r.rank, r.event.id)), [
+        (1, 'p1'),
+        (2, 'p2'),
+        (3, 'p3'),
+        (4, 'p4'),
+        (5, 'p5'),
+      ]);
+      expect(find.text('행사 이름이나 브랜드를 입력해 주세요'), findsNothing);
+
+      // 치기 시작하면 (찾기 전 300ms 대기 중에도) 바로 사라짐
+      await tester.enterText(find.byType(TextField), '성');
+      await tester.pump();
+      expect(find.byType(PopularRow), findsNothing);
+      await tester.pump(SearchScreen.debounce);
+      await tester.pumpAndSettle();
+
+      // 지우면 다시 보임 (다시 받지 않음)
+      await tester.tap(find.byTooltip('검색어 지우기'));
+      await tester.pumpAndSettle();
+      expect(find.byType(PopularRow), findsNWidgets(5));
+      expect(popular.fetches, 1);
+
+      // 누르면 행사 상세
+      // (상세 데이터는 가짜가 없어 로딩이 계속되므로 화면 전환까지만 확인)
+      await tester.tap(find.text('행사 p1'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(find.byType(EventDetailScreen), findsOneWidget);
+    });
 
     testWidgets('입력 전·한 글자·특수문자만: 안내만 하고 찾지 않음', (tester) async {
       await open(tester, FakeSearch());

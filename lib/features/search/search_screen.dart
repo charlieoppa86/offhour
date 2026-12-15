@@ -6,12 +6,17 @@ import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../data/event_summary.dart';
+import '../../data/regions.dart';
 import '../../shared/widgets/event_list_tile.dart';
+import '../../shared/widgets/event_thumbnail.dart';
 import '../../shared/widgets/status_view.dart';
 import '../../theme/offhour_theme.dart';
+import 'popular_providers.dart';
 import 'search_providers.dart';
 
 /// SCR-005 검색. 입력 후 300ms 멈추면 찾고, 키보드 검색 버튼은 바로 찾습니다.
+/// 입력칸이 비어 있으면 "지금 많이 찜한 곳" 순위(C-05)를 보이고, 한 글자라도 치면 바로 감춥니다.
 class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key});
 
@@ -78,7 +83,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
         actions: [_ClearButton(controller: _controller, onClear: _clear)],
         bottom: const _SearchProgress(),
       ),
-      body: _SearchBody(onRetry: () => _submitted(_controller.text)),
+      // 입력칸이 비었는지만 봅니다. 글자를 칠 때마다 이 builder가 돌아도 같은 child(검색 결과)를
+      // 그대로 돌려주므로 결과 쪽은 다시 그려지지 않습니다.
+      body: ValueListenableBuilder(
+        valueListenable: _controller,
+        builder: (_, value, results) =>
+            value.text.isEmpty ? const _IdleBody() : results!,
+        child: _SearchBody(onRetry: () => _submitted(_controller.text)),
+      ),
     );
   }
 }
@@ -147,13 +159,110 @@ class _SearchBody extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final (:view, :query) = ref.watch(searchProvider.select(_viewOf));
     return switch (view) {
-      _View.idle => const _Hint('행사 이름이나 브랜드를 입력해 주세요'),
+      // 글자를 쳤지만 아직 찾기 전(300ms 대기)
+      _View.idle => const SizedBox.shrink(),
       _View.tooShort => const _Hint('두 글자 이상 입력해 주세요'),
       _View.error => StatusView.error(onRetry: onRetry),
       _View.firstLoading => const SizedBox.shrink(),
       _View.empty => _NoResult(query: query!),
       _View.results => const _ResultList(),
     };
+  }
+}
+
+/// 입력 전: "지금 많이 찜한 곳" 순위. 순위가 없거나(찜이 아직 없음) 받기 전·실패면 안내 문구만.
+class _IdleBody extends ConsumerWidget {
+  const _IdleBody();
+
+  static const hint = '행사 이름이나 브랜드를 입력해 주세요';
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final popular = ref.watch(popularEventsProvider).value;
+    if (popular == null || popular.isEmpty) return const _Hint(hint);
+    return ListView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      padding: const EdgeInsets.only(bottom: 24),
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+          child: Text(
+            '지금 많이 찜한 곳',
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+        ),
+        for (final (i, e) in popular.indexed) PopularRow(rank: i + 1, event: e),
+      ],
+    );
+  }
+}
+
+/// 인기 순위 한 줄: 순위 · 작은 썸네일 · 제목 · 종류·지역·기간. 누르면 행사 상세.
+class PopularRow extends StatelessWidget {
+  const PopularRow({super.key, required this.rank, required this.event});
+
+  final int rank;
+  final EventSummary event;
+
+  static String _md(DateTime d) => '${d.month}.${d.day}';
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return MergeSemantics(
+      child: InkWell(
+        onTap: () => context.push('/event/${event.id}', extra: event),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 8),
+          child: Row(
+            children: [
+              SizedBox(
+                width: 28,
+                child: Text(
+                  '$rank',
+                  semanticsLabel: '$rank위',
+                  style: textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+              EventThumbnail(
+                url: event.imageUrl,
+                category: event.category,
+                width: 48,
+                height: 48,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      event.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.bodyLarge?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Text(
+                      '${event.category.label} · ${Regions.name(event.region)}'
+                      ' · ${_md(event.startDate)}~${_md(event.endDate)}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: context.colors.text2,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 

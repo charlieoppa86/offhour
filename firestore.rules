@@ -16,6 +16,8 @@ service cloud.firestore {
     }
     match /calendars/{month} { allow read: if true; allow write: if false; }
     match /featured/{week}   { allow read: if true; allow write: if false; }
+    // 인기 순위 (FN-04가 1시간마다 씀). 행사별 찜 수 합계만 있고 개인 정보는 없음
+    match /rankings/{id}     { allow read: if true; allow write: if false; }
 
     // 내 정보와 찜: 본인만
     match /users/{uid} {

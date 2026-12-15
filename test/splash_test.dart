@@ -21,7 +21,11 @@ void main() {
   Future<void> pumpSplash(WidgetTester tester, {bool onboarded = true}) async {
     month = StreamController<IList<EventSummary>>();
     addTearDown(month.close);
-    SharedPreferences.setMockInitialValues({'onboarding_done': onboarded});
+    // 스플래시만 보려고 캘린더 보기로 고정 (리스트 보기는 데이터가 안 오면 로딩 표시가 계속 돎)
+    SharedPreferences.setMockInitialValues({
+      'onboarding_done': onboarded,
+      'home_view_mode': 'calendar',
+    });
     final prefs = await SharedPreferences.getInstance();
     await tester.pumpWidget(
       ProviderScope(
@@ -39,7 +43,7 @@ void main() {
   testWidgets('로고와 로딩 표시, 데이터가 빨리 와도 최소 2.5초는 스플래시', (tester) async {
     await pumpSplash(tester);
     expect(find.bySemanticsLabel('오프아워'), findsOneWidget);
-    expect(find.text('핫플 팝업, 정보는 오프아워'), findsOneWidget);
+    expect(find.text('심심할 땐 여기로, 오프아워'), findsOneWidget);
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
 
     month.add([ev('a', '2026-12-01', '2026-12-31')].lock); // 데이터는 바로 옴

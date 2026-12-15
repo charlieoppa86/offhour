@@ -391,6 +391,7 @@ offhour_app/
 |---|---|---|---|
 | FN-01 | `collectExhibitions` | 매일 05:00 | EXT-01·02에서 서울 전시 수집 → 11개 지역만 → `events/{source}_{sourceId}`에 저장(새로 만들기·갱신) → `months`·`searchTokens` 계산 → **마지막에 바뀐 달의 월 묶음을 한 번에 다시 만듦**. 코드 `functions/src/jobs/` (EXT-01 `seoul-events.ts`, EXT-02 `culture-events.ts`, 중복 판정 `dedupe.ts`) |
 | FN-02 | `collectPopupCandidates` | 매주 월요일 07:00 | 11개 지역 × "팝업"·"팝업스토어" = 검색어 22개로 EXT-03 블로그·뉴스 최신순 조회(검색어·종류마다 최대 300건) → 최근 14일 글 중 제목에 "팝업"과 그 지역 이름(별칭 포함, 예: 송파=잠실·롯데월드)이 있고 끝난 팝업(성료·종료) 기사가 아닌 것만 → 같은 링크·같은 제목은 하나만 → 제목·링크·게시일과 **검색 요약에서 뽑은 사실 정보**(기간·도로명 주소·운영 시간, 요약 문장은 저장 안 함)를 `popupCandidates`에 저장(이미 있는 링크는 그대로) → **같은 팝업 글끼리 `popupGroups`로 묶음**(제목 단어 기준, 최근 45일 묶음에 맞으면 거기에 붙고 이미 처리한 묶음이면 그 상태를 따름) → 처리 없이 마지막 글 후 28일 지난 묶음은 `expired`. 코드 `functions/src/jobs/collect-popup-candidates.ts`·`popup-facts.ts`·`popup-groups.ts`. 첫 실행(2026-12-14): 호출 103회, 2주 글 9,096건 → 후보 846건 → 묶음 321개(측정) |
+| FN-04 | `rankPopular` | 1시간마다 | 인기 순위 `rankings/popular` 다시 계산 (db.md 2-14). 이번 달·다음 달 월 묶음의 끝나지 않은 행사별 찜 수(count 집계) → 상위 10개 덮어쓰기. 같은 결과라 실행 기록 없음 |
 | FN-03 | `nightlyMaintenance` | 매일 04:00 | ① 지난달·이번 달·다음 2달 월 묶음 다시 만들기(안전망) ② db.md 8절 수명 규칙 적용 |
 
 ```typescript

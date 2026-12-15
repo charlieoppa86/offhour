@@ -11,7 +11,7 @@ class SplashScreen extends StatelessWidget {
   static const background = 'assets/brand/splash-bg.jpg';
   static const logo = 'assets/brand/app-icon.png';
   static const logoSize = 144.0;
-  static const tagline = '핫플 팝업, 정보는 오프아워';
+  static const tagline = '심심할 땐 여기로, 오프아워';
 
   @override
   Widget build(BuildContext context) {

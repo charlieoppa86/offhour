@@ -32,7 +32,8 @@ final _dec = {
 void main() {
   late SharedPreferences prefs;
   setUp(() async {
-    SharedPreferences.setMockInitialValues({});
+    // 기본은 리스트 보기라 캘린더 테스트는 캘린더 보기로 고정
+    SharedPreferences.setMockInitialValues({'home_view_mode': 'calendar'});
     prefs = await SharedPreferences.getInstance();
   });
 

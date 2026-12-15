@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:offhour/app/app.dart';
 import 'package:offhour/core/providers.dart';
 import 'package:offhour/data/regions.dart';
 import 'package:offhour/features/home/home_screen.dart';
+import 'package:offhour/features/home/widgets/calendar_view.dart';
 import 'package:offhour/features/home/widgets/category_tabs.dart';
 import 'package:offhour/features/home/widgets/home_top_bar.dart';
 import 'package:offhour/features/home/widgets/list_controls.dart';
@@ -164,9 +166,18 @@ void main() {
   testWidgets('온보딩을 마쳤으면 바로 홈 + 하단 탭 3개', (tester) async {
     await pumpApp(tester, {'onboarding_done': true});
     expect(find.byType(HomeScreen), findsOneWidget);
-    for (final label in ['홈', '내 캘린더', '설정']) {
+    for (final label in ['홈', '찜한 곳', '설정']) {
       expect(find.text(label), findsWidgets);
     }
+    // 찜한 곳 탭은 하트 (선택 전 빈 하트)
+    final saves = tester.widget<NavigationDestination>(
+      find.widgetWithText(NavigationDestination, '찜한 곳'),
+    );
+    expect((saves.icon as Icon).icon, Symbols.favorite);
+    expect((saves.icon as Icon).fill, isNull);
+    // 처음에는 리스트 보기로 시작
+    expect(find.byType(EventListTile), findsWidgets);
+    expect(find.byType(DayCell), findsNothing);
   });
 
   testWidgets('리스트 보기: 오늘 열린 팝업을 종료 임박순으로 보여줌', (tester) async {
