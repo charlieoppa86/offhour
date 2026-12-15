@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import type { QueryDocumentSnapshot } from "firebase/firestore";
-import { EVENT_STATUSES, type EventStatus } from "@shared/event-schema";
+import { EVENT_CATEGORIES, EVENT_STATUSES, type EventCategory, type EventStatus } from "@shared/event-schema";
 import {
   fetchEventPage,
   periodState,
@@ -29,7 +29,7 @@ function readFilters(params: URLSearchParams): EventFilters & { q: string } {
   const category = params.get("category");
   return {
     status: EVENT_STATUSES.includes(status as EventStatus) ? (status as EventStatus) : "published",
-    category: category === "exhibition" || category === "popup" ? category : "",
+    category: (EVENT_CATEGORIES as readonly string[]).includes(category ?? "") ? (category as EventCategory) : "",
     region: REGION_NAMES[params.get("region") ?? ""] ? params.get("region")! : "",
     q: params.get("q") ?? "",
   };

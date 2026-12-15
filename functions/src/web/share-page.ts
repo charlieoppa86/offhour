@@ -31,7 +31,7 @@ export type ShareEvent = {
   id: string;
   title: string;
   brand?: string;
-  category: "popup" | "exhibition";
+  category: "popup" | "exhibition" | "fair";
   region: string;
   startDate: string; // YYYY-MM-DD
   endDate: string;
@@ -91,7 +91,8 @@ export function badge(e: Pick<ShareEvent, "startDate" | "endDate">, today: strin
   return left === 0 ? "오늘 마감" : `D-${left}`;
 }
 
-const categoryName = (c: ShareEvent["category"]) => (c === "exhibition" ? "전시" : "팝업");
+const CATEGORY_NAMES: Record<ShareEvent["category"], string> = { popup: "팝업", exhibition: "전시", fair: "박람회" };
+const categoryName = (c: ShareEvent["category"]) => CATEGORY_NAMES[c] ?? "팝업";
 
 export function pageTitle(e: ShareEvent): string {
   const region = REGION_NAMES[e.region];
@@ -267,7 +268,7 @@ export function toShareEvent(id: string, d: Record<string, unknown> | undefined)
     id,
     title,
     brand: str("brand"),
-    category: d.category === "exhibition" ? "exhibition" : "popup",
+    category: d.category === "exhibition" || d.category === "fair" ? d.category : "popup",
     region: str("region") ?? "",
     startDate,
     endDate,

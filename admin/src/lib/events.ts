@@ -12,7 +12,7 @@ import {
   type Timestamp,
 } from "firebase/firestore";
 import { getFunctions, httpsCallable } from "firebase/functions";
-import type { EventStatus } from "@shared/event-schema";
+import type { EventCategory, EventStatus } from "@shared/event-schema";
 import { FUNCTIONS_REGION, getFirebaseApp } from "./firebase";
 
 /** 목록 한 줄에 필요한 필드만 (db.md 2-1) */
@@ -20,7 +20,7 @@ export type EventRow = {
   id: string;
   title: string;
   brand?: string;
-  category: "exhibition" | "popup";
+  category: EventCategory;
   region: string;
   startDate: string;
   endDate: string;
@@ -39,7 +39,7 @@ export const STATUS_LABELS: Record<EventStatus, string> = {
 
 export type EventFilters = {
   status: EventStatus;
-  category: "" | "exhibition" | "popup";
+  category: "" | EventCategory;
   region: string; // "" = 전체
 };
 

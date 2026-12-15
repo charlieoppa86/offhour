@@ -65,3 +65,8 @@ test("saveRequestSchema: SDK가 보낸 null은 없음으로 (새 행사 eventId�
   assert.equal(saveRequestSchema.safeParse({ eventId: "abc", event: {} }).data?.eventId, "abc");
   assert.equal(saveRequestSchema.safeParse({ event: "x" }).success, false);
 });
+
+test("eventInputSchema: 종류는 전시·팝업·박람회(fair)만", () => {
+  assert.equal(eventInputSchema.safeParse({ ...valid, category: "fair" }).success, true);
+  assert.equal(eventInputSchema.safeParse({ ...valid, category: "festival" }).success, false);
+});

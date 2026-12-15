@@ -146,5 +146,6 @@ class DaySheetList extends ConsumerWidget {
   static String emptyText(CategoryFilter c) => switch (c) {
     CategoryFilter.exhibition => '이 날은 열린 전시가 없어요',
     CategoryFilter.popup => '이 날은 열린 팝업이 없어요',
+    CategoryFilter.fair => '이 날은 열린 박람회가 없어요',
   };
 }

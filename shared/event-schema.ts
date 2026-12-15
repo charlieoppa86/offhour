@@ -20,13 +20,17 @@ const optionalText = z
   .transform((v) => v || undefined);
 
 export const EVENT_STATUSES = ["published", "hidden", "deleted"] as const;
+
+/** 행사 종류 (db.md 2-1). fair = 소비자용 박람회 (2026-12-16 추가, 기업용 산업 전시는 넣지 않음) */
+export const EVENT_CATEGORIES = ["exhibition", "popup", "fair"] as const;
+export type EventCategory = (typeof EVENT_CATEGORIES)[number];
 export type EventStatus = (typeof EVENT_STATUSES)[number];
 
 export const eventInputSchema = z
   .object({
     title: z.string().trim().min(1, "행사명을 입력해 주세요").max(80, "80자 이내로 입력해 주세요"),
     brand: optionalText,
-    category: z.enum(["exhibition", "popup"]),
+    category: z.enum(EVENT_CATEGORIES),
     region: z.enum(REGION_CODES, { error: "지역을 골라 주세요" }),
     startDate: ymd,
     endDate: ymd,

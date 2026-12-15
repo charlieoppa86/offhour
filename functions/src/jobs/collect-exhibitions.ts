@@ -325,12 +325,18 @@ export const DETAIL_GAP_MS = 300;
 
 /** 호출 사이에 최소 간격을 두는 함수로 감쌉니다 */
 export function spaced<A extends unknown[], R>(fn: (...a: A) => Promise<R>, gapMs: number): (...a: A) => Promise<R> {
-  let next = 0;
-  return async (...args: A) => {
-    const wait = next - Date.now();
-    next = Math.max(next, Date.now()) + gapMs;
-    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-    return fn(...args);
+  // 차례대로 줄을 세우고, 앞 호출이 **실제로 시작한 시각**부터 gapMs를 기다립니다.
+  // (예약 시각을 미리 정해 두면 앞 타이머가 늦게 깰 때 뒤 호출과의 간격이 좁아짐)
+  let queue: Promise<void> = Promise.resolve();
+  let lastStart = -Infinity;
+  return (...args: A) => {
+    const turn = queue.then(async () => {
+      const wait = lastStart + gapMs - Date.now();
+      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+      lastStart = Date.now();
+    });
+    queue = turn;
+    return turn.then(() => fn(...args));
   };
 }
 

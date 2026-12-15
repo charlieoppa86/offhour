@@ -14,10 +14,11 @@ import '../../data/event_summary.dart';
 
 enum HomeView { calendar, list }
 
-/// 종류 탭 (C-03). 팝업이 앱의 중심이라 팝업이 먼저, "전체"는 없음 (내 캘린더가 둘을 함께 보여 줌).
+/// 종류 탭 (C-03). 팝업이 앱의 중심이라 팝업이 먼저, "전체"는 없음 (찜한 곳이 모두 함께 보여 줌).
 enum CategoryFilter {
   popup('팝업', '팝업이'),
-  exhibition('전시', '전시가');
+  exhibition('전시', '전시가'),
+  fair('박람회', '박람회가');
 
   const CategoryFilter(this.label, this.subject);
   final String label;
@@ -28,6 +29,7 @@ enum CategoryFilter {
   bool matches(EventCategory c) => switch (this) {
     CategoryFilter.exhibition => c == EventCategory.exhibition,
     CategoryFilter.popup => c == EventCategory.popup,
+    CategoryFilter.fair => c == EventCategory.fair,
   };
 }
 

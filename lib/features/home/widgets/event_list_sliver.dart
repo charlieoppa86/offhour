@@ -43,8 +43,8 @@ class EventListSliver extends ConsumerWidget {
   }
 }
 
-/// 빈 상태: "이 날 열린 팝업이 없어요" + 팝업이면 "전시 보기" (전시 탭으로 바로 이동).
-/// 팝업 등록 초기에 팝업이 비어 있어도 전시로 바로 넘어갈 수 있게 합니다.
+/// 빈 상태: "이 날 열린 팝업이 없어요" + 팝업이면 "전시 보기", 박람회면 "팝업 보기".
+/// 등록 초기에 팝업·박람회가 비어 있어도 다른 탭으로 바로 넘어갈 수 있게 합니다.
 class EmptyCategoryView extends ConsumerWidget {
   const EmptyCategoryView({super.key, required this.when});
 
@@ -54,15 +54,17 @@ class EmptyCategoryView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final category = ref.watch(categoryFilterProvider);
-    final isPopup = category == CategoryFilter.popup;
+    final next = switch (category) {
+      CategoryFilter.popup => CategoryFilter.exhibition,
+      CategoryFilter.fair => CategoryFilter.popup,
+      CategoryFilter.exhibition => null,
+    };
     return StatusView(
       title: '$when 열린 ${category.subject} 없어요',
-      actionLabel: isPopup ? '전시 보기' : null,
-      onAction: isPopup
-          ? () => ref
-                .read(categoryFilterProvider.notifier)
-                .set(CategoryFilter.exhibition)
-          : null,
+      actionLabel: next == null ? null : '${next.label} 보기',
+      onAction: next == null
+          ? null
+          : () => ref.read(categoryFilterProvider.notifier).set(next),
     );
   }
 }

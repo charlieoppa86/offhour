@@ -4,13 +4,21 @@ import '../core/seoul_time.dart';
 
 enum EventCategory {
   exhibition('전시'),
-  popup('팝업');
+  popup('팝업'),
+
+  /// 소비자용 박람회 (2026-12-16 추가). 일러스트페어·리빙디자인페어처럼 누구나 표를 사서 들어가는 행사만.
+  /// 기업용(B2B) 산업 전시는 넣지 않습니다.
+  fair('박람회');
 
   const EventCategory(this.label);
   final String label;
 
-  static EventCategory parse(String? v) =>
-      v == 'exhibition' ? EventCategory.exhibition : EventCategory.popup;
+  /// 모르는 값은 팝업으로 (예전 앱이 새 종류를 받아도 깨지지 않게 서버는 정해진 값만 씀)
+  static EventCategory parse(String? v) => switch (v) {
+    'exhibition' => EventCategory.exhibition,
+    'fair' => EventCategory.fair,
+    _ => EventCategory.popup,
+  };
 }
 
 /// 월 묶음 calendars/{yyyy-mm}.items 의 행사 요약 (db.md 2-2).

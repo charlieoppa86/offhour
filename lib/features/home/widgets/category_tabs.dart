@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../theme/offhour_theme.dart';
 import '../home_providers.dart';
 
-/// C-03 종류 탭: 팝업 | 전시. 팝업이 기본이고, 전시는 원할 때 눌러서 봅니다.
+/// C-03 종류 탭: 팝업 | 전시 | 박람회. 팝업이 기본이고, 나머지는 원할 때 눌러서 봅니다.
 /// categoryFilterProvider만 구독합니다. 두 보기(캘린더·리스트)에 함께 적용됩니다.
 class CategoryTabs extends ConsumerWidget {
   const CategoryTabs({super.key});
@@ -21,8 +21,9 @@ class CategoryTabs extends ConsumerWidget {
           ),
         ),
       ),
+      // 탭 3개가 가장 작은 화면(320)·글자 2배에서도 한 줄에 들어가게 여백을 좁게 (박람회 추가 2026-12-16)
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 8),
         child: Row(
           children: [
             for (final c in CategoryFilter.values)
@@ -64,7 +65,7 @@ class _Tab extends StatelessWidget {
         onTap: onTap,
         child: Container(
           constraints: const BoxConstraints(minHeight: 48, minWidth: 64),
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 10),
           alignment: Alignment.center,
           decoration: BoxDecoration(
             border: Border(

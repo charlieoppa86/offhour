@@ -70,7 +70,7 @@ Firestore
 |---|---|---|---|---|
 | `title` | string | 필수 | 행사명 (최대 80자) | "○○ 브랜드 성수 팝업" |
 | `brand` | string | 선택 | 브랜드·주최 | "○○" |
-| `category` | string | 필수 | `exhibition`(전시) 또는 `popup`(팝업) | "popup" |
+| `category` | string | 필수 | `exhibition`(전시), `popup`(팝업), `fair`(박람회, 2026-12-16 추가 — **소비자용만**: 일러스트페어·리빙디자인페어·카페쇼처럼 누구나 표를 사서 들어가는 행사. 기업용 산업 전시는 넣지 않음). 값 목록은 `shared/event-schema.ts` `EVENT_CATEGORIES` | "popup" |
 | `region` | string | 필수 | 지역 코드 (7절 코드표) | "seongsu" |
 | `startDate` | string | 필수 | 시작일 `YYYY-MM-DD` (서울 기준) | "2026-12-01" |
 | `endDate` | string | 필수 | 종료일 `YYYY-MM-DD` | "2026-12-20" |

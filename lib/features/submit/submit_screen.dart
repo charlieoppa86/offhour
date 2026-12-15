@@ -138,7 +138,7 @@ class _SubmitScreenState extends ConsumerState<SubmitScreen> {
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           children: [
             Text(
-              '오프아워에 없는 전시나 팝업을 알려주세요. 확인 후 등록하고 알려드릴게요',
+              '오프아워에 없는 팝업·전시·박람회를 알려주세요. 확인 후 등록하고 알려드릴게요',
               style: textTheme.bodyMedium?.copyWith(
                 color: context.colors.text2,
               ),

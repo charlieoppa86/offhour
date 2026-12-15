@@ -15,6 +15,7 @@ import '../../core/providers.dart';
 import '../../core/seoul_time.dart';
 import '../../data/event_detail.dart';
 import '../../data/event_summary.dart';
+import '../../shared/widgets/event_thumbnail.dart';
 import '../../data/regions.dart';
 import '../../shared/widgets/dn_badge.dart';
 import '../../shared/widgets/save_button.dart';
@@ -105,9 +106,7 @@ class _ImageHeader extends ConsumerWidget {
           ? null
           : Center(
               child: Icon(
-                event.category == EventCategory.exhibition
-                    ? Symbols.palette
-                    : Symbols.storefront,
+                categoryIcon(event.category),
                 size: 48,
                 color: colors.text3,
               ),

@@ -73,7 +73,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           onChanged: _changed,
           onSubmitted: _submitted,
           decoration: const InputDecoration(
-            hintText: '전시, 팝업, 브랜드 검색',
+            hintText: '팝업, 전시, 박람회, 브랜드 검색',
             border: InputBorder.none,
             enabledBorder: InputBorder.none,
             focusedBorder: InputBorder.none,

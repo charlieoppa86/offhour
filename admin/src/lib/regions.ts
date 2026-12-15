@@ -9,4 +9,5 @@ export const REGION_CODES = REGIONS.map((r) => r.code) as [string, ...string[]];
 export const CATEGORIES = [
   { code: "exhibition", name: "전시" },
   { code: "popup", name: "팝업" },
+  { code: "fair", name: "박람회" },
 ] as const;

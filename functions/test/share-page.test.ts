@@ -111,3 +111,11 @@ test("기간: 해를 넘기면 연도를 붙임 (장기 전시)", () => {
   const html = renderEventPage({ ...ev, startDate: "2023-06-15", endDate: "2027-05-30" }, "2026-12-16");
   assert.match(html, /<meta property="og:title" content="오프아워 성수 팝업 \(2023\.6\.15~2027\.5\.30\)">/);
 });
+
+test("박람회: 제목·칩에 \"박람회\", 문서 종류 fair 유지", () => {
+  const fair = { ...ev, category: "fair" as const, region: "samseong" };
+  assert.match(pageTitle(fair), /삼성 박람회 \(12\.1~12\.20\)/);
+  assert.match(renderEventPage(fair, "2026-12-16"), /<span class="chip">박람회<\/span>/);
+  assert.equal(toShareEvent("f1", { ...ev, category: "fair", status: "published" })?.category, "fair");
+  assert.equal(toShareEvent("f2", { ...ev, category: "weird", status: "published" })?.category, "popup");
+});

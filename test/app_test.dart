@@ -3,6 +3,7 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:offhour/app/app.dart';
 import 'package:offhour/core/providers.dart';
+import 'package:offhour/data/event_summary.dart';
 import 'package:offhour/data/regions.dart';
 import 'package:offhour/features/home/home_screen.dart';
 import 'package:offhour/features/home/widgets/calendar_view.dart';
@@ -264,25 +265,89 @@ void main() {
     expect(find.byType(EventListTile), findsNWidgets(2));
   });
 
-  testWidgets('좌우로 밀면 팝업 ↔ 전시', (tester) async {
+  testWidgets('좌우로 밀면 팝업 ↔ 전시 ↔ 박람회', (tester) async {
     await pumpApp(tester, {'onboarding_done': true, 'home_view_mode': 'list'});
     final list = find.byType(EventListTile).first;
     await tester.fling(list, const Offset(-300, 0), 1000);
     await tester.pumpAndSettle();
     expect(find.text('오늘(12월 16일) 열려 있는 전시 0곳'), findsOneWidget);
 
-    // 전시에서 왼쪽으로 더 밀어도 그대로
     await tester.fling(
       find.text('이 날 열린 전시가 없어요'),
       const Offset(-300, 0),
       1000,
     );
     await tester.pumpAndSettle();
-    expect(find.text('오늘(12월 16일) 열려 있는 전시 0곳'), findsOneWidget);
+    expect(find.text('오늘(12월 16일) 열려 있는 박람회 0곳'), findsOneWidget);
 
+    // 박람회(마지막)에서 왼쪽으로 더 밀어도 그대로
+    await tester.fling(
+      find.text('이 날 열린 박람회가 없어요'),
+      const Offset(-300, 0),
+      1000,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('오늘(12월 16일) 열려 있는 박람회 0곳'), findsOneWidget);
+
+    await tester.fling(
+      find.text('이 날 열린 박람회가 없어요'),
+      const Offset(300, 0),
+      1000,
+    );
+    await tester.pumpAndSettle();
     await tester.fling(find.text('이 날 열린 전시가 없어요'), const Offset(300, 0), 1000);
     await tester.pumpAndSettle();
     expect(find.text('오늘(12월 16일) 열려 있는 팝업 2곳'), findsOneWidget);
+  });
+
+  testWidgets('박람회 탭: 박람회만 보이고, 없으면 "팝업 보기"', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'onboarding_done': true,
+      'home_view_mode': 'list',
+    });
+    final prefs = await SharedPreferences.getInstance();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          ...fakeBackend(
+            months: {
+              '2026-12': [
+                ev('a', '2026-12-01', '2026-12-18'),
+                ev(
+                  'fair1',
+                  '2026-12-15',
+                  '2026-12-20',
+                  category: EventCategory.fair,
+                ),
+              ],
+            },
+          ),
+        ],
+        child: const OffhourApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('박람회'), findsOneWidget); // 종류 탭 3개: 팝업 | 전시 | 박람회
+    await tester.tap(find.text('박람회'));
+    await tester.pumpAndSettle();
+    expect(find.text('오늘(12월 16일) 열려 있는 박람회 1곳'), findsOneWidget);
+    final ids = tester
+        .widgetList<EventListTile>(find.byType(EventListTile))
+        .map((t) => t.event.id);
+    expect(ids, ['fair1']);
+    expect(find.textContaining('박람회 · 삼성'), findsNothing); // 지역은 성수
+    expect(find.textContaining('박람회 · 성수'), findsOneWidget);
+
+    // 박람회가 없는 날(21일) → "팝업 보기"로 팝업 탭
+    await tester.tap(find.bySemanticsLabel(RegExp('^12월 21일')));
+    await tester.pumpAndSettle();
+    expect(find.text('이 날 열린 박람회가 없어요'), findsOneWidget);
+    await tester.tap(find.text('팝업 보기'));
+    await tester.pumpAndSettle();
+    // 팝업 탭으로 넘어감 (21일엔 팝업도 끝나 0곳)
+    expect(find.text('12월 21일(월) 열려 있는 팝업 0곳'), findsOneWidget);
   });
 
   testWidgets('아래로 스크롤하면 지역 줄은 올라가고 종류 탭·날짜 띠는 위에 고정', (tester) async {

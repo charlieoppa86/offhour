@@ -44,6 +44,13 @@ class EventThumbnail extends StatelessWidget {
   }
 }
 
+/// 이미지가 없을 때 보이는 종류 아이콘 (DESIGN.md 6절). 썸네일과 상세 화면이 함께 씁니다.
+IconData categoryIcon(EventCategory c) => switch (c) {
+  EventCategory.exhibition => Symbols.palette,
+  EventCategory.popup => Symbols.storefront,
+  EventCategory.fair => Symbols.festival,
+};
+
 /// 이미지가 없거나 실패하면 surface2 바탕 + 종류 아이콘 (DESIGN.md 6절)
 class _Fallback extends StatelessWidget {
   const _Fallback({required this.category});
@@ -55,14 +62,7 @@ class _Fallback extends StatelessWidget {
     final colors = context.colors;
     return ColoredBox(
       color: colors.surface2,
-      child: Center(
-        child: Icon(
-          category == EventCategory.exhibition
-              ? Symbols.palette
-              : Symbols.storefront,
-          color: colors.text3,
-        ),
-      ),
+      child: Center(child: Icon(categoryIcon(category), color: colors.text3)),
     );
   }
 }
