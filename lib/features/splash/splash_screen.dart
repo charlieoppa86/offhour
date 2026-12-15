@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 /// SCR-001 스플래시. 네이티브 스플래시와 같은 `bg` 배경 위에 스트리트 그래픽 배경을 펼치고,
-/// 가운데에 앱 아이콘 로고와 작은 로딩 표시를 둡니다 (DESIGN.md 11절).
+/// 가운데에 앱 아이콘 로고, 그 아래 한 줄 소개와 작은 로딩 표시를 둡니다 (DESIGN.md 11절).
 ///
 /// 상태를 구독하지 않습니다. 준비가 끝나면(최소 2.5초) OffhourApp이 다음 화면으로 보냅니다
 /// (startupProvider → `go`, 뒤로 가기로 돌아올 수 없음).
@@ -11,12 +11,14 @@ class SplashScreen extends StatelessWidget {
   static const background = 'assets/brand/splash-bg.jpg';
   static const logo = 'assets/brand/app-icon.png';
   static const logoSize = 144.0;
+  static const tagline = '핫플 팝업, 정보는 오프아워';
 
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
     final dpr = MediaQuery.devicePixelRatioOf(context);
-    final primary = Theme.of(context).colorScheme.primary;
+    final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
     return Scaffold(
       body: Stack(
         fit: StackFit.expand,
@@ -65,7 +67,17 @@ class SplashScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 40),
+                const SizedBox(height: 20),
+                // 로고 아래 한 줄 소개. 배경 가운데가 어두워 text1(흰색)로 대비 확보
+                Text(
+                  tagline,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: theme.colorScheme.onSurface,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 32),
                 const SizedBox.square(
                   dimension: 20,
                   child: CircularProgressIndicator(

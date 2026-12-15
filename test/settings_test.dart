@@ -37,17 +37,11 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('프리미엄: 화면 이동 대신 무료 이용 기간 안내', (tester) async {
+  testWidgets('프리미엄 항목 없음 (1.0은 모두 무료, 출시 예정 기능을 보이지 않음)', (tester) async {
     await openSettings(tester);
-    expect(find.text('출시 예정'), findsOneWidget);
-    await tester.tap(find.text('프리미엄'));
-    await tester.pumpAndSettle();
-    expect(find.byType(PremiumNoticeDialog), findsOneWidget);
-    expect(find.text('지금은 무료 이용 기간이에요'), findsOneWidget);
-    await tester.tap(find.text('확인'));
-    await tester.pumpAndSettle();
-    expect(find.byType(PremiumNoticeDialog), findsNothing);
-    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect(find.text('프리미엄'), findsNothing);
+    expect(find.text('출시 예정'), findsNothing);
+    expect(find.text('앱 정보'), findsOneWidget);
   });
 
   testWidgets('피드백 보내기: 행사 제보하기 바로 아래, 모달에서 글 쓰고 보내기', (tester) async {
@@ -55,7 +49,7 @@ void main() {
     final submitY = tester.getTopLeft(find.text('행사 제보하기')).dy;
     final feedbackY = tester.getTopLeft(find.text('피드백 보내기')).dy;
     expect(feedbackY, greaterThan(submitY));
-    expect(feedbackY, lessThan(tester.getTopLeft(find.text('프리미엄')).dy));
+    expect(feedbackY, lessThan(tester.getTopLeft(find.text('앱 정보')).dy));
 
     await tester.tap(find.text('피드백 보내기'));
     await tester.pumpAndSettle();

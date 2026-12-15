@@ -95,7 +95,7 @@ IA의 화면 하나가 라우트 하나에 대응합니다. 하단 탭 3개는 �
 | 내 캘린더 > 내 캘린더 | `/my` | 탭 2 | 하단 탭 |
 | 설정 > 설정 | `/settings` | 탭 3 | 하단 탭 |
 | 설정 > 설정 > 알림 설정 | `/settings/notifications` | 페이지 | 설정 메뉴 |
-| 설정 > 설정 > 프리미엄 소개 | `/settings/premium` | 페이지 | 설정 메뉴 |
+| 설정 > 설정 > 프리미엄 소개 | `/settings/premium` | 페이지 | 설정 메뉴 — **1.0에서 뺌** (2026-12-15) |
 | 설정 > 설정 > 앱 정보 | `/settings/about` | 페이지 | 설정 메뉴 |
 | 설정 > 설정 > 앱 정보 > 이용약관 | `https://charlieoppa86.github.io/offhour/terms/` | 앱 안 브라우저 | 앱 정보 |
 | 설정 > 설정 > 앱 정보 > 개인정보 처리방침 | `https://charlieoppa86.github.io/offhour/privacy/` | 앱 안 브라우저 | 앱 정보 |

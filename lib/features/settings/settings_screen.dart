@@ -31,7 +31,6 @@ class SettingsScreen extends StatelessWidget {
           InterestRegionTile(),
           _SubmitTile(),
           _FeedbackTile(),
-          _PremiumTile(),
           _AboutTile(),
         ],
       ),
@@ -157,46 +156,6 @@ class _FeedbackTile extends StatelessWidget {
   }
 }
 
-/// C-05 프리미엄 + "출시 예정" 칩. 지금은 무료 이용 기간이라 화면 대신 안내만 띄웁니다.
-class _PremiumTile extends StatelessWidget {
-  const _PremiumTile();
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return ListTile(
-      // 글자가 커져 한 줄에 안 들어가면 칩이 다음 줄로
-      title: Wrap(
-        spacing: 8,
-        runSpacing: 4,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          const Text('프리미엄'),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              border: Border.all(color: colors.borderStrong),
-              borderRadius: const BorderRadius.all(Radius.circular(4)),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-              child: Text(
-                '출시 예정',
-                style: Theme.of(context).textTheme.labelSmall
-                    ?.copyWith(color: colors.text2),
-              ),
-            ),
-          ),
-        ],
-      ),
-      trailing: const _Trailing(),
-      onTap: () => showDialog<void>(
-        context: context,
-        builder: (context) => const PremiumNoticeDialog(),
-      ),
-    );
-  }
-}
-
 /// C-06 앱 정보 + 버전 (SCR-010)
 class _AboutTile extends ConsumerWidget {
   const _AboutTile();
@@ -208,25 +167,6 @@ class _AboutTile extends ConsumerWidget {
       title: const Text('앱 정보'),
       trailing: _Trailing(text: version == null ? null : 'v$version'),
       onTap: () => context.go('/settings/about'),
-    );
-  }
-}
-
-/// 프리미엄 안내: 지금은 모든 기능이 무료이고, 프리미엄은 나중에 출시 예정
-class PremiumNoticeDialog extends StatelessWidget {
-  const PremiumNoticeDialog({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('지금은 무료 이용 기간이에요'),
-      content: const Text('오프아워의 모든 기능을 무료로 쓰실 수 있어요. 프리미엄은 준비해서 출시할 예정이에요'),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('확인'),
-        ),
-      ],
     );
   }
 }

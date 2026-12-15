@@ -14,7 +14,6 @@ import '../core/local_keys.dart';
 import '../core/seoul_time.dart';
 import '../features/home/home_screen.dart';
 import '../features/home/widgets/day_sheet.dart';
-import '../shared/widgets/placeholder_screen.dart';
 import '../data/event_summary.dart';
 import '../features/event_detail/event_detail_screen.dart';
 import '../features/saves/my_calendar_screen.dart';
@@ -36,22 +35,6 @@ String firstScreenAfterSplash(SharedPreferences prefs) =>
     : '/onboarding/region';
 
 final routerProvider = Provider<GoRouter>((ref) {
-  GoRoute page(
-    String path,
-    String id,
-    String title, {
-    List<RouteBase> routes = const [],
-    bool root = false,
-  }) {
-    return GoRoute(
-      path: path,
-      parentNavigatorKey: root ? rootNavigatorKey : null,
-      builder: (context, state) =>
-          PlaceholderScreen(screenId: id, title: title),
-      routes: routes,
-    );
-  }
-
   // SCR-001 스플래시에서 시작합니다. 홈 첫 화면 데이터가 준비되면 OffhourApp이
   // firstScreenAfterSplash로 보냅니다 (docs/architecture.md 4-3).
   return GoRouter(
@@ -118,7 +101,6 @@ final routerProvider = Provider<GoRouter>((ref) {
                     path: 'inbox',
                     builder: (_, _) => const PushInboxScreen(),
                   ),
-                  page('premium', 'SCR-009', '프리미엄 소개'),
                   // SCR-010. 문서(SCR-011~013)는 웹 주소를 앱 안 브라우저로 엶
                   GoRoute(
                     path: 'about',
