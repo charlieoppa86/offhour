@@ -17,12 +17,14 @@ type Status = { kind: "idle" | "busy" | "ok" | "error"; text: string };
  * 대표 이미지 칸. 미리보기(4:5) + 주소 칸 + 파일 올리기 / 주소로 가져오기 / (묶음이면) 다시 찾기.
  * 가져온 이미지는 모두 우리 Storage에 복사돼, 원본 사이트가 바뀌어도 앱 이미지가 깨지지 않습니다.
  * autoGroupId가 있고 이미지가 비어 있으면 처음 열 때 자동으로 찾아 넣습니다.
+ * autoUrl(박람회 후보의 전시장 포스터)이 있고 이미지가 비어 있으면 처음 열 때 그 이미지를 복사해 넣습니다.
  */
-export function ImageField({ value, onChange, error, autoGroupId }: {
+export function ImageField({ value, onChange, error, autoGroupId, autoUrl }: {
   value: string;
   onChange: (url: string) => void;
   error?: string;
   autoGroupId?: string;
+  autoUrl?: string;
 }) {
   const [status, setStatus] = useState<Status>({ kind: "idle", text: "" });
   const [draftUrl, setDraftUrl] = useState("");
@@ -55,6 +57,14 @@ export function ImageField({ value, onChange, error, autoGroupId }: {
     // 처음 한 번만
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoGroupId]);
+
+  useEffect(() => {
+    if (!autoUrl || value || autoTried.current) return;
+    autoTried.current = true;
+    void run({ kind: "url", url: autoUrl }, "전시장 포스터를 가져오는 중…");
+    // 처음 한 번만
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoUrl]);
 
   async function onFile(file: File | undefined) {
     if (!file) return;

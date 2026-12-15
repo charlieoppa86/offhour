@@ -13,3 +13,4 @@ export { collectExhibitions } from "./jobs/collect-exhibitions";
 export { collectPopupCandidates } from "./jobs/collect-popup-candidates";
 export { ssrEvent } from "./web/share-page";
 export { rankPopular } from "./jobs/rank-popular";
+export { collectFairCandidates } from "./jobs/collect-fair-candidates";

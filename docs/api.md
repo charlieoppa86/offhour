@@ -26,7 +26,7 @@
 │ Authentication · Cloud Messaging · Remote Config · Analytics │    광고 수익이 Analytics에 집계)
 │                                                              │
 │ Cloud Functions 2세대 (서울)        ◄── ③ Admin 권한(키 불필요)│
-│  ├ 예약 실행  FN-01~03 (Cloud Scheduler)                     │
+│  ├ 예약 실행  FN-01~05 (Cloud Scheduler)                     │
 │  ├ 관리자 호출 ADM-01~07 (onCall, 관리자 권한 확인)           │
 │  └ 웹 렌더링  WEB-01 공유 페이지 · sitemap.xml (onRequest)    │
 │                                                              │
@@ -38,7 +38,8 @@
        │ ② 외부 데이터 수집 (함수에서만)
        ▼
   EXT-01 서울시 문화행사 · EXT-02 한눈에보는문화정보 ·
-  EXT-03 네이버 검색 · EXT-04 카카오 로컬
+  EXT-03 네이버 검색 · EXT-04 카카오 로컬 ·
+  EXT-05~07 코엑스·세텍·킨텍스 행사 일정 (공식 홈페이지)
 ```
 
 **왜 Firebase 하나로 합쳤나 (v0.1의 Vercel 대비)**
@@ -341,8 +342,8 @@ Firestore·Cloud Functions 호출 결과를 PRD의 상태 표기에 맞춥니다
 | 왜 Next.js인가 | ① 입력 작업이 중심(팝업 1건 5분, 블로그·인스타에서 복사·붙여넣기)이라 일반 웹 입력창이 유리 ② 표·폼 라이브러리가 풍부 ③ Cloud Functions와 같은 TypeScript라 **입력 검증 스키마를 함께 씀** ④ 휴대폰 브라우저 첫 로딩이 가벼움 |
 | 로그인 | **Google 로그인 하나만** (Firebase Auth `signInWithPopup`). 이메일 로그인은 구글 계정이 없는 운영자가 생길 때 추가하고, 그때도 스스로 가입은 끄고 콘솔에서 계정을 만듦 |
 | 권한 | 로그인과 권한은 별개. `admin: true` 사용자 지정 클레임이 있어야 함 (5-2 "관리자 계정 만들기"). 화면은 `getIdTokenResult()`로 클레임이 없으면 "권한 없음" 화면만 보여주고, **실제 차단은 Cloud Functions와 보안 규칙**이 함 (페이지 코드는 공개돼도 됨) |
-| 데이터 쓰기 | 행사 등록·수정·숨김은 **반드시 ADM-01·02 함수로만** (월 묶음 `calendars` 재생성이 함수 안에 있음). Firebase 콘솔에서 `events`를 직접 고치지 않음. 팝업 후보·신고(ADM-03·04)만 Firestore 직접 읽기·쓰기 |
-| 주소 | 동적 경로(`/events/[id]`)는 정적 내보내기에서 미리 만들 수 없으므로 **검색 매개변수**를 씀: `/events`, `/events/edit?id={eventId}`, `/events/new`, `/candidates`, `/reports`, `/submissions`, `/feedback`, `/featured` |
+| 데이터 쓰기 | 행사 등록·수정·숨김은 **반드시 ADM-01·02 함수로만** (월 묶음 `calendars` 재생성이 함수 안에 있음). Firebase 콘솔에서 `events`를 직접 고치지 않음. 팝업 후보·박람회 후보·신고(ADM-03·11·04)만 Firestore 직접 읽기·쓰기 |
+| 주소 | 동적 경로(`/events/[id]`)는 정적 내보내기에서 미리 만들 수 없으므로 **검색 매개변수**를 씀: `/events`, `/events/edit?id={eventId}`, `/events/new`, `/candidates`, `/fair-candidates`, `/reports`, `/submissions`, `/feedback`, `/featured` |
 | 휴대폰 대응 | 반응형. 넓은 화면은 목록 + 편집 패널, 좁은 화면은 목록 → 편집 순서. 휴대폰 "홈 화면에 추가"로 앱처럼 사용. 휴대폰 우선 기능: 행사 숨김·종료 처리, 날짜·운영 시간 빠른 수정 |
 | 공통 값 | 지역 코드 11개 등은 저장소 루트 `shared/regions.json` 하나에 두고 앱(Dart)·관리자 웹·Cloud Functions(TS)가 함께 읽음. 입력 검증 스키마(zod)는 `functions`와 `admin`이 공유 |
 | 검색 차단 | `X-Robots-Tag: noindex, nofollow` 헤더 (위 `firebase.json`) + `robots.txt`에서 전체 차단 |
@@ -385,13 +386,14 @@ offhour_app/
 
 공통: TypeScript, Firebase Admin SDK(키 파일 없이 프로젝트 권한 사용), 외부 API 키는 **Secret Manager**(`defineSecret`)에 보관.
 
-### 5-1. 예약 실행 (Cloud Scheduler) — 3개
+### 5-1. 예약 실행 (Cloud Scheduler) — 5개
 
 | ID | 함수 이름 | 일정 (Asia/Seoul) | 하는 일 |
 |---|---|---|---|
 | FN-01 | `collectExhibitions` | 매일 05:00 | EXT-01·02에서 서울 전시 수집 → 11개 지역만 → `events/{source}_{sourceId}`에 저장(새로 만들기·갱신) → `months`·`searchTokens` 계산 → **마지막에 바뀐 달의 월 묶음을 한 번에 다시 만듦**. 코드 `functions/src/jobs/` (EXT-01 `seoul-events.ts`, EXT-02 `culture-events.ts`, 중복 판정 `dedupe.ts`) |
 | FN-02 | `collectPopupCandidates` | 매주 월요일 07:00 | 11개 지역 × "팝업"·"팝업스토어" = 검색어 22개로 EXT-03 블로그·뉴스 최신순 조회(검색어·종류마다 최대 300건) → 최근 14일 글 중 제목에 "팝업"과 그 지역 이름(별칭 포함, 예: 송파=잠실·롯데월드)이 있고 끝난 팝업(성료·종료) 기사가 아닌 것만 → 같은 링크·같은 제목은 하나만 → 제목·링크·게시일과 **검색 요약에서 뽑은 사실 정보**(기간·도로명 주소·운영 시간, 요약 문장은 저장 안 함)를 `popupCandidates`에 저장(이미 있는 링크는 그대로) → **같은 팝업 글끼리 `popupGroups`로 묶음**(제목 단어 기준, 최근 45일 묶음에 맞으면 거기에 붙고 이미 처리한 묶음이면 그 상태를 따름) → 처리 없이 마지막 글 후 28일 지난 묶음은 `expired`. 코드 `functions/src/jobs/collect-popup-candidates.ts`·`popup-facts.ts`·`popup-groups.ts`. 첫 실행(2026-12-14): 호출 103회, 2주 글 9,096건 → 후보 846건 → 묶음 321개(측정) |
 | FN-04 | `rankPopular` | 1시간마다 | 인기 순위 `rankings/popular` 다시 계산 (db.md 2-14). 이번 달·다음 달 월 묶음의 끝나지 않은 행사별 찜 수(count 집계) → 상위 10개 덮어쓰기. 같은 결과라 실행 기록 없음 |
+| FN-05 | `collectFairCandidates` | 매주 월요일 07:30 | 박람회 후보 수집 (2026-12-16, db.md 2-15). EXT-05~07 코엑스·세텍·킨텍스 공식 일정에서 오늘~180일 행사 → `fairCandidates/{전시장}_{번호}` (`status: new`). 코엑스는 Exhibition·Pop-up/Event 분류만(Convention은 학회·설명회라 뺌). **새 후보만** 상세 페이지를 읽어 관람 시간·입장료·주최·홈페이지 저장 (담당자 이름·연락처는 읽지 않음). 제목·분류 단어로 소비자용 첫 판단(`audience`: consumer / unsure / trade, 단서 `hints`) → 운영자가 ADM-11에서 최종 판단. 처리 안 한 후보는 목록 값 갱신, 처리한 후보는 그대로, 끝난 `new`는 `expired`. 요청 사이 1초, 전시장 하나가 실패해도 나머지 계속. 2026-12-16 실측: 첫 실행 요청 79번·78초·후보 67건, 다음 실행은 목록 12번 |
 | FN-03 | `nightlyMaintenance` | 매일 04:00 | ① 지난달·이번 달·다음 2달 월 묶음 다시 만들기(안전망) ② db.md 8절 수명 규칙 적용 |
 
 ```typescript
@@ -431,6 +433,7 @@ export const collectExhibitions = onSchedule(
 | ADM-05 | `adminResolveSubmission` | 제보 처리 (`{submissionId, status: registered, eventId}` 또는 `{submissionId, status: rejected}`, `shared/event-schema.ts`). 대기 제보만 처리(트랜잭션), 등록됨은 공개 행사만 연결. 제보자 `fcmFid`로 FCM 푸시 "제보하신 {행사명}이(가) 등록됐어요"(`data.link` = 그 행사, 누르면 상세) → `notifiedAt`. 결과 `push: sent / no-device / failed` (푸시 실패해도 처리는 완료) | `submissions`, `users` |
 | ADM-10 | `adminSendPush` | 푸시 보내기 (2026-12-14, 화면 `/push`). `{target: {kind: topic, topic: all \| region-*} \| {kind: user, uid}, title(40자), body(120자), link?, ad?}` (`shared/push-schema.ts`). 개별은 `users/{uid}.fcmFid`로 (없으면 `no-device`, 무효면 지우고 `stale`). **광고성**(`ad`)은 지역 토픽에만, 제목 앞 "(광고)"·내용 끝 수신 거부 방법을 붙이고 서울 21시~8시에는 거절 (정보통신망법 제50조). Android 채널 `news`, iOS `content-available`. 결과 `{result: sent, messageId} \| no-device \| stale` | `users`(무효 주소 삭제) |
 | ADM-06 | `adminSetFeatured` | 주간 추천 최대 3개 지정 (행사 요약 복사), 광고 여부 | `featured` |
+| ADM-11 | (함수 없음) | 박람회 후보 목록·상태 변경 (2026-12-16). 관리자 웹이 `fairCandidates`를 **직접** 읽고 씀 (규칙: 관리자는 `status`·`reviewedAt`·`eventId`만, `registered`·`rejected`·`duplicate`). 화면 `/fair-candidates`: 판단 탭(소비자용 같아요 / 확인 필요 / 대상 아닌 것 같아요)·전시장 고르기, 끝난 행사는 빼고 빨리 시작하는 순. 후보마다 포스터·전시장·관·기간·관람 시간·입장료·주최·판단 단서, 전시장 페이지·홈페이지 링크. "박람회로 등록" → `/events/new?fair=` (종류 박람회, 전시장 지역·주소 `shared/fair-venues.ts`, 기간·관람 시간, 주최는 "브랜드·주최", 공식 링크는 행사 홈페이지(없으면 전시장 페이지), 출처 "코엑스 행사일정" 등, 대표 이미지는 전시장 포스터를 ADM-09로 복사. 저장하면 후보 `registered` + `eventId`), "이미 있음" → `duplicate`, "박람회 아님" → `rejected`, "대상 아닌 것 같아요" 탭에서 보이는 후보 한꺼번에 `rejected`. **킨텍스(고양)는 앱 지역 목록에 없어 등록 버튼 대신 안내만** | `fairCandidates` |
 | ADM-09 | `adminPrepareImage` | 대표 이미지 준비 (2026-12-14). 어떤 이미지든 Storage `event-images/`에 복사해 토큰 주소를 돌려줌: `{kind: upload, type, data(base64, 5MB 이하)}` / `{kind: url, url}`(이미지 주소면 그 이미지, 웹페이지면 og:image·twitter:image·아이콘 순) / `{kind: group, groupId, again?}`("{브랜드 또는 행사명} 로고" 네이버 이미지 검색 → 묶음 안 **뉴스 기사**의 og:image. 블로그 사진은 개인 저작물이라 쓰지 않음. 결과는 묶음 `draftImage`에 저장). 서버가 남의 주소를 여는 것이라 사설·내부 IP는 리디렉션마다 막고, 10초·5MB 제한, 8KB 미만(아이콘)은 버림. 결과 `{imageUrl \| null, from, via, searchError}` | `popupGroups`, Storage |
 | ADM-08 | (함수 없음) | 피드백 보기도 직접. 화면 `/feedback`: 최신순 300건, "안 읽음"·"전체" 탭, 글·보낸 시각·기기·앱 버전·익명 UID 표시, "읽음"/"안 읽음으로" 토글(`readAt`만 바꿈, 지우기 없음). 메일로 보내지 않음 (2026-12-14 결정) | `feedback` |
 | ADM-07 | `adminWeeklyStats` | 주간 지표: 주간 찜 수(NSM), 출처별 행사 수, 후보→등록 비율, 신고·제보 수, 프리미엄 신청 수 (Firestore `count()` 집계) | 읽기만 |
@@ -455,6 +458,9 @@ export const collectExhibitions = onSchedule(
 | EXT-02 | 한눈에보는문화정보 조회서비스 (한국문화정보원, 공공데이터포털 15138937) | FN-01 | `DATA_GO_KR_KEY` (Decoding 키) | 공식 가이드(2024-12)로 확인: `https://apis.data.go.kr/B553457/cultureinfo/realm2`(가이드의 `cultrueinfo`는 오타 — 2026-12-14 주소 확인) `realmCode=D000`(전시)·`sido=서울`, `numOfrows` 최대 100. **XML만**. 목록 칸 `seq·title·startDate·endDate(YYYYMMDD)·place·area·sigungu·thumbnail·gpsX(경도)·gpsY(위도)`, 상세 `detail2?seq=` 칸 `placeAddr·url·imgUrl·price·phone`. 오류는 `resultCode`(정상 `00`) 또는 포털 게이트웨이 `returnReasonCode`. 초당 30건. 실제 키로 확인(2026-12-14): `from`/`to` 없이 서울 전시 101건, 모두 진행 중. 제목에 엔티티가 두 번 적혀 옴(`&amp;lt;`) → 한 번 더 풂(`functions/src/lib/html.ts`, EXT-01 제목의 `&ldquo;` 등도 같이). 썸네일 `http://www.culture.go.kr/…`는 https로 바꿔도 열림. "온라인" 전시는 건너뜀. 하루 호출 한도 `[확인 필요]` |
 | EXT-03 | 네이버 검색 API (블로그·뉴스) — **NAVER Cloud API HUB** (2026-06 이관, developers.naver.com 키는 못 씀) | FN-02 | `NAVER_CLIENT_ID`, `NAVER_CLIENT_SECRET` (API HUB Application 인증 정보) | 확인됨(2026-12-14): `https://naverapihub.apigw.ntruss.com/search/v1/{blog,news}`, 헤더 `X-NCP-APIGW-API-KEY-ID`·`X-NCP-APIGW-API-KEY`, `display` 최대 100·`start` 최대 1000·`sort=date`. 블로그 `postdate`(YYYYMMDD), 뉴스 `pubDate`(RFC 822)·`originallink`. 제목에 `<b>` 강조가 옴. 한도 하루 25,000회(월 775,000), 한시 무료. 코드 `functions/src/lib/naver.ts`. 약관: 운영자 확인 완료(2026-12-14) — 결과 저장 문제없음. 요약(`description`)은 사실 정보만 뽑고 저장하지 않음 |
 | EXT-04 | 카카오 로컬 API (주소→좌표·행정구역) | FN-01, ADM-01 | `KAKAO_REST_KEY` (Secret Manager) | 주소 검색 → (층·괄호 뗀 주소) → 키워드 검색 → `coord2regioncode`로 법정·행정동. 코드 `functions/src/lib/kakao.ts`. 호출 한도 `[확인 필요]` |
+| EXT-05 | 코엑스 행사일정 (`coex.co.kr/event/full-schedules/`, 상세 `/exhibitions/{slug}/`) | FN-05 | 없음 (공개 페이지) | 2026-12-16 확인: 공개 API 없음(WordPress REST에 전시 미노출) → HTML. GET `search_type`(8 Exhibition·9 Convention·10 Pop-up/Event)·`search_start_date`·`search_end_date`(YYYY.MM.DD)·`var_page`, 쪽당 12건. robots.txt는 /wp-admin/만 막음. 홈페이지 원문 데이터에 오기가 있을 수 있음(예: 2027 행사 기간이 2026으로 적힘) → 운영자 확인 |
+| EXT-06 | 세텍 전시일정 (`setec.or.kr/front/schedule/list.do`, 상세 `view.do?sIdx=`) | FN-05 | 없음 | 2026-12-16 확인: 목록 `pageIndex`, 쪽당 12건, 다가오는 행사부터 약 1년치. 상세에 시간·주최·홈페이지·입장료("미정"은 비움). 담당자·이메일은 HTML 주석 안에 있어 읽지 않음. 서울 열린데이터광장 파일(OA-2692)은 갱신이 느려 쓰지 않음 |
+| EXT-07 | 킨텍스 행사일정 (`kintex.com/web/ko/event/list.do`, 상세 `view.do?seq=`) | FN-05 | 없음 | 2026-12-16 확인: GET `searchStartDt`·`searchEndDt`(YYYY-MM-DD)·`pageUnit`·`pageIndex`. robots.txt 전체 허용. **홈페이지에는 한두 달 뒤 행사까지만 올라옴**(2026-12-16 기준 2027-01까지 6건). 경기데이터드림 Open API(인증키 필요)도 있으나 같은 출처라 쓰지 않음. 고양시라 앱 지역 목록 밖 |
 
 ---
 
@@ -492,7 +498,7 @@ export const collectExhibitions = onSchedule(
 | Firestore 쓰기 | 하루 2만 건 | 하루 수백~수천 | 무료 |
 | Hosting 전송량 | 월 약 10GB | 공유 페이지 1회 약 30KB (이미지는 원본 주소 사용) → 월 30만 회 이상 가능 | 무료 |
 | Cloud Functions | 월 200만 회 호출 | 예약 실행 월 약 70회 + 공유 페이지(CDN 캐시로 대부분 함수 미호출) + 관리자 호출 | 무료 |
-| Cloud Scheduler | 계정당 작업 3개 무료 | **3개** (FN-01~03을 3개로 맞춤) | 무료 |
+| Cloud Scheduler | 계정당 작업 3개 무료, 넘으면 작업당 월 $0.10 | **5개** (FN-01~05. FN-04 인기 순위·FN-05 박람회 후보 추가, 2026-12-16) | 월 $0.20 |
 | Secret Manager | 활성 비밀 값 6개 무료 | 5개 | 무료 |
 | 빌드·저장 (Cloud Build·Artifact Registry) | 무료 구간 있음 | 함수 배포 시 소량 | 월 수십~수백 원 |
 | Auth(익명)·FCM·Analytics·Crashlytics·Remote Config | 무료 | | 무료 |

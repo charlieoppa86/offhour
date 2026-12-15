@@ -460,3 +460,52 @@ describe('popupGroups · popupCandidates: 팝업 후보 묶음 (ADM-03)', () => 
     await assertFails(updateDoc(doc(app(), 'popupGroups/g1'), { status: 'rejected' }));
   });
 });
+
+describe('fairCandidates: 박람회 후보 (ADM-11)', () => {
+  beforeEach(() =>
+    seed(async (db) => {
+      await setDoc(doc(db, 'fairCandidates/coex_a1'), {
+        venue: 'coex', sourceId: 'a1', url: 'https://www.coex.co.kr/exhibitions/a1/', title: '서울일러스트레이션페어',
+        startDate: '2026-12-24', endDate: '2026-12-27', hall: 'Hall C', kind: 'Exhibition',
+        detail: { hours: '10:00 - 18:00' }, audience: 'consumer', hints: ['+일러스트', '+페어'], status: 'new',
+      });
+      await setDoc(doc(db, 'fairCandidates/setec_2'), {
+        venue: 'setec', sourceId: '2', url: 'https://www.setec.or.kr/front/schedule/view.do?sIdx=2', title: '처리한 후보',
+        startDate: '2026-12-26', endDate: '2026-12-29', audience: 'unsure', hints: [], status: 'rejected',
+      });
+    }),
+  );
+
+  test('관리자: 처리할 후보 목록 (status 하나로, 색인 없이)', async () => {
+    const list = await assertSucceeds(getDocs(query(collection(admin(), 'fairCandidates'), where('status', '==', 'new'))));
+    assert.deepEqual(list.docs.map((d) => d.id), ['coex_a1']);
+    await assertSucceeds(getDoc(doc(admin(), 'fairCandidates/setec_2')));
+  });
+
+  test('관리자: 등록함 + 행사 ID, 이미 있음, 박람회 아님 (decideFair)', async () => {
+    await assertSucceeds(
+      updateDoc(doc(admin(), 'fairCandidates/coex_a1'), { status: 'registered', reviewedAt: serverTimestamp(), eventId: 'e1' }),
+    );
+    await assertSucceeds(updateDoc(doc(admin(), 'fairCandidates/coex_a1'), { status: 'duplicate', reviewedAt: serverTimestamp() }));
+    const db = admin();
+    const batch = writeBatch(db);
+    batch.update(doc(db, 'fairCandidates/coex_a1'), { status: 'rejected', reviewedAt: serverTimestamp() });
+    await assertSucceeds(batch.commit());
+  });
+
+  test('관리자도 상태·검토 시각·행사 ID 밖의 칸, 정해진 상태 밖의 값은 못 바꿈', async () => {
+    await assertFails(updateDoc(doc(admin(), 'fairCandidates/coex_a1'), { title: '고친 제목' }));
+    await assertFails(updateDoc(doc(admin(), 'fairCandidates/coex_a1'), { status: 'new' }));
+    await assertFails(updateDoc(doc(admin(), 'fairCandidates/coex_a1'), { status: 'expired' }));
+    await assertFails(updateDoc(doc(admin(), 'fairCandidates/coex_a1'), { status: 'rejected', audience: 'trade' }));
+  });
+
+  test('만들기·지우기는 아무도 (FN-05만), 앱은 읽기도 불가', async () => {
+    await assertFails(setDoc(doc(admin(), 'fairCandidates/coex_new'), { status: 'new' }));
+    await assertFails(deleteDoc(doc(admin(), 'fairCandidates/coex_a1')));
+    await assertFails(getDoc(doc(app(), 'fairCandidates/coex_a1')));
+    await assertFails(getDocs(query(collection(app(), 'fairCandidates'), where('status', '==', 'new'))));
+    await assertFails(updateDoc(doc(app(), 'fairCandidates/coex_a1'), { status: 'rejected' }));
+    await assertFails(getDoc(doc(guest(), 'fairCandidates/coex_a1')));
+  });
+});

@@ -102,6 +102,14 @@ service cloud.firestore {
         && request.resource.data.status in ['registered','rejected','duplicate'];
       allow create, delete: if false;
     }
+    // 박람회 후보 (ADM-11, db.md 2-15): 만들기·갱신은 FN-05만, 관리자는 읽기와 상태 바꾸기만
+    match /fairCandidates/{id} {
+      allow read: if isAdmin();
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','reviewedAt','eventId'])
+        && request.resource.data.status in ['registered','rejected','duplicate'];
+      allow create, delete: if false;
+    }
     match /jobRuns/{id}         { allow read, write: if false; }
     match /waitlist/{id}        { allow read, write: if false; }
   }

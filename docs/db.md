@@ -36,6 +36,8 @@ Firestore
 ├── premiumInterests/{uid}           프리미엄 출시 알림 신청 (앱은 만들기만)
 ├── popupCandidates/{urlHash}        팝업 후보 글 (서버·관리자만)
 ├── popupGroups/{autoId}             팝업 후보 묶음 = 같은 팝업을 다룬 글 모음 (서버·관리자만)
+├── fairCandidates/{venue}_{번호}     박람회 후보 = 코엑스·세텍·킨텍스 공식 일정 (서버·관리자만)
+├── rankings/popular                 인기 순위 (서버만 씀, 누구나 읽기)
 ├── jobRuns/{jobName_scheduledAt}    예약 작업 실행 기록 (서버만)
 └── waitlist/{emailHash}             랜딩 페이지 사전 신청 (서버만)
 
@@ -53,6 +55,7 @@ Firestore
 | `popupCandidates` N → 1 `popupGroups` | 같은 팝업을 다룬 글들이 한 묶음 (`groupId`) |
 | `popupGroups` N → 1 `events` | 묶음을 등록하면 행사가 생기고 묶음과 그 안의 글에 `eventId`로 연결 |
 | `submissions` N → 1 `events` | 제보를 등록하면 `eventId`로 연결 |
+| `fairCandidates` 1 → 1 `events` | 박람회 후보를 등록하면 행사가 생기고 후보에 `eventId`로 연결 |
 
 ---
 
@@ -298,6 +301,33 @@ Firestore
 | `today` | string | 계산한 날 (서울, YYYY-MM-DD) |
 | `updatedAt` | timestamp | 계산 시각 |
 
+### 2-15. `fairCandidates/{venue}_{sourceId}` — 박람회 후보 (운영용, 2026-12-16)
+
+- 쓰는 곳: FN-05 `collectFairCandidates` (매주 월요일, 만들기·갱신), 관리자 웹 ADM-11 (상태만)
+- 읽는 곳: 관리자 웹 `/fair-candidates`, `/events/new?fair=`. 앱은 읽지 않음
+- 문서 ID: `coex_{상세 주소 SHA-1 앞 16자}`, `setec_{sIdx}`, `kintex_{seq}`
+- 저장하는 것: 전시장 공식 일정의 **사실 정보만** (행사명·기간·장소·분류·포스터 주소·관람 시간·입장료·주최·홈페이지). 행사 소개 글과 담당자 이름·이메일·전화번호는 저장하지 않음
+
+| 필드 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `venue` | string | 필수 | `coex` · `setec` · `kintex` (이름·지역·주소는 `shared/fair-venues.ts`) |
+| `sourceId` | string | 필수 | 전시장 안의 번호 |
+| `url` | string | 필수 | 전시장 상세 페이지 |
+| `title` | string | 필수 | 전시장이 적은 행사명 그대로 |
+| `startDate`, `endDate` | string | 필수 | YYYY-MM-DD |
+| `hall` | string | 선택 | 관람 장소 (Hall C, 제1전시실, 전시홀 6B 등) |
+| `kind` | string | 선택 | 전시장 분류 (Exhibition, Pop-up/Event, 전시회, 문화행사 등) |
+| `imageUrl` | string | 선택 | 전시장 포스터 주소 (등록할 때 ADM-09가 Storage로 복사) |
+| `detail` | map | 선택 | `hours`·`fee`·`organizer`·`homepage`. 없으면 상세를 못 읽은 것 → 다음 실행에서 다시 읽음 |
+| `audience` | string | 필수 | 첫 판단: `consumer`(소비자용 같아요) · `unsure`(확인 필요) · `trade`(대상 아닌 것 같아요: 산업 전시·유학·설명회·입주 박람회 등) |
+| `hints` | array | 필수 | 판단 단서 단어 (`+페어`, `-산업` 등) |
+| `status` | string | 필수 | `new` → `registered`·`rejected`·`duplicate` (운영자) 또는 `expired` (FN-05, 처리 안 한 채 끝남) |
+| `eventId` | string | 선택 | 등록한 행사 |
+| `reviewedAt` | timestamp | 선택 | 처리 시각 |
+| `firstSeenAt`, `lastSeenAt` | timestamp | 필수 | 처음·마지막으로 일정에서 본 시각 |
+
+> 색인 없음: 관리자 목록과 FN-05 만료 처리는 `status == new` 하나로 읽고 날짜는 코드에서 거름 (수백 건 이하).
+
 ### 2-11. `waitlist/{emailHash}` — 출시 전 사전 신청 (랜딩 페이지)
 
 - 쓰는 곳: 랜딩 페이지(WEB-02)가 부르는 Cloud Function `joinWaitlist`만. 브라우저에서 Firestore에 직접 쓰지 않음
@@ -425,6 +455,7 @@ service cloud.firestore {
       allow create, delete: if false;
     }
     match /popupGroups/{id} { /* popupCandidates와 같음 */ }
+    match /fairCandidates/{id} { /* popupCandidates와 같음 (ADM-11) */ }
     match /jobRuns/{id}         { allow read, write: if false; }
     match /waitlist/{id}        { allow read, write: if false; }
   }
@@ -523,6 +554,6 @@ service cloud.firestore {
 |---|---|
 | `events` | 계속 보관 (검색의 "끝났어요" 구역, 찜 기록에 필요). 종료 1년이 지나면 `status=deleted` 검토 |
 | `calendars` | 지난 달도 보관 (달력을 뒤로 넘길 때 필요). 13개월보다 오래된 묶음은 삭제 |
-| `popupCandidates`, `popupGroups` | `rejected`·`duplicate`·`expired`는 90일 뒤 삭제 |
+| `popupCandidates`, `popupGroups`, `fairCandidates` | `rejected`·`duplicate`·`expired`는 90일 뒤 삭제 |
 | `jobRuns` | 30일 뒤 삭제 (Firestore TTL 정책 사용) |
 | `users`, `saves` | 사용자가 앱을 지워도 서버에 남음 → 마지막 실행(`lastSeenAt`) 후 1년이 지나면 삭제. **개인정보 처리방침에 명시** |

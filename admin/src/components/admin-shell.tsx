@@ -10,6 +10,7 @@ const NAV = [
   { href: "/", label: "홈" },
   { href: "/events", label: "행사 관리" },
   { href: "/candidates", label: "팝업 후보" },
+  { href: "/fair-candidates", label: "박람회 후보" },
   { href: "/reports", label: "신고 처리" },
   { href: "/submissions", label: "제보 처리" },
   { href: "/feedback", label: "피드백" },
