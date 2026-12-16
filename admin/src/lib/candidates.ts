@@ -8,10 +8,12 @@ import {
   orderBy,
   query,
   serverTimestamp,
+  updateDoc,
   where,
   writeBatch,
   type DocumentSnapshot,
 } from "firebase/firestore";
+import { popupCategory, popupGenreOf, type PopupGenre } from "@shared/candidate-categories";
 import { seoulToday } from "./events";
 import { getFirebaseApp } from "./firebase";
 
@@ -35,6 +37,10 @@ export type PopupGroup = {
   region: string;
   title: string;
   tokens: string[];
+  /** 분류 (FN-02가 묶을 때 매김, 없으면 여기서 같은 규칙으로 매김). 운영자가 고칠 수 있음 */
+  genre: PopupGenre;
+  /** 분류 근거로 찾은 단어 */
+  genreHints: string[];
   count: number;
   newsCount: number;
   firstPostedAt: string;
@@ -67,11 +73,16 @@ export function topFact(votes: Votes | undefined): Fact | undefined {
 function toGroup(snap: DocumentSnapshot): PopupGroup {
   const d = snap.data() ?? {};
   const v = d.votes ?? {};
+  const title: string = d.title ?? "";
+  const tokens: string[] = d.tokens ?? [];
+  const genre = popupGenreOf(d.genre, title, tokens);
   return {
     id: snap.id,
     region: d.region ?? "",
-    title: d.title ?? "",
-    tokens: d.tokens ?? [],
+    title,
+    tokens,
+    genre,
+    genreHints: d.genre === genre ? (d.genreHints ?? []) : popupCategory(title, tokens).hints,
     count: d.count ?? 0,
     newsCount: d.newsCount ?? 0,
     firstPostedAt: d.firstPostedAt ?? "",
@@ -137,6 +148,13 @@ export async function decideGroups(ids: string[], status: Decision, eventId?: st
     for (const ref of refs.slice(i, i + 500)) batch.update(ref, change);
     await batch.commit();
   }
+}
+
+/** 묶음 분류를 운영자가 고침 (다음 수집에서도 그대로 둠) */
+export async function setGroupGenre(id: string, genre: PopupGenre) {
+  const fs = db();
+  if (!fs) throw new Error("Firebase 설정이 없어요");
+  await updateDoc(doc(fs, "popupGroups", id), { genre, genreManual: true });
 }
 
 /** 글에서 찾은 끝나는 날이 지났으면 끝난 것 같은 묶음 */

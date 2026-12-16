@@ -252,6 +252,9 @@ Firestore
 | `tokens` | array<string> | 필수 | 구별 단어 (최대 12개). 다음 주 새 글을 붙일 때 비교 |
 | `count` · `newsCount` | number | 필수 | 글 수 · 그중 기사 수 |
 | `firstPostedAt` · `lastPostedAt` | string | 필수 | 첫 글·마지막 글 게시일 `YYYY-MM-DD` |
+| `genre` | string | 선택 | 분류 (2026-12-16): `fashion_beauty`(패션/뷰티) · `fnb`(F&B) · `entertainment`(엔터테인먼트) · `living`(리빙) · `tech`(IT/테크) · `other`(기타). FN-02가 묶음을 만들 때 대표 제목·구별 단어로 한 번 매김 (`shared/candidate-categories.ts`). 없으면 관리자 웹이 같은 규칙으로 매겨 보여 줌 |
+| `genreHints` | array<string> | 선택 | 분류 근거로 찾은 단어 |
+| `genreManual` | boolean | 선택 | 운영자가 분류를 고쳤으면 `true` |
 | `votes` | map | 필수 | 글들의 사실 정보 표: `{start, end, address, hours}` 각각 값 → 그 값을 말한 글 수. 관리자 웹은 가장 많이 나온 값을 "글에서 찾은 정보"로 보여 줌 |
 | `status` | string | 필수 | `new`(처리 전) / `registered`(등록함) / `rejected`(팝업 아님) / `duplicate`(이미 있음) / `deleted`(운영자가 목록에서 삭제. 문서는 남겨 같은 팝업의 새 글이 다시 보이지 않게 함, 2026-12-16) / `expired`(처리 없이 마지막 글 후 28일 지났거나, `votes.end`의 가장 많은 값이 오늘보다 앞섬. 28일로 만료된 묶음은 새 글이 붙으면 다시 `new`, 끝난 묶음은 다시 열지 않음) |
 | `eventId` | string | 선택 | 등록 시 연결된 행사 ID |
@@ -319,8 +322,9 @@ Firestore
 | `kind` | string | 선택 | 전시장 분류 (Exhibition, Pop-up/Event, 전시회, 문화행사 등) |
 | `imageUrl` | string | 선택 | 전시장 포스터 주소 (등록할 때 ADM-09가 Storage로 복사) |
 | `detail` | map | 선택 | `hours`·`fee`·`organizer`·`homepage`. 없으면 상세를 못 읽은 것 → 다음 실행에서 다시 읽음 |
-| `audience` | string | 필수 | 첫 판단: `consumer`(소비자용 같아요) · `unsure`(확인 필요) · `trade`(대상 아닌 것 같아요: 산업 전시·유학·설명회·입주 박람회 등) |
-| `hints` | array | 필수 | 판단 단서 단어 (`+페어`, `-산업` 등) |
+| `audience` | string | 필수 | 분류 (2026-12-16): `b2c` · `b2b` · `seminar`(세미나/학회) · `education`(교육: 유학·이민·입시) · `career`(취/창업: 창업·프랜차이즈·채용) · `other`(기타). FN-05가 제목·전시장 분류 단어로 매김 (`shared/candidate-categories.ts`). 2026-12-16 전에 저장된 `consumer`·`unsure`·`trade`는 관리자 웹이 제목으로 다시 매겨 보여 주고 다음 수집에서 바뀜 |
+| `audienceManual` | boolean | 선택 | 운영자가 분류를 고쳤으면 `true` → FN-05가 다시 매기지 않음 |
+| `hints` | array | 필수 | 분류 단서 단어 (`+페어`, `-산업` 등) |
 | `status` | string | 필수 | `new` → `registered`·`rejected`·`duplicate`·`deleted`(목록에서 삭제, 다시 수집하지 않음) (운영자) 또는 `expired` (FN-05, 처리 안 한 채 끝남) |
 | `eventId` | string | 선택 | 등록한 행사 |
 | `reviewedAt` | timestamp | 선택 | 처리 시각 |

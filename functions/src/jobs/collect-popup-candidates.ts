@@ -4,6 +4,7 @@ import { logger } from "firebase-functions";
 import { defineSecret } from "firebase-functions/params";
 import { onSchedule } from "firebase-functions/scheduler";
 import { startRun } from "../lib/job-run";
+import { popupCategory } from "../../../shared/candidate-categories";
 import regionsJson from "../../../shared/regions.json";
 import { searchNaver, type NaverKeys, type NaverKind, type SearchHit } from "../lib/naver";
 import { titleKey } from "./dedupe";
@@ -304,10 +305,15 @@ export async function groupCandidates(db: Firestore, today: string): Promise<Gro
     const ref = db.collection("popupGroups").doc();
     const summary = summarize(null, c.members, today);
     const ended = endedBy(summary.votes, today);
+    const title = pickTitle(c.members);
+    // 분류는 만들 때 한 번 (제목·구별 단어는 새 글이 붙어도 그대로라 다시 매기지 않음 → 운영자가 고친 값도 지켜짐)
+    const { genre, hints: genreHints } = popupCategory(title, c.tokens);
     writer.create(ref, {
       region: c.members[0].region,
-      title: pickTitle(c.members),
+      title,
       tokens: c.tokens,
+      genre,
+      genreHints,
       ...summary,
       status: ended ? "expired" : "new",
       createdAt: now,

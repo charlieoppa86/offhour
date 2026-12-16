@@ -56,7 +56,7 @@ test("코엑스: Exhibition·Pop-up/Event 두 분류를 읽고 같은 행사는 
   assert.deepEqual(items.map((i) => i.title).sort(), ["페어 A", "페어 B"]);
 });
 
-test("candidateFields: 빈 값은 빼고, 소비자용 판단을 붙임. 상세를 못 읽었으면 detail 없음", () => {
+test("candidateFields: 빈 값은 빼고, 분류를 붙임. 상세를 못 읽었으면 detail 없음", () => {
   const l: FairListing = {
     venue: "kintex",
     sourceId: "26080613",
@@ -70,7 +70,7 @@ test("candidateFields: 빈 값은 빼고, 소비자용 판단을 붙임. 상세�
   assert.equal(fairId(l), "kintex_26080613");
   const withDetail = candidateFields(l, { hours: "12:00~17:00", fee: undefined });
   assert.deepEqual(withDetail.detail, { hours: "12:00~17:00" });
-  assert.equal(withDetail.audience, "consumer");
+  assert.equal(withDetail.audience, "b2c");
   assert.deepEqual(withDetail.hints, ["+문구", "+문화행사"]);
   assert.equal("imageUrl" in withDetail, false);
   assert.equal("hall" in withDetail, false);

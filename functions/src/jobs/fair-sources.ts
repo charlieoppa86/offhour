@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { FairAudience, FairVenue } from "../../../shared/fair-venues";
+import type { FairVenue } from "../../../shared/fair-venues";
 import { decodeEntities } from "../lib/html";
 
 /**
@@ -260,51 +260,4 @@ export function parseKintexDetail(raw: string): FairDetail {
     organizer: nonEmpty(info["주최"]),
     homepage: normalizeHomepage(homepage ? decodeEntities(homepage) : undefined),
   };
-}
-
-// ── 소비자용 판단 단서 ─────────────────────────────────────
-
-/**
- * 제목·분류에서 찾은 단어로 매기는 첫 판단. 운영자가 목록에서 최종 판단합니다 (ADM-11).
- * 2026-12-16 세 전시장 실제 일정(약 90건)으로 맞춤. 오판해도 "확인 필요"로 가도록 양쪽 단어가 섞이면 unsure.
- * 단어 일부만 맞는 경우를 조심: "제조"는 "국제조각"에, "청소"는 "청소년"에 걸려서 "전자제조"·"청소위생"으로 씀.
- */
-const CONSUMER_WORDS = [
-  "페어", "fair", "페스타", "festa", "페스티벌", "festival", "축제", "일러스트", "핸드메이드", "공예", "크래프트",
-  "리빙", "데코", "인테리어", "가구", "웨딩", "혼수", "베이비", "맘스", "육아", "유아", "키즈", "펫", "반려", "캣",
-  "커피", "카페", "맥주", "와인", "위스키", "드링크", "푸드", "디저트", "베이커리", "비건", "캠핑", "골프", "낚시",
-  "레저", "아트", "미술", "조각", "조형", "굿즈", "캐릭터", "게임", "코믹", "만화", "웹툰", "애니", "문구", "뷰티",
-  "패션", "주얼리", "카메라", "여행", "선물", "파충류", "공룡", "곤충", "뮤직", "음악", "클래식", "공연", "영화",
-  "콘서트", "머니쇼", "재테크", "정원", "가드닝", "플라워", "건강",
-];
-const TRADE_WORDS = [
-  "산업", "기술", "테크", "소재", "부품", "장비", "기계", "설비", "자동화", "반도체", "세미콘", "배터리", "에너지",
-  "전력", "그리드", "일렉", "환경", "물류", "유통", "공급망", "전자제조", "의료기기", "병원", "바이오", "제약", "방송",
-  "조명", "보안", "시큐", "건설", "건축", "툴&", "세이프티", "청소위생", "건물관리", "주택관리", "수출", "수입",
-  "이커머스", "소공인", "인공지능", "빅데이터", "로보", "컨벤션", "포럼", "세미나", "교육박람회",
-];
-/** 하나라도 있으면 다른 단어와 상관없이 대상 아님 (교육·창업·업계 행사) */
-const NOT_TARGET_WORDS = [
-  "유학", "이민", "편입", "입시", "입주", "호텔페어", "설명회", "학회", "보수교육", "개원", "채용", "프랜차이즈",
-  "창업", "컨퍼런스", "바이어", "b2b", "수출상담",
-];
-/** 전시장 분류 중 일반 관람객 행사 */
-const CONSUMER_KINDS = ["문화행사", "Pop-up/Event"];
-/** 전시장 분류 중 회의·학회 */
-const TRADE_KINDS = ["회의", "Convention"];
-
-export type AudienceHint = { audience: FairAudience; hints: string[] };
-
-export function audienceHint(title: string, kind?: string): AudienceHint {
-  const t = title.toLowerCase();
-  const plus = CONSUMER_WORDS.filter((w) => t.includes(w));
-  if (kind && CONSUMER_KINDS.includes(kind)) plus.push(kind);
-  const minus = TRADE_WORDS.filter((w) => t.includes(w));
-  if (kind && TRADE_KINDS.includes(kind)) minus.push(kind);
-  const block = NOT_TARGET_WORDS.filter((w) => t.includes(w));
-  const hints = [...plus.map((w) => `+${w}`), ...[...block, ...minus].map((w) => `-${w}`)];
-  if (block.length > 0) return { audience: "trade", hints };
-  if (plus.length > 0 && minus.length === 0) return { audience: "consumer", hints };
-  if (minus.length > 0 && plus.length === 0) return { audience: "trade", hints };
-  return { audience: "unsure", hints };
 }

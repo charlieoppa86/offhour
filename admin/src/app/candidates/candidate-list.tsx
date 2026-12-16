@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { CategorySelect } from "@/components/category-select";
+import { POPUP_GENRE_LABELS, POPUP_GENRES, type PopupGenre } from "@shared/candidate-categories";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
@@ -9,6 +11,7 @@ import {
   fetchGroupPosts,
   fetchNewGroups,
   NEW_LIMIT,
+  setGroupGenre,
   shortDate,
   sortGroups,
   type Decision,
@@ -37,6 +40,7 @@ export function CandidateList() {
   const [result, setResult] = useState<{ key: number; list: Loaded } | null>(null);
   const list: Loaded = result?.key === reload ? result.list : { kind: "loading" };
   const [region, setRegion] = useState("");
+  const [genre, setGenre] = useState<PopupGenre | "">("");
   const [shown, setShown] = useState(PAGE);
   const [busy, setBusy] = useState<string | null>(null);
   const router = useRouter();
@@ -72,7 +76,12 @@ export function CandidateList() {
     () => (result?.key === reload && result.list.kind === "ready" ? result.list.items : EMPTY),
     [result, reload],
   );
-  const visible = useMemo(() => all.filter((g) => !region || g.region === region), [all, region]);
+  const inRegion = useMemo(() => all.filter((g) => !region || g.region === region), [all, region]);
+  const visible = useMemo(() => inRegion.filter((g) => !genre || g.genre === genre), [inRegion, genre]);
+  const genreCounts = useMemo(
+    () => Object.fromEntries(POPUP_GENRES.map((x) => [x, inRegion.filter((g) => g.genre === x).length])),
+    [inRegion],
+  );
   const posts = useMemo(() => visible.reduce((n, g) => n + g.count, 0), [visible]);
 
   const drop = (ids: string[]) =>
@@ -81,6 +90,23 @@ export function CandidateList() {
         ? { ...r, list: { ...r.list, items: r.list.items.filter((x) => !ids.includes(x.id)) } }
         : r,
     );
+
+  async function changeGenre(id: string, next: PopupGenre) {
+    setBusy(id);
+    try {
+      await setGroupGenre(id, next);
+      setResult((r) =>
+        r && r.list.kind === "ready"
+          ? { ...r, list: { ...r.list, items: r.list.items.map((x) => (x.id === id ? { ...x, genre: next, genreHints: [] } : x)) } }
+          : r,
+      );
+      setToast(`분류를 ${POPUP_GENRE_LABELS[next]}(으)로 바꿨어요`);
+    } catch (err) {
+      setToast(`분류를 바꾸지 못했어요: ${(err as Error).message}`);
+    } finally {
+      setBusy(null);
+    }
+  }
 
   async function decide(ids: string[], status: Exclude<Decision, "registered">, busyKey: string) {
     setBusy(busyKey);
@@ -105,8 +131,30 @@ export function CandidateList() {
     );
   }
 
+  const chip = (active: boolean) =>
+    `h-9 rounded-lg px-3 text-[13px] font-semibold ${active ? "bg-primary text-on-primary" : "border border-line text-text2"}`;
+
   return (
     <div>
+      <div className="mb-3 flex flex-wrap gap-1" role="tablist" aria-label="분류">
+        <button role="tab" aria-selected={genre === ""} onClick={() => { setGenre(""); setShown(PAGE); }} className={chip(genre === "")}>
+          전체 {inRegion.length}
+        </button>
+        {POPUP_GENRES.map((x) => (
+          <button
+            key={x}
+            role="tab"
+            aria-selected={genre === x}
+            onClick={() => {
+              setGenre(x);
+              setShown(PAGE);
+            }}
+            className={chip(genre === x)}
+          >
+            {POPUP_GENRE_LABELS[x]} {genreCounts[x] ?? 0}
+          </button>
+        ))}
+      </div>
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <select
           value={region}
@@ -162,6 +210,7 @@ export function CandidateList() {
               group={g}
               dimmed={busy === g.id || busy === "all"}
               disabled={busy !== null}
+              onGenre={(next) => changeGenre(g.id, next)}
               onDecide={(status) => {
                 if (status === "deleted" && !confirm(`"${g.title}" 묶음을 목록에서 삭제할까요?\n같은 팝업의 새 글도 다시 보이지 않아요.`)) return;
                 return decide([g.id], status, g.id);
@@ -202,11 +251,13 @@ function GroupItem({
   group: g,
   dimmed,
   disabled,
+  onGenre,
   onDecide,
 }: {
   group: PopupGroup;
   dimmed: boolean;
   disabled: boolean;
+  onGenre: (genre: PopupGenre) => void;
   onDecide: (status: "rejected" | "duplicate" | "deleted") => void;
 }) {
   const [posts, setPosts] = useState<Posts>({ kind: "closed" });
@@ -221,12 +272,16 @@ function GroupItem({
 
   return (
     <li className={`p-3 ${dimmed ? "opacity-50" : ""}`}>
-      <p className="font-semibold">{g.title}</p>
+      <div className="flex items-start gap-2">
+        <p className="flex-1 font-semibold">{g.title}</p>
+        <CategorySelect value={g.genre} options={POPUP_GENRES} labels={POPUP_GENRE_LABELS} disabled={disabled} onChange={onGenre} />
+      </div>
       <p className="mt-0.5 text-[13px] text-text3">
         {regionName(g.region)} · 글 {g.count}개{g.newsCount > 0 && ` (뉴스 ${g.newsCount})`} · 최근 글 {g.lastPostedAt}
         {g.tokens.length > 0 && <> · {g.tokens.slice(0, 5).join(" ")}</>}
       </p>
       <Facts group={g} />
+      {g.genreHints.length > 0 && <p className="mt-1 text-[12px] text-text3">분류 단서: {g.genreHints.join(" ")}</p>}
       <div className="mt-2 flex flex-wrap gap-2">
         <Link
           href={`/events/new?group=${encodeURIComponent(g.id)}`}

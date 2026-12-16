@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fairAddress } from "../../shared/fair-venues";
 import {
-  audienceHint,
   normalizeHomepage,
   parseCoexDetail,
   parseCoexList,
@@ -160,34 +159,6 @@ test("킨텍스 목록·상세: 기본 이미지는 비움, 관 이름 쉼표 �
     organizer: "(주)코믹월드",
     homepage: "https://comicw.co.kr/moongu/",
   });
-});
-
-test("audienceHint: 2026-12-16 실제 일정 제목으로 소비자용·대상 아님·확인 필요", () => {
-  const cases: [string, string | undefined, string][] = [
-    ["서울일러스트레이션페어V.22", "Exhibition", "consumer"],
-    ["제32회 서울리빙디자인페어", "Exhibition", "consumer"],
-    ["2027 맘스홀릭베이비 페어", "Exhibition", "consumer"],
-    ["2027 서울커피엑스포", "Exhibition", "consumer"],
-    ["공룡파충류박람회", undefined, "consumer"],
-    ["비템포 코리아 2026", "문화행사", "consumer"],
-    ["2027 서울 코베 베이비페어&유아교육전", undefined, "consumer"],
-    ["제16회 서울국제조각페스타2027", "Exhibition", "consumer"], // "국제조각" 속 "제조"에 걸리지 않음
-    ["2027 청소년 진로 페스티벌", undefined, "consumer"], // "청소년" 속 "청소"에 걸리지 않음
-    ["국제 청소위생·건물관리·공동주택관리산업 전시회", "Exhibition", "trade"],
-    ["세미콘 코리아 2027", "Exhibition", "trade"],
-    ["인터배터리 2027", "Exhibition", "trade"],
-    ["제42회 국제 의료기기 및 병원설비 전시회", "Exhibition", "trade"],
-    ["2027 호텔페어", "Exhibition", "trade"],
-    ["2026 All-in-One 미국·영국 유학 박람회", "Pop-up/Event", "trade"],
-    ["성동자이 리버뷰 입주박람회", "전시회", "trade"],
-    ["2027 대한민국 교육박람회", "Exhibition", "trade"],
-    ["2027 서울국제스포츠레저산업전", "Exhibition", "unsure"],
-    ["EV트렌드코리아 2027", "Exhibition", "unsure"],
-  ];
-  for (const [title, kind, expected] of cases) {
-    assert.equal(audienceHint(title, kind).audience, expected, title);
-  }
-  assert.deepEqual(audienceHint("2027 서울국제스포츠레저산업전").hints, ["+레저", "-산업"]);
 });
 
 test("fairAddress: 도로명 주소 뒤 괄호에 전시장·관 (좌표 변환은 괄호를 떼고 찾음)", () => {

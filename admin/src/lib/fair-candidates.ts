@@ -6,12 +6,14 @@ import {
   getFirestore,
   query,
   serverTimestamp,
+  updateDoc,
   where,
   writeBatch,
   type DocumentSnapshot,
 } from "firebase/firestore";
 import { emptyEventForm, type EventFormValues } from "@shared/event-schema";
-import { FAIR_VENUES, fairAddress, type FairAudience, type FairVenue } from "@shared/fair-venues";
+import { FAIR_VENUES, fairAddress, type FairVenue } from "@shared/fair-venues";
+import { fairAudienceOf, type FairAudience } from "@shared/candidate-categories";
 import { shortDate } from "./candidates";
 import { seoulToday } from "./events";
 import { getFirebaseApp } from "./firebase";
@@ -41,16 +43,10 @@ export type FairCandidate = {
   eventId?: string;
 };
 
-export const AUDIENCE_LABELS: Record<FairAudience, string> = {
-  consumer: "소비자용 같아요",
-  unsure: "확인 필요",
-  trade: "대상 아닌 것 같아요",
-};
-
-const AUDIENCE_ORDER: Record<FairAudience, number> = { consumer: 0, unsure: 1, trade: 2 };
-
 function toFair(snap: DocumentSnapshot): FairCandidate {
   const d = snap.data() ?? {};
+  // 옛 분류(consumer·unsure·trade)로 저장된 후보는 다음 수집 전까지 여기서 새 분류로 매김
+  const category = fairAudienceOf(d.audience, d.title ?? "", d.kind);
   return {
     id: snap.id,
     venue: d.venue,
@@ -62,8 +58,8 @@ function toFair(snap: DocumentSnapshot): FairCandidate {
     kind: d.kind,
     imageUrl: d.imageUrl,
     detail: d.detail ?? {},
-    audience: d.audience ?? "unsure",
-    hints: d.hints ?? [],
+    audience: category.audience,
+    hints: category.audience === d.audience ? (d.hints ?? []) : category.hints,
     status: d.status,
     eventId: d.eventId,
   };
@@ -103,16 +99,18 @@ export async function decideFairs(ids: string[], status: FairDecision, eventId?:
   }
 }
 
-/** 끝나지 않은 후보만, 소비자용 같아요 → 확인 필요 → 대상 아닌 것 같아요, 같은 판단 안에서는 빨리 시작하는 순 */
+/** 끝나지 않은 후보만, 빨리 시작하는 순 (분류는 화면 탭으로 나눔) */
 export function sortFairs(list: FairCandidate[], today = seoulToday()): FairCandidate[] {
   return list
     .filter((c) => c.endDate >= today)
-    .sort(
-      (a, b) =>
-        AUDIENCE_ORDER[a.audience] - AUDIENCE_ORDER[b.audience] ||
-        a.startDate.localeCompare(b.startDate) ||
-        a.title.localeCompare(b.title),
-    );
+    .sort((a, b) => a.startDate.localeCompare(b.startDate) || a.title.localeCompare(b.title));
+}
+
+/** 후보 분류를 운영자가 고침 (다음 수집에서도 그대로 둠) */
+export async function setFairAudience(id: string, audience: FairAudience) {
+  const fs = db();
+  if (!fs) throw new Error("Firebase 설정이 없어요");
+  await updateDoc(doc(fs, "fairCandidates", id), { audience, audienceManual: true });
 }
 
 /** 앱 지역 목록에 있는 전시장인지 (킨텍스는 고양이라 지역을 추가해야 등록 가능) */

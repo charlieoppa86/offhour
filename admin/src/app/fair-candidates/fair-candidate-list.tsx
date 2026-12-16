@@ -1,15 +1,17 @@
 "use client";
 
 import Link from "next/link";
+import { CategorySelect } from "@/components/category-select";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { FAIR_AUDIENCES, FAIR_VENUE_CODES, type FairAudience, type FairVenue } from "@shared/fair-venues";
+import { FAIR_VENUE_CODES, type FairVenue } from "@shared/fair-venues";
+import { FAIR_AUDIENCE_LABELS, FAIR_AUDIENCES, type FairAudience } from "@shared/candidate-categories";
 import {
-  AUDIENCE_LABELS,
   canRegister,
   decideFairs,
   fairPeriod,
   fetchNewFairs,
+  setFairAudience,
   sortFairs,
   venueName,
   type FairCandidate,
@@ -20,21 +22,16 @@ type Loaded = { kind: "loading" } | { kind: "error"; text: string } | { kind: "r
 
 const EMPTY: FairCandidate[] = [];
 
-const AUDIENCE_CHIP: Record<FairAudience, string> = {
-  consumer: "bg-primary/15 text-primary",
-  unsure: "bg-surface3 text-text2",
-  trade: "bg-surface3 text-text3",
-};
-
 /**
- * ADM-11 박람회 후보 목록. 판단 탭(소비자용 같아요 / 확인 필요 / 대상 아닌 것 같아요)과 전시장으로 거르고,
- * 후보마다 "박람회로 등록"(등록 화면 초안) / "이미 있음" / "박람회 아님"으로 처리합니다.
+ * ADM-11 박람회 후보 목록. 분류 탭(B2C / B2B / 세미나·학회 / 교육 / 취·창업 / 기타)과 전시장으로 거르고,
+ * 후보마다 "박람회로 등록"(등록 화면 초안) / "이미 있음" / "박람회 아님" / "삭제"로 처리합니다.
+ * 분류는 제목 단어로 매긴 첫 판단이라 후보마다 고칠 수 있습니다.
  */
 export function FairCandidateList() {
   const [reload, setReload] = useState(0);
   const [result, setResult] = useState<{ key: number; list: Loaded } | null>(null);
   const list: Loaded = result?.key === reload ? result.list : { kind: "loading" };
-  const [audience, setAudience] = useState<FairAudience>("consumer");
+  const [audience, setAudience] = useState<FairAudience>("b2c");
   const [venue, setVenue] = useState<FairVenue | "">("");
   const [busy, setBusy] = useState<string | null>(null);
   const router = useRouter();
@@ -73,6 +70,23 @@ export function FairCandidateList() {
     [inVenue],
   );
 
+  async function changeAudience(id: string, next: FairAudience) {
+    setBusy(id);
+    try {
+      await setFairAudience(id, next);
+      setResult((r) =>
+        r && r.list.kind === "ready"
+          ? { ...r, list: { ...r.list, items: r.list.items.map((x) => (x.id === id ? { ...x, audience: next, hints: [] } : x)) } }
+          : r,
+      );
+      setToast(`분류를 ${FAIR_AUDIENCE_LABELS[next]}(으)로 바꿨어요`);
+    } catch (err) {
+      setToast(`분류를 바꾸지 못했어요: ${(err as Error).message}`);
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function decide(ids: string[], status: Exclude<FairDecision, "registered">, busyKey: string) {
     setBusy(busyKey);
     try {
@@ -102,7 +116,7 @@ export function FairCandidateList() {
 
   return (
     <div>
-      <div className="mb-3 flex flex-wrap gap-1" role="tablist" aria-label="판단">
+      <div className="mb-3 flex flex-wrap gap-1" role="tablist" aria-label="분류">
         {FAIR_AUDIENCES.map((a) => (
           <button
             key={a}
@@ -113,7 +127,7 @@ export function FairCandidateList() {
               audience === a ? "bg-primary text-on-primary" : "border border-line text-text2"
             }`}
           >
-            {AUDIENCE_LABELS[a]} {counts[a] ?? 0}
+            {FAIR_AUDIENCE_LABELS[a]} {counts[a] ?? 0}
           </button>
         ))}
       </div>
@@ -135,7 +149,7 @@ export function FairCandidateList() {
         <button onClick={() => setReload((n) => n + 1)} className="px-2 text-sm text-text3 hover:text-text2">
           새로고침
         </button>
-        {audience === "trade" && visible.length > 0 && (
+        {audience !== "b2c" && visible.length > 0 && (
           <button
             onClick={rejectAll}
             disabled={busy !== null}
@@ -167,6 +181,7 @@ export function FairCandidateList() {
               fair={c}
               dimmed={busy === c.id || busy === "all"}
               disabled={busy !== null}
+              onAudience={(next) => changeAudience(c.id, next)}
               onDecide={(status) => {
                 if (status === "deleted" && !confirm(`"${c.title}"을(를) 목록에서 삭제할까요?`)) return;
                 return decide([c.id], status, c.id);
@@ -192,11 +207,13 @@ function FairItem({
   fair: c,
   dimmed,
   disabled,
+  onAudience,
   onDecide,
 }: {
   fair: FairCandidate;
   dimmed: boolean;
   disabled: boolean;
+  onAudience: (audience: FairAudience) => void;
   onDecide: (status: "rejected" | "duplicate" | "deleted") => void;
 }) {
   const { hours, fee, organizer, homepage } = c.detail;
@@ -212,15 +229,19 @@ function FairItem({
         )}
       </div>
       <div className="min-w-0 flex-1">
-        <p className="font-semibold">
-          {c.title}
-          <span className={`ml-2 rounded px-1.5 py-0.5 align-middle text-[11px] font-semibold ${AUDIENCE_CHIP[c.audience]}`}>
-            {AUDIENCE_LABELS[c.audience]}
-          </span>
-        </p>
+        <div className="flex items-start gap-2">
+          <p className="flex-1 font-semibold">{c.title}</p>
+          <CategorySelect
+            value={c.audience}
+            options={FAIR_AUDIENCES}
+            labels={FAIR_AUDIENCE_LABELS}
+            disabled={disabled}
+            onChange={onAudience}
+          />
+        </div>
         <p className="mt-0.5 text-[13px] text-text3">{meta}</p>
         {facts.length > 0 && <p className="mt-1 text-[13px] text-text2">{facts.join(" · ")}</p>}
-        {c.hints.length > 0 && <p className="mt-1 text-[12px] text-text3">판단 단서: {c.hints.join(" ")}</p>}
+        {c.hints.length > 0 && <p className="mt-1 text-[12px] text-text3">분류 단서: {c.hints.join(" ")}</p>}
         <div className="mt-2 flex flex-wrap items-center gap-2">
           {canRegister(c) ? (
             <Link

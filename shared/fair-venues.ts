@@ -35,6 +35,4 @@ export function fairAddress(venue: FairVenue, hall?: string | null): string {
   return `${v.address} (${place})`;
 }
 
-/** 소비자용인지 판단 단서 (서버가 제목·분류로 매긴 값, 운영자가 최종 판단) */
-export const FAIR_AUDIENCES = ["consumer", "unsure", "trade"] as const;
-export type FairAudience = (typeof FAIR_AUDIENCES)[number];
+/** 후보 분류(B2C·B2B·세미나/학회·교육·취/창업·기타)는 candidate-categories.ts */

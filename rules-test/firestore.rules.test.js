@@ -442,6 +442,16 @@ describe('popupGroups · popupCandidates: 팝업 후보 묶음 (ADM-03)', () => 
     await assertSucceeds(updateDoc(doc(admin(), 'popupGroups/g1'), { status: 'rejected', reviewedAt: serverTimestamp() }));
   });
 
+  test('관리자: 처리 전 묶음의 분류만 고침 (genre + genreManual)', async () => {
+    await assertFails(updateDoc(doc(admin(), 'popupGroups/g1'), { genre: 'fnb' })); // 손으로 고쳤다는 표시 없이는 안 됨
+    await assertSucceeds(updateDoc(doc(admin(), 'popupGroups/g1'), { genre: 'fnb', genreManual: true }));
+    await assertFails(updateDoc(doc(admin(), 'popupGroups/g1'), { genre: 'food', genreManual: true }));
+    await assertFails(updateDoc(doc(admin(), 'popupGroups/g1'), { genre: 'fnb', genreManual: true, title: '고친 제목' }));
+    await assertFails(updateDoc(doc(app(), 'popupGroups/g1'), { genre: 'fnb', genreManual: true }));
+    await assertSucceeds(updateDoc(doc(admin(), 'popupGroups/g1'), { status: 'rejected', reviewedAt: serverTimestamp() }));
+    await assertFails(updateDoc(doc(admin(), 'popupGroups/g1'), { genre: 'tech', genreManual: true }));
+  });
+
   test('관리자: 목록에서 삭제 = 상태 deleted (문서는 남김)', async () => {
     const db = admin();
     const batch = writeBatch(db);
@@ -500,6 +510,14 @@ describe('fairCandidates: 박람회 후보 (ADM-11)', () => {
     batch.update(doc(db, 'fairCandidates/coex_a1'), { status: 'rejected', reviewedAt: serverTimestamp() });
     await assertSucceeds(batch.commit());
     await assertSucceeds(updateDoc(doc(admin(), 'fairCandidates/coex_a1'), { status: 'deleted', reviewedAt: serverTimestamp() }));
+  });
+
+  test('관리자: 처리 전 후보의 분류만 고침 (audience + audienceManual)', async () => {
+    await assertFails(updateDoc(doc(admin(), 'fairCandidates/coex_a1'), { audience: 'b2b' })); // 손으로 고쳤다는 표시 없이는 안 됨
+    await assertSucceeds(updateDoc(doc(admin(), 'fairCandidates/coex_a1'), { audience: 'seminar', audienceManual: true }));
+    await assertFails(updateDoc(doc(admin(), 'fairCandidates/coex_a1'), { audience: 'consumer', audienceManual: true }));
+    await assertFails(updateDoc(doc(admin(), 'fairCandidates/setec_2'), { audience: 'b2b', audienceManual: true })); // 처리한 후보
+    await assertFails(updateDoc(doc(app(), 'fairCandidates/coex_a1'), { audience: 'b2b', audienceManual: true }));
   });
 
   test('관리자: 끝나지 않은 처리할 후보만 (status + endDate 색인)', async () => {

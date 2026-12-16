@@ -4,8 +4,8 @@ import { onSchedule } from "firebase-functions/scheduler";
 import { FAIR_VENUE_CODES, type FairVenue } from "../../../shared/fair-venues";
 import { startRun } from "../lib/job-run";
 import { spaced } from "./collect-exhibitions";
+import { fairCategory } from "../../../shared/candidate-categories";
 import {
-  audienceHint,
   COEX_TYPES,
   coexListUrl,
   kintexListUrl,
@@ -25,7 +25,8 @@ import { seoulToday } from "./seoul-events";
  * FN-05 박람회 후보 수집 (2026-12-16, api.md 5-1, db.md 2-15). 매주 월요일 07:30 (서울).
  *
  * 코엑스·세텍·킨텍스 공식 홈페이지 일정에서 오늘~180일 안의 행사를 읽어 fairCandidates/{전시장}_{번호}에 저장합니다.
- * 소비자용인지는 제목·분류 단어로 첫 판단(audience)만 하고, 운영자가 관리자 웹(ADM-11)에서 골라 등록합니다.
+ * 분류(B2C·B2B·세미나/학회·교육·취/창업·기타)는 제목·분류 단어로 첫 판단(audience, shared/candidate-categories.ts)만 하고,
+ * 운영자가 관리자 웹(ADM-11)에서 고치거나 골라 등록합니다.
  *
  * - 새 후보만 상세 페이지를 읽음 (관람 시간·입장료·주최·홈페이지). 상세를 못 읽었으면 다음 실행에서 다시
  * - 아직 처리 안 한 후보(status new)는 목록 값(행사명·기간·장소·포스터)을 최신으로 갱신
@@ -94,7 +95,7 @@ function defined<T extends object>(o: T): Partial<T> {
 
 /** 저장할 후보 문서 (status·firstSeenAt 제외) */
 export function candidateFields(l: FairListing, detail: FairDetail | undefined) {
-  const { audience, hints } = audienceHint(l.title, l.kind);
+  const { audience, hints } = fairCategory(l.title, l.kind);
   const d = detail ? defined(detail) : undefined;
   return defined({
     venue: l.venue,
@@ -155,8 +156,9 @@ export async function collectFairCandidatesOnce(opts: { db?: Firestore; fetchTex
       }
       const fields = { ...candidateFields(l, detail), status: "new", lastSeenAt: now };
       if (snap.exists) {
-        // 목록 값이 바뀌었을 수 있어 통째로 다시 씀 (new 후보에는 운영자가 쓴 값이 없음)
-        writer.set(refs[i], { ...fields, firstSeenAt: snap.get("firstSeenAt") ?? now });
+        // 목록 값이 바뀌었을 수 있어 통째로 다시 씀. new 후보에서 운영자가 쓴 값은 손으로 고친 분류뿐 → 그것만 지킴
+        const manual = snap.get("audienceManual") === true ? { audience: snap.get("audience"), audienceManual: true } : {};
+        writer.set(refs[i], { ...fields, ...manual, firstSeenAt: snap.get("firstSeenAt") ?? now });
         r.updated++;
       } else {
         writer.create(refs[i], { ...fields, firstSeenAt: now });
