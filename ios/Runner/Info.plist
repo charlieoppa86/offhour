@@ -68,6 +68,11 @@
 		<!-- 분석: 자동 화면 기록은 Flutter 화면을 구분하지 못해 끄고, 앱이 라우터 주소로 screen_view를 기록 -->
 		<key>FirebaseAutomaticScreenReportingEnabled</key>
 		<false/>
+		<!-- 수출 규정(암호화): 앱이 쓰는 암호화는 HTTPS 통신(Firebase·웹 링크)뿐이라 면제 대상.
+		     이 키가 있으면 App Store Connect가 빌드마다 암호화 문서를 묻지 않습니다 (2026-12-17).
+		     직접 암호화 기능(종단 간 암호화·자체 알고리즘 등)을 넣으면 다시 검토해야 합니다. -->
+		<key>ITSAppUsesNonExemptEncryption</key>
+		<false/>
 		<key>UIRequiresFullScreen</key>
 		<true/>
 		<key>UIStatusBarHidden</key>
