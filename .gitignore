@@ -54,3 +54,6 @@ node_modules/
 functions/.secret.local
 .firebase/
 functions/.env*.local
+
+# 출시 빌드 기호 파일 (scripts/build-release.sh, --split-debug-info)
+/debug-info/

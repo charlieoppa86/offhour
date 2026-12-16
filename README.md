@@ -24,10 +24,22 @@ lib/
   shared/widgets/        공통 위젯 (CMP-xx)
   features/              화면별 코드 (splash, onboarding, ...)
 assets/
-  fonts/                 Pretendard 400·500·600·700 (OFL)
+  fonts/                 OffhourSans 400·500·600·700 (Pretendard 서브셋, OFL)
 ```
 
 지금은 온보딩 → 홈(캘린더 보기·날짜별 목록 시트·리스트 보기 + 찜 하트)이 동작하고, 나머지는 화면 ID만 보이는 자리 표시(`PlaceholderScreen`)입니다. 구조·성능 규칙은 [docs/architecture.md](docs/architecture.md).
+
+## 출시 빌드
+
+```bash
+scripts/build-release.sh ios       # build/ios/ipa/*.ipa
+scripts/build-release.sh android   # build/app/outputs/bundle/release/app-release.aab
+scripts/build-release.sh all
+```
+
+- `--obfuscate --split-debug-info`로 빌드해 Dart 코드를 난독화하고 디버그 정보를 앱 밖으로 뺍니다 (앱 코드 9.0MB → 7.2MB).
+- 빼낸 기호 파일은 `debug-info/<플랫폼>/<버전>/`에 남고(git 제외), 빌드 뒤 `firebase crashlytics:symbols:upload`로 Crashlytics에 올려 오류 기록을 읽을 수 있게 합니다. 올리기를 건너뛰려면 `SKIP_SYMBOLS_UPLOAD=1`.
+- 난독화하면 클래스 이름(`runtimeType.toString()`)이 바뀌므로 화면 문구·분석 이벤트 이름에 쓰지 않습니다.
 
 ## 법적 고지 (GitHub Pages)
 
