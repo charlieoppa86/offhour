@@ -148,7 +148,7 @@ ThemeData buildOffhourDarkTheme() {
           fontFeatures: tabular,
         ), // caption
       ).apply(
-        fontFamily: 'Pretendard',
+        fontFamily: 'OffhourSans',
         bodyColor: OffhourPalette.gray50,
         displayColor: OffhourPalette.gray50,
       );
@@ -158,7 +158,7 @@ ThemeData buildOffhourDarkTheme() {
     brightness: Brightness.dark,
     colorScheme: scheme,
     scaffoldBackgroundColor: OffhourPalette.ink950,
-    fontFamily: 'Pretendard',
+    fontFamily: 'OffhourSans',
     textTheme: textTheme,
     extensions: const [OffhourColors.dark],
     appBarTheme: const AppBarTheme(

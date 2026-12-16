@@ -261,7 +261,7 @@ Firestore
 | `draftImage` | map | 선택 | ADM-09가 새 행사 폼용으로 찾아 Storage에 복사해 둔 대표 이미지 `{imageUrl, from, via: search·post, at}`. 폼을 다시 열면 이 값을 씀("다시 찾기"는 새로 찾아 덮어씀) |
 | `createdAt` · `updatedAt` · `reviewedAt` | timestamp | 필수·필수·선택 | |
 
-> **Storage `event-images/`** (2026-12-14): 대표 이미지는 ADM-09가 서버 권한으로만 올리고(`storage.rules`는 직접 읽기·쓰기 모두 막음), 앱·관리자 웹은 다운로드 토큰이 붙은 주소(`events.imageUrl`)로 봅니다. 폴더: `upload/`(파일 올리기), `url/`(주소로 가져오기), `group-{묶음ID}/`(자동 찾기). 교체된 이미지는 지우지 않고 남습니다(용량이 커지면 정리 작업 추가).
+> **Storage `event-images/`** (2026-12-14): 대표 이미지는 ADM-09가 서버 권한으로만 올리고(`storage.rules`는 직접 읽기·쓰기 모두 막음), 앱·관리자 웹은 다운로드 토큰이 붙은 주소(`events.imageUrl`)로 봅니다. 폴더: `upload/`(파일 올리기), `url/`(주소로 가져오기), `group-{묶음ID}/`(자동 찾기). 교체된 이미지는 지우지 않고 남습니다(용량이 커지면 정리 작업 추가). 2026-12-16부터 저장할 때 줄여서 올리고(ADM-09), 그 전에 올라간 63장도 `scripts/optimize-event-images.mjs`로 같은 주소·토큰 그대로 줄였습니다(17.4MB → 3.9MB). 원본 백업: `backup/event-images-20261216/`.
 
 ### 2-10. `jobRuns/{함수이름}_{예정시각}` — 예약 작업 실행 기록 (운영용)
 

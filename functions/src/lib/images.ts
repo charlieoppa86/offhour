@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { getStorage } from "firebase-admin/storage";
+import { optimizeImage } from "./image-optimize";
 
 /**
  * 대표 이미지 가져오기·저장 (ADM-09). 바깥 이미지를 그대로 링크하면 원본 사이트가 바뀌거나 막을 때 깨지므로
@@ -141,8 +142,9 @@ function defaultBucket() {
   }
 }
 
-/** Storage에 올리고 누구나 볼 수 있는 다운로드 주소를 돌려줌 (토큰 방식, 앱·관리자 웹 모두 그대로 표시) */
-export async function storeImage(bytes: Buffer, type: string, folder: string): Promise<string> {
+/** 줄여서(image-optimize) Storage에 올리고 누구나 볼 수 있는 다운로드 주소를 돌려줌 (토큰 방식, 앱·관리자 웹 모두 그대로 표시) */
+export async function storeImage(original: Buffer, originalType: string, folder: string): Promise<string> {
+  const { bytes, type } = await optimizeImage(original, originalType);
   const bucket = defaultBucket();
   const path = `event-images/${folder}/${randomUUID()}.${EXT[type]}`;
   const token = randomUUID();

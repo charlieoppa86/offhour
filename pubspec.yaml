@@ -83,16 +83,18 @@ flutter:
     - assets/brand/app-icon.png
     - assets/brand/splash-bg.jpg
 
+  # 글꼴: Pretendard 1.309에서 자주 쓰는 글자만 남긴 서브셋 (scripts/fonts/subset-fonts.py).
+  # OFL 예약 이름 때문에 OffhourSans로 이름을 바꿈. 드문 한글은 시스템 글꼴로 보임
   fonts:
-    - family: Pretendard
+    - family: OffhourSans
       fonts:
-        - asset: assets/fonts/Pretendard-Regular.otf
+        - asset: assets/fonts/OffhourSans-Regular.otf
           weight: 400
-        - asset: assets/fonts/Pretendard-Medium.otf
+        - asset: assets/fonts/OffhourSans-Medium.otf
           weight: 500
-        - asset: assets/fonts/Pretendard-SemiBold.otf
+        - asset: assets/fonts/OffhourSans-SemiBold.otf
           weight: 600
-        - asset: assets/fonts/Pretendard-Bold.otf
+        - asset: assets/fonts/OffhourSans-Bold.otf
           weight: 700
 
 # 스플래시: `dart run flutter_native_splash:create` (DESIGN.md 11절)

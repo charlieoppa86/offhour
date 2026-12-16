@@ -100,6 +100,7 @@
 
 - **Pretendard** (오픈 폰트 라이선스, 상업적 사용 가능). 한글·영문·숫자가 고르게 어울리고 2030 앱에서 익숙합니다.
 - 앱에 포함하는 굵기: 400(Regular), 500(Medium), 600(SemiBold), 700(Bold) — 4개만 넣어 앱 용량을 줄입니다.
+- 글자도 줄여 넣습니다: 영문·숫자·기호, 한글 자모, KS X 1001 완성형 한글 2,350자, 화면 문구의 모든 글자만 남긴 서브셋(굵기당 약 0.42MB, 원본 1.57MB). 그 밖의 드문 한글은 시스템 글꼴로 보입니다. OFL 예약 이름 때문에 앱 안 글꼴 이름은 `OffhourSans`입니다. 다시 만들기: `python3 scripts/fonts/subset-fonts.py <Pretendard 원본 OTF 폴더>`
 - 날짜·D-n·개수 같은 숫자는 **고정폭 숫자**(`FontFeature.tabularFigures()`)로 써서 목록에서 세로로 줄이 맞게 합니다.
 
 ### 2-2. 글자 크기 단계
@@ -371,15 +372,15 @@ MVP는 다크 전용이며 휴대폰이 라이트 모드여도 다크로 보입�
 ```yaml
 flutter:
   fonts:
-    - family: Pretendard
+    - family: OffhourSans   # Pretendard 서브셋 (2-1)
       fonts:
-        - asset: assets/fonts/Pretendard-Regular.otf
+        - asset: assets/fonts/OffhourSans-Regular.otf
           weight: 400
-        - asset: assets/fonts/Pretendard-Medium.otf
+        - asset: assets/fonts/OffhourSans-Medium.otf
           weight: 500
-        - asset: assets/fonts/Pretendard-SemiBold.otf
+        - asset: assets/fonts/OffhourSans-SemiBold.otf
           weight: 600
-        - asset: assets/fonts/Pretendard-Bold.otf
+        - asset: assets/fonts/OffhourSans-Bold.otf
           weight: 700
 ```
 
@@ -484,7 +485,7 @@ ThemeData buildOffhourDarkTheme() {
     labelMedium: TextStyle(fontSize: 12, height: 16 / 12, fontWeight: FontWeight.w600, fontFeatures: tabular), // labelSm
     labelSmall: TextStyle(fontSize: 11, height: 14 / 11, fontWeight: FontWeight.w500, fontFeatures: tabular),  // caption
   ).apply(
-    fontFamily: 'Pretendard',
+    fontFamily: 'OffhourSans',
     bodyColor: OffhourPalette.gray50,
     displayColor: OffhourPalette.gray50,
   );
@@ -494,7 +495,7 @@ ThemeData buildOffhourDarkTheme() {
     brightness: Brightness.dark,
     colorScheme: scheme,
     scaffoldBackgroundColor: OffhourPalette.ink950,
-    fontFamily: 'Pretendard',
+    fontFamily: 'OffhourSans',
     textTheme: textTheme,
     extensions: const [OffhourColors.dark],
     appBarTheme: const AppBarTheme(
