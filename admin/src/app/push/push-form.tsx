@@ -77,7 +77,8 @@ export function PushForm() {
         : { kind: "topic", topic: target === "all" ? TOPIC_ALL : regionTopic(region) },
     title,
     body,
-    link,
+    // undefined 키는 함수로 갈 때 null이 되므로 링크가 없으면 키를 빼고 보냅니다
+    ...(link ? { link } : {}),
     ad: isAd,
   };
   const preview = pushText({ title: title.trim() || "제목", body: body.trim() || "내용", ad: isAd });

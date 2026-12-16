@@ -442,6 +442,14 @@ describe('popupGroups · popupCandidates: 팝업 후보 묶음 (ADM-03)', () => 
     await assertSucceeds(updateDoc(doc(admin(), 'popupGroups/g1'), { status: 'rejected', reviewedAt: serverTimestamp() }));
   });
 
+  test('관리자: 목록에서 삭제 = 상태 deleted (문서는 남김)', async () => {
+    const db = admin();
+    const batch = writeBatch(db);
+    const change = { status: 'deleted', reviewedAt: serverTimestamp() };
+    for (const path of ['popupGroups/g1', 'popupCandidates/c1', 'popupCandidates/c2']) batch.update(doc(db, path), change);
+    await assertSucceeds(batch.commit());
+  });
+
   test('관리자도 상태·검토 시각·행사 ID 밖의 칸, 정해진 상태 밖의 값은 못 바꿈', async () => {
     await assertFails(updateDoc(doc(admin(), 'popupGroups/g1'), { title: '고친 제목' }));
     await assertFails(updateDoc(doc(admin(), 'popupGroups/g1'), { status: 'new' }));
@@ -491,6 +499,14 @@ describe('fairCandidates: 박람회 후보 (ADM-11)', () => {
     const batch = writeBatch(db);
     batch.update(doc(db, 'fairCandidates/coex_a1'), { status: 'rejected', reviewedAt: serverTimestamp() });
     await assertSucceeds(batch.commit());
+    await assertSucceeds(updateDoc(doc(admin(), 'fairCandidates/coex_a1'), { status: 'deleted', reviewedAt: serverTimestamp() }));
+  });
+
+  test('관리자: 끝나지 않은 처리할 후보만 (status + endDate 색인)', async () => {
+    const list = await assertSucceeds(
+      getDocs(query(collection(admin(), 'fairCandidates'), where('status', '==', 'new'), where('endDate', '>=', '2026-12-28'))),
+    );
+    assert.deepEqual(list.docs.map((d) => d.id), []);
   });
 
   test('관리자도 상태·검토 시각·행사 ID 밖의 칸, 정해진 상태 밖의 값은 못 바꿈', async () => {

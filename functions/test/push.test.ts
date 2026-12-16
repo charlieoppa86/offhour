@@ -24,6 +24,14 @@ test("sendPushSchema: 열 화면은 앱 안 주소만", () => {
   assert.ok(!link("/event/../settings"));
 });
 
+test("sendPushSchema: 링크 없음은 빠진 키·null 모두 받음 (Functions SDK가 undefined를 null로 보냄)", () => {
+  const target = { kind: "topic", topic: "all" };
+  const withNull = sendPushSchema.safeParse({ ...base, link: null, target });
+  assert.ok(withNull.success);
+  assert.equal(withNull.data.link, undefined);
+  assert.ok(sendPushSchema.safeParse({ ...base, target }).success);
+});
+
 test("sendPushSchema: 광고는 지역 토픽에만 (공지·개별 발송 불가)", () => {
   const ad = (target: unknown) => sendPushSchema.safeParse({ ...base, ad: true, target }).success;
   assert.ok(ad({ kind: "topic", topic: "region-gangnam" }));

@@ -8,7 +8,7 @@ import regionsJson from "../../../shared/regions.json";
 import { searchNaver, type NaverKeys, type NaverKind, type SearchHit } from "../lib/naver";
 import { titleKey } from "./dedupe";
 import { extractFacts, type Facts } from "./popup-facts";
-import { addVotes, assignGroups, emptyVotes, pickTitle, type FactVotes, type GroupMember } from "./popup-groups";
+import { addVotes, assignGroups, emptyVotes, endedBy, pickTitle, type FactVotes, type GroupMember } from "./popup-groups";
 import { REGION_ALIASES } from "./popup-regions";
 import { seoulToday } from "./seoul-events";
 
@@ -220,7 +220,10 @@ export async function collectPopupCandidatesOnce(opts: { search: Search; today?:
 
 /** 최근 이 기간 안에 글이 있었던 묶음에만 새 글을 붙임 (같은 브랜드의 몇 달 뒤 새 팝업은 새 묶음) */
 export const GROUP_OPEN_DAYS = 45;
-/** 처리하지 않은 묶음은 마지막 글 이후 이 기간이 지나면 "expired" (목록에서 빠짐, 새 글이 붙으면 다시 열림) */
+/**
+ * 처리하지 않은 묶음은 마지막 글 이후 이 기간이 지나면 "expired" (목록에서 빠짐, 새 글이 붙으면 다시 열림).
+ * 글에서 찾은 끝나는 날이 지난 묶음도 바로 "expired" (새 글이 붙어도 다시 열지 않음: 끝난 뒤 후기 글).
+ */
 export const GROUP_EXPIRE_DAYS = 28;
 
 export type GroupResult = { grouped: number; joined: number; groupsCreated: number; groupsExpired: number };
@@ -272,49 +275,61 @@ export async function groupCandidates(db: Firestore, today: string): Promise<Gro
 
   const writer = db.bulkWriter();
   const now = FieldValue.serverTimestamp();
+  /** 이번에 새 글이 붙은 묶음의 갱신된 사실 정보 (아래 만료 판단에 씀, bulkWriter가 아직 쓰기 전이라) */
+  const joinedVotes = new Map<string, FactVotes>();
   for (const [groupId, list] of joins) {
     const g = openById.get(groupId)!;
     const status = g.get("status") as string;
-    const reopen = status === "expired";
+    const summary = summarize(g.data() as GroupSummary, list, today);
+    joinedVotes.set(groupId, summary.votes);
+    const reopen = status === "expired" && !endedBy(summary.votes, today);
     writer.update(g.ref, {
-      ...summarize(g.data() as GroupSummary, list, today),
+      ...summary,
       ...(reopen ? { status: "new" } : {}),
       updatedAt: now,
     });
     const decided = !reopen && status !== "new";
+    // 처리 전 묶음인데 이번 글로 끝난 것이 확인됨 → 묶음은 아래에서 expired로, 새 글도 함께
+    const endsNow = status === "new" && endedBy(summary.votes, today);
     const eventId = g.get("eventId");
     for (const m of list) {
       writer.update(db.doc(`popupCandidates/${m.id}`), {
         groupId,
-        ...(decided ? { status, reviewedAt: now, ...(eventId ? { eventId } : {}) } : {}),
+        ...(decided ? { status, reviewedAt: now, ...(eventId ? { eventId } : {}) } : endsNow ? { status: "expired" } : {}),
       });
     }
     result.joined += list.length;
   }
   for (const c of created) {
     const ref = db.collection("popupGroups").doc();
+    const summary = summarize(null, c.members, today);
+    const ended = endedBy(summary.votes, today);
     writer.create(ref, {
       region: c.members[0].region,
       title: pickTitle(c.members),
       tokens: c.tokens,
-      ...summarize(null, c.members, today),
-      status: "new",
+      ...summary,
+      status: ended ? "expired" : "new",
       createdAt: now,
       updatedAt: now,
     });
-    for (const m of c.members) writer.update(db.doc(`popupCandidates/${m.id}`), { groupId: ref.id });
+    for (const m of c.members) {
+      writer.update(db.doc(`popupCandidates/${m.id}`), { groupId: ref.id, ...(ended ? { status: "expired" } : {}) });
+    }
     result.groupsCreated++;
+    if (ended) result.groupsExpired++;
   }
   result.grouped = members.length;
 
-  const stale = await db
-    .collection("popupGroups")
-    .where("status", "==", "new")
-    .where("lastPostedAt", "<", sinceDate(today, GROUP_EXPIRE_DAYS))
-    .orderBy("lastPostedAt", "desc") // 관리자 목록과 같은 색인 (status + lastPostedAt 내림차순)
-    .get();
-  for (const g of stale.docs) {
-    if (joins.has(g.id)) continue; // 이번에 새 글이 붙은 묶음
+  // 처리 안 한 묶음 중 오래됐거나(마지막 글 후 28일) 끝난(글에서 찾은 끝나는 날이 지남) 것
+  const staleBefore = sinceDate(today, GROUP_EXPIRE_DAYS);
+  const pending = await db.collection("popupGroups").where("status", "==", "new").get();
+  const toExpire = pending.docs.filter((g) =>
+    joinedVotes.has(g.id)
+      ? endedBy(joinedVotes.get(g.id), today) // 이번에 새 글이 붙은 묶음은 끝났을 때만
+      : (g.get("lastPostedAt") as string) < staleBefore || endedBy(g.get("votes"), today),
+  );
+  for (const g of toExpire) {
     writer.update(g.ref, { status: "expired", updatedAt: now });
     const list = await db.collection("popupCandidates").where("groupId", "==", g.id).get();
     for (const m of list.docs) if (m.get("status") === "new") writer.update(m.ref, { status: "expired" });

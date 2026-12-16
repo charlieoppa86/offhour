@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { FAIR_AUDIENCES, FAIR_VENUE_CODES, type FairAudience, type FairVenue } from "@shared/fair-venues";
 import {
@@ -36,7 +37,14 @@ export function FairCandidateList() {
   const [audience, setAudience] = useState<FairAudience>("consumer");
   const [venue, setVenue] = useState<FairVenue | "">("");
   const [busy, setBusy] = useState<string | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
+  const router = useRouter();
+  const registered = useSearchParams().get("registered");
+  const [toast, setToast] = useState<string | null>(() => (registered ? `"${registered}" 등록했어요` : null));
+
+  // 등록을 마치고 돌아온 안내는 한 번만: 주소에서 ?registered= 를 지움 (새로고침해도 다시 안 뜸)
+  useEffect(() => {
+    if (registered) router.replace("/fair-candidates");
+  }, [registered, router]);
 
   useEffect(() => {
     let cancelled = false;
@@ -75,6 +83,7 @@ export function FairCandidateList() {
           : r,
       );
       if (ids.length > 1) setToast(`후보 ${ids.length}개를 박람회 아님으로 처리했어요`);
+      else if (status === "deleted") setToast("목록에서 삭제했어요");
     } catch (err) {
       setToast(`처리하지 못했어요: ${(err as Error).message}`);
     } finally {
@@ -158,7 +167,10 @@ export function FairCandidateList() {
               fair={c}
               dimmed={busy === c.id || busy === "all"}
               disabled={busy !== null}
-              onDecide={(status) => decide([c.id], status, c.id)}
+              onDecide={(status) => {
+                if (status === "deleted" && !confirm(`"${c.title}"을(를) 목록에서 삭제할까요?`)) return;
+                return decide([c.id], status, c.id);
+              }}
             />
           ))}
         </ul>
@@ -185,7 +197,7 @@ function FairItem({
   fair: FairCandidate;
   dimmed: boolean;
   disabled: boolean;
-  onDecide: (status: "rejected" | "duplicate") => void;
+  onDecide: (status: "rejected" | "duplicate" | "deleted") => void;
 }) {
   const { hours, fee, organizer, homepage } = c.detail;
   const meta = [venueName(c.venue), c.hall, fairPeriod(c), c.kind].filter(Boolean).join(" · ");
@@ -226,6 +238,9 @@ function FairItem({
           <Action disabled={disabled} onClick={() => onDecide("rejected")}>
             박람회 아님
           </Action>
+          <Action disabled={disabled} danger onClick={() => onDecide("deleted")}>
+            삭제
+          </Action>
           <span className="ml-auto flex gap-3 text-[13px]">
             <a href={c.url} target="_blank" rel="noopener noreferrer nofollow" className="text-text2 hover:underline">
               전시장 페이지
@@ -242,12 +257,24 @@ function FairItem({
   );
 }
 
-function Action({ children, onClick, disabled }: { children: ReactNode; onClick: () => void; disabled?: boolean }) {
+function Action({
+  children,
+  onClick,
+  disabled,
+  danger,
+}: {
+  children: ReactNode;
+  onClick: () => void;
+  disabled?: boolean;
+  danger?: boolean;
+}) {
   return (
     <button
       onClick={onClick}
       disabled={disabled}
-      className="h-8 rounded-lg border border-line px-3 text-[13px] font-semibold text-text2 disabled:opacity-50"
+      className={`h-8 rounded-lg border border-line px-3 text-[13px] font-semibold disabled:opacity-50 ${
+        danger ? "text-error" : "text-text2"
+      }`}
     >
       {children}
     </button>

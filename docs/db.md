@@ -232,7 +232,7 @@ Firestore
 | `facts` | map | 선택 | 제목·검색 요약에서 뽑은 사실 정보: `start`·`end`(`YYYY-MM-DD`), `address`("서울 성동구 연무장길 31-1"), `hours`("11:00~21:00"). 하나도 못 찾으면 없음 |
 | `groupId` | string | 선택 | 속한 묶음 (`popupGroups` 문서 ID). FN-02가 수집 직후 채움 |
 | `collectedAt` | timestamp | 필수 | 수집 시각 |
-| `status` | string | 필수 | 묶음 상태를 따름: `new` / `registered` / `rejected` / `duplicate` / `expired` (2-13) |
+| `status` | string | 필수 | 묶음 상태를 따름: `new` / `registered` / `rejected` / `duplicate` / `deleted` / `expired` (2-13) |
 | `eventId` | string | 선택 | 등록 시 연결된 행사 ID |
 | `reviewedAt` | timestamp | 선택 | 운영자 검토 시각 |
 
@@ -241,7 +241,7 @@ Firestore
 ### 2-13. `popupGroups/{autoId}` — 팝업 후보 묶음 (운영용)
 
 - 같은 팝업을 다룬 블로그·기사를 하나로 묶은 것. 운영자는 글이 아니라 **묶음 하나 = 팝업 하나**로 한 번만 판단합니다
-- 쓰는 곳: FN-02(만들기, 새 글 붙이기, 오래된 묶음 `expired`), 관리자 ADM-03(상태 변경), ADM-09(`draftImage`)
+- 쓰는 곳: FN-02(만들기, 새 글 붙이기, 오래되거나 끝난 묶음 `expired`), 관리자 ADM-03(상태 변경), ADM-09(`draftImage`)
 - 묶는 방법: 제목 단어로만 (AI 없음). 지역이 같고 구별 단어(예: "닷생본부", "슬램덩크")가 겹치면 같은 묶음. 마지막 글이 45일 안인 묶음에는 다음 주 새 글도 붙음 → 이미 처리한 팝업은 다시 보이지 않음 (`functions/src/jobs/popup-groups.ts`)
 - 앱은 접근 불가
 
@@ -253,7 +253,7 @@ Firestore
 | `count` · `newsCount` | number | 필수 | 글 수 · 그중 기사 수 |
 | `firstPostedAt` · `lastPostedAt` | string | 필수 | 첫 글·마지막 글 게시일 `YYYY-MM-DD` |
 | `votes` | map | 필수 | 글들의 사실 정보 표: `{start, end, address, hours}` 각각 값 → 그 값을 말한 글 수. 관리자 웹은 가장 많이 나온 값을 "글에서 찾은 정보"로 보여 줌 |
-| `status` | string | 필수 | `new`(처리 전) / `registered`(등록함) / `rejected`(팝업 아님) / `duplicate`(이미 있음) / `expired`(처리 없이 마지막 글 후 28일 지남. 새 글이 붙으면 다시 `new`) |
+| `status` | string | 필수 | `new`(처리 전) / `registered`(등록함) / `rejected`(팝업 아님) / `duplicate`(이미 있음) / `deleted`(운영자가 목록에서 삭제. 문서는 남겨 같은 팝업의 새 글이 다시 보이지 않게 함, 2026-12-16) / `expired`(처리 없이 마지막 글 후 28일 지났거나, `votes.end`의 가장 많은 값이 오늘보다 앞섬. 28일로 만료된 묶음은 새 글이 붙으면 다시 `new`, 끝난 묶음은 다시 열지 않음) |
 | `eventId` | string | 선택 | 등록 시 연결된 행사 ID |
 | `draftImage` | map | 선택 | ADM-09가 새 행사 폼용으로 찾아 Storage에 복사해 둔 대표 이미지 `{imageUrl, from, via: search·post, at}`. 폼을 다시 열면 이 값을 씀("다시 찾기"는 새로 찾아 덮어씀) |
 | `createdAt` · `updatedAt` · `reviewedAt` | timestamp | 필수·필수·선택 | |
@@ -321,12 +321,12 @@ Firestore
 | `detail` | map | 선택 | `hours`·`fee`·`organizer`·`homepage`. 없으면 상세를 못 읽은 것 → 다음 실행에서 다시 읽음 |
 | `audience` | string | 필수 | 첫 판단: `consumer`(소비자용 같아요) · `unsure`(확인 필요) · `trade`(대상 아닌 것 같아요: 산업 전시·유학·설명회·입주 박람회 등) |
 | `hints` | array | 필수 | 판단 단서 단어 (`+페어`, `-산업` 등) |
-| `status` | string | 필수 | `new` → `registered`·`rejected`·`duplicate` (운영자) 또는 `expired` (FN-05, 처리 안 한 채 끝남) |
+| `status` | string | 필수 | `new` → `registered`·`rejected`·`duplicate`·`deleted`(목록에서 삭제, 다시 수집하지 않음) (운영자) 또는 `expired` (FN-05, 처리 안 한 채 끝남) |
 | `eventId` | string | 선택 | 등록한 행사 |
 | `reviewedAt` | timestamp | 선택 | 처리 시각 |
 | `firstSeenAt`, `lastSeenAt` | timestamp | 필수 | 처음·마지막으로 일정에서 본 시각 |
 
-> 색인 없음: 관리자 목록과 FN-05 만료 처리는 `status == new` 하나로 읽고 날짜는 코드에서 거름 (수백 건 이하).
+> 색인 `status` + `endDate`: 관리자 목록은 끝나지 않은 `new`만 읽음 (2026-12-16). FN-05 만료 처리는 `status == new` 하나로 읽고 날짜는 코드에서 거름 (수백 건 이하).
 
 ### 2-11. `waitlist/{emailHash}` — 출시 전 사전 신청 (랜딩 페이지)
 
@@ -478,7 +478,8 @@ service cloud.firestore {
 | `events` | `source` + `sourceId` | 공공 API 중복 확인 (FN-01, 서버) |
 | `events` | `status` + `updatedAt` 내림차순 | sitemap 생성 (WEB-05), 관리자 행사 목록 |
 | `events` | `status` + `category` (+ `region`) + `updatedAt` 내림차순 | 관리자 행사 목록 종류·지역 필터 (색인 3개: 종류, 지역, 종류+지역) |
-| `popupGroups` | `status` + `lastPostedAt` 내림차순 | 관리자 후보 묶음 목록 (ADM-03), 오래된 묶음 `expired` 처리 (FN-02) |
+| `popupGroups` | `status` + `lastPostedAt` 내림차순 | 관리자 후보 묶음 목록 (ADM-03) |
+| `fairCandidates` | `status` + `endDate` | 관리자 박람회 후보 목록, 끝난 후보 제외 (ADM-11) |
 | `reports` | `status` + `createdAt` 오름차순 | 관리자 미처리 신고 (오래된 순, ADM-04) |
 | `reports` | `status` + `resolvedAt` 내림차순 | 관리자 처리된 신고 (최근 순, ADM-04) |
 | `submissions` | `status` + `createdAt` 내림차순 | 관리자 제보 목록 |
@@ -554,6 +555,6 @@ service cloud.firestore {
 |---|---|
 | `events` | 계속 보관 (검색의 "끝났어요" 구역, 찜 기록에 필요). 종료 1년이 지나면 `status=deleted` 검토 |
 | `calendars` | 지난 달도 보관 (달력을 뒤로 넘길 때 필요). 13개월보다 오래된 묶음은 삭제 |
-| `popupCandidates`, `popupGroups`, `fairCandidates` | `rejected`·`duplicate`·`expired`는 90일 뒤 삭제 |
+| `popupCandidates`, `popupGroups`, `fairCandidates` | `rejected`·`duplicate`·`deleted`·`expired`는 90일 뒤 삭제 |
 | `jobRuns` | 30일 뒤 삭제 (Firestore TTL 정책 사용) |
 | `users`, `saves` | 사용자가 앱을 지워도 서버에 남음 → 마지막 실행(`lastSeenAt`) 후 1년이 지나면 삭제. **개인정보 처리방침에 명시** |

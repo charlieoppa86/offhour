@@ -20,8 +20,9 @@ import { getFirebaseApp } from "./firebase";
  * 같은 팝업끼리 묶음(popupGroups, db.md 2-9·2-11)으로 만듭니다. 운영자는 묶음 단위로 판단하고,
  * 상태를 바꾸면 묶음 안의 글도 같은 상태가 됩니다. 함수 없이 Firestore를 직접 읽고 씁니다 (규칙: 관리자만).
  */
-export type GroupStatus = "new" | "registered" | "rejected" | "duplicate" | "expired";
-export type Decision = "registered" | "rejected" | "duplicate";
+/** deleted: 운영자가 목록에서 지움. 문서는 남겨 두어 다음 수집에서 같은 글이 다시 올라오지 않음 */
+export type GroupStatus = "new" | "registered" | "rejected" | "duplicate" | "deleted" | "expired";
+export type Decision = "registered" | "rejected" | "duplicate" | "deleted";
 export type Channel = "naver_blog" | "naver_news" | "web";
 
 /** 값 → 그 값을 말한 글 수 */
@@ -86,14 +87,18 @@ function db() {
   return app ? getFirestore(app) : null;
 }
 
-/** 처리할 묶음, 최근 글 순 (색인: status + lastPostedAt 내림차순) */
-export async function fetchNewGroups(): Promise<PopupGroup[]> {
+/**
+ * 처리할 묶음, 최근 글 순 (색인: status + lastPostedAt 내림차순).
+ * 글에서 찾은 끝나는 날이 지난 묶음은 빼고 돌려줍니다 (FN-02가 매주 expired로 바꿔 다음부터는 읽지도 않음).
+ * 끝난 묶음은 따로 셉니다 (불러온 수가 한도에 닿았는지 알려면 필요).
+ */
+export async function fetchNewGroups(today = seoulToday()): Promise<{ items: PopupGroup[]; loaded: number }> {
   const fs = db();
-  if (!fs) return [];
+  if (!fs) return { items: [], loaded: 0 };
   const snap = await getDocs(
     query(collection(fs, "popupGroups"), where("status", "==", "new"), orderBy("lastPostedAt", "desc"), limit(NEW_LIMIT)),
   );
-  return snap.docs.map(toGroup);
+  return { items: snap.docs.map(toGroup).filter((g) => !looksEnded(g, today)), loaded: snap.size };
 }
 
 export async function fetchGroup(id: string): Promise<PopupGroup | null> {
@@ -137,16 +142,9 @@ export async function decideGroups(ids: string[], status: Decision, eventId?: st
 /** 글에서 찾은 끝나는 날이 지났으면 끝난 것 같은 묶음 */
 export const looksEnded = (g: PopupGroup, today = seoulToday()) => !!g.facts.end && g.facts.end.value < today;
 
-/**
- * 목록 순서: 끝난 것 같은 묶음은 맨 아래, 나머지는 글이 많은 순(많이 이야기되는 팝업 먼저) → 최근 글 순
- */
-export function sortGroups(groups: PopupGroup[], today = seoulToday()): PopupGroup[] {
-  return [...groups].sort(
-    (a, b) =>
-      Number(looksEnded(a, today)) - Number(looksEnded(b, today)) ||
-      b.count - a.count ||
-      b.lastPostedAt.localeCompare(a.lastPostedAt),
-  );
+/** 목록 순서: 글이 많은 순(많이 이야기되는 팝업 먼저) → 최근 글 순 */
+export function sortGroups(groups: PopupGroup[]): PopupGroup[] {
+  return [...groups].sort((a, b) => b.count - a.count || b.lastPostedAt.localeCompare(a.lastPostedAt));
 }
 
 /** "2026-12-18" → "12.18", 다른 해면 "2027.1.3" */

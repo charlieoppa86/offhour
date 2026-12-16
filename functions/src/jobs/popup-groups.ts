@@ -204,6 +204,17 @@ export function addVotes(votes: FactVotes, facts: Facts | undefined): FactVotes 
   return next;
 }
 
+/** 가장 많은 글이 말한 값 (같으면 먼저 나온 값). 관리자 웹 lib/candidates.ts `topFact`와 같은 규칙 */
+export function topVote(votes: Record<string, number> | undefined): string | undefined {
+  return Object.entries(votes ?? {}).sort((a, b) => b[1] - a[1])[0]?.[0];
+}
+
+/** 글에서 찾은 끝나는 날이 지난 묶음 (관리자 웹 `looksEnded`와 같은 판단) */
+export function endedBy(votes: Partial<FactVotes> | undefined, today: string): boolean {
+  const end = topVote(votes?.end);
+  return !!end && end < today;
+}
+
 /** 대표 제목: 기사 제목이 있으면 기사, 없으면 가장 먼저 올라온 글 */
 export function pickTitle(members: GroupMember[]): string {
   const sorted = [...members].sort((a, b) => (a.postedAt ?? "9").localeCompare(b.postedAt ?? "9"));

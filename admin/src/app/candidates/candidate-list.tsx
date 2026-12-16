@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   CHANNEL_LABELS,
   decideGroups,
   fetchGroupPosts,
   fetchNewGroups,
-  looksEnded,
   NEW_LIMIT,
   shortDate,
   sortGroups,
@@ -18,7 +18,10 @@ import {
 } from "@/lib/candidates";
 import { REGIONS } from "@/lib/regions";
 
-type Loaded = { kind: "loading" } | { kind: "error"; text: string } | { kind: "ready"; items: PopupGroup[] };
+type Loaded =
+  | { kind: "loading" }
+  | { kind: "error"; text: string }
+  | { kind: "ready"; items: PopupGroup[]; loaded: number };
 
 const PAGE = 50;
 const EMPTY: PopupGroup[] = [];
@@ -36,12 +39,22 @@ export function CandidateList() {
   const [region, setRegion] = useState("");
   const [shown, setShown] = useState(PAGE);
   const [busy, setBusy] = useState<string | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
+  const router = useRouter();
+  const registered = useSearchParams().get("registered");
+  const [toast, setToast] = useState<string | null>(() => (registered ? `"${registered}" 등록했어요` : null));
+
+  // 등록을 마치고 돌아온 안내는 한 번만: 주소에서 ?registered= 를 지움 (새로고침해도 다시 안 뜸)
+  useEffect(() => {
+    if (registered) router.replace("/candidates");
+  }, [registered, router]);
 
   useEffect(() => {
     let cancelled = false;
     fetchNewGroups()
-      .then((items) => !cancelled && setResult({ key: reload, list: { kind: "ready", items: sortGroups(items) } }))
+      .then(
+        ({ items, loaded }) =>
+          !cancelled && setResult({ key: reload, list: { kind: "ready", items: sortGroups(items), loaded } }),
+      )
       .catch((err: Error) => !cancelled && setResult({ key: reload, list: { kind: "error", text: err.message } }));
     return () => {
       cancelled = true;
@@ -54,6 +67,7 @@ export function CandidateList() {
     return () => clearTimeout(t);
   }, [toast]);
 
+  const loaded = list.kind === "ready" ? list.loaded : 0;
   const all = useMemo(
     () => (result?.key === reload && result.list.kind === "ready" ? result.list.items : EMPTY),
     [result, reload],
@@ -74,6 +88,7 @@ export function CandidateList() {
       await decideGroups(ids, status);
       drop(ids);
       if (ids.length > 1) setToast(`묶음 ${ids.length}개를 팝업 아님으로 처리했어요`);
+      else if (status === "deleted") setToast("목록에서 삭제했어요");
     } catch (err) {
       setToast(`처리하지 못했어요: ${(err as Error).message}`);
     } finally {
@@ -110,7 +125,7 @@ export function CandidateList() {
           ))}
         </select>
         <p className="text-sm text-text2">
-          팝업 {visible.length}개 · 글 {posts}개 (글 많은 순, 끝난 것 같은 팝업은 맨 아래)
+          팝업 {visible.length}개 · 글 {posts}개 (글 많은 순, 끝난 것 같은 팝업은 빼고 보여 줘요)
         </p>
         <button onClick={() => setReload((n) => n + 1)} className="px-2 text-sm text-text3 hover:text-text2">
           새로고침
@@ -147,7 +162,10 @@ export function CandidateList() {
               group={g}
               dimmed={busy === g.id || busy === "all"}
               disabled={busy !== null}
-              onDecide={(status) => decide([g.id], status, g.id)}
+              onDecide={(status) => {
+                if (status === "deleted" && !confirm(`"${g.title}" 묶음을 목록에서 삭제할까요?\n같은 팝업의 새 글도 다시 보이지 않아요.`)) return;
+                return decide([g.id], status, g.id);
+              }}
             />
           ))}
         </ul>
@@ -160,7 +178,7 @@ export function CandidateList() {
           {visible.length - shown}개 더 보기
         </button>
       )}
-      {all.length >= NEW_LIMIT && (
+      {loaded >= NEW_LIMIT && (
         <p className="mt-3 text-center text-xs text-text3">
           최근 묶음 {NEW_LIMIT}개까지만 불러왔어요. 처리하고 새로고침하면 다음 묶음이 보여요.
         </p>
@@ -189,7 +207,7 @@ function GroupItem({
   group: PopupGroup;
   dimmed: boolean;
   disabled: boolean;
-  onDecide: (status: "rejected" | "duplicate") => void;
+  onDecide: (status: "rejected" | "duplicate" | "deleted") => void;
 }) {
   const [posts, setPosts] = useState<Posts>({ kind: "closed" });
 
@@ -201,17 +219,9 @@ function GroupItem({
       .catch((err: Error) => setPosts({ kind: "error", text: err.message }));
   }
 
-  const ended = looksEnded(g);
   return (
     <li className={`p-3 ${dimmed ? "opacity-50" : ""}`}>
-      <p className="font-semibold">
-        {g.title}
-        {ended && (
-          <span className="ml-2 rounded bg-surface3 px-1.5 py-0.5 align-middle text-[11px] font-semibold text-text2">
-            끝난 것 같아요
-          </span>
-        )}
-      </p>
+      <p className="font-semibold">{g.title}</p>
       <p className="mt-0.5 text-[13px] text-text3">
         {regionName(g.region)} · 글 {g.count}개{g.newsCount > 0 && ` (뉴스 ${g.newsCount})`} · 최근 글 {g.lastPostedAt}
         {g.tokens.length > 0 && <> · {g.tokens.slice(0, 5).join(" ")}</>}
@@ -229,6 +239,9 @@ function GroupItem({
         </Action>
         <Action disabled={disabled} onClick={() => onDecide("rejected")}>
           팝업 아님
+        </Action>
+        <Action disabled={disabled} danger onClick={() => onDecide("deleted")}>
+          삭제
         </Action>
         <button onClick={toggle} className="ml-auto h-8 px-2 text-[13px] text-text2 hover:underline">
           {posts.kind === "closed" ? `글 ${g.count}개 보기` : "글 접기"}
@@ -276,12 +289,24 @@ function PostList({ posts }: { posts: GroupPost[] }) {
   );
 }
 
-function Action({ children, onClick, disabled }: { children: ReactNode; onClick: () => void; disabled?: boolean }) {
+function Action({
+  children,
+  onClick,
+  disabled,
+  danger,
+}: {
+  children: ReactNode;
+  onClick: () => void;
+  disabled?: boolean;
+  danger?: boolean;
+}) {
   return (
     <button
       onClick={onClick}
       disabled={disabled}
-      className="h-8 rounded-lg border border-line px-3 text-[13px] font-semibold text-text2 disabled:opacity-50"
+      className={`h-8 rounded-lg border border-line px-3 text-[13px] font-semibold disabled:opacity-50 ${
+        danger ? "text-error" : "text-text2"
+      }`}
     >
       {children}
     </button>

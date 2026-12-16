@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { summarize } from "../src/jobs/collect-popup-candidates";
 import { extractAddress, extractFacts, extractHours, extractPeriod } from "../src/jobs/popup-facts";
-import { addVotes, assignGroups, emptyVotes, pickTitle, titleTokens, type GroupMember } from "../src/jobs/popup-groups";
+import { addVotes, assignGroups, emptyVotes, endedBy, pickTitle, titleTokens, topVote, type GroupMember } from "../src/jobs/popup-groups";
 import { toHit } from "../src/lib/naver";
 
 // 아래 문장은 2026-12-14 네이버 검색 요약에서 실제로 나온 모양 (테스트용으로만 씀)
@@ -124,4 +124,13 @@ test("summarize·addVotes: 글 수·기사 수·첫/마지막 게시일·사실 
     votes: { start: { "2026-12-17": 1 }, end: { "2026-12-20": 2 }, address: {}, hours: { "11:00~20:00": 1 } },
   });
   assert.deepEqual(addVotes(emptyVotes(), undefined), emptyVotes());
+});
+
+test("endedBy: 가장 많은 글이 말한 끝나는 날이 오늘보다 앞서면 끝난 묶음", () => {
+  assert.equal(topVote({ "2026-12-20": 1, "2026-12-10": 3 }), "2026-12-10");
+  assert.equal(topVote({ "2026-12-20": 2, "2026-12-10": 2 }), "2026-12-20"); // 같으면 먼저 나온 값
+  assert.equal(endedBy({ end: { "2026-12-10": 3, "2026-12-20": 1 } }, "2026-12-16"), true);
+  assert.equal(endedBy({ end: { "2026-12-16": 1 } }, "2026-12-16"), false); // 오늘 끝나면 아직
+  assert.equal(endedBy({ end: {} }, "2026-12-16"), false);
+  assert.equal(endedBy(undefined, "2026-12-16"), false);
 });

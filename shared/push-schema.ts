@@ -42,11 +42,13 @@ export const sendPushSchema = z
     ]),
     title: z.string().trim().min(1, "제목을 입력해 주세요").max(PUSH_TITLE_MAX, `제목은 ${PUSH_TITLE_MAX}자까지예요`),
     body: z.string().trim().min(1, "내용을 입력해 주세요").max(PUSH_BODY_MAX, `내용은 ${PUSH_BODY_MAX}자까지예요`),
+    // 관리자 웹의 Functions SDK는 값이 undefined인 키를 null로 바꿔 보냅니다 → null도 "없음"으로 받음
     link: z
       .string()
       .trim()
       .regex(PUSH_LINK_PATTERN, "열 화면 주소를 확인해 주세요")
-      .optional(),
+      .nullish()
+      .transform((v) => v ?? undefined),
     ad: z.boolean().default(false),
   })
   .refine((v) => !v.ad || (v.target.kind === "topic" && v.target.topic !== TOPIC_ALL), {

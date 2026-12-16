@@ -1,6 +1,6 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { EventForm } from "@/components/event-form";
 import { emptyEventForm, type EventFormValues } from "@shared/event-schema";
@@ -89,7 +89,12 @@ type GroupLoad =
   | { kind: "error"; text: string }
   | { kind: "ready"; group: PopupGroup; posts: GroupPost[] };
 
+/** 후보로 등록을 마치면 후보 목록으로 돌아감 (목록을 새로 읽어 방금 등록한 후보는 빠짐, 안내는 ?registered=) */
+const backToList = (path: "/candidates" | "/fair-candidates", title: string) =>
+  `${path}?registered=${encodeURIComponent(title)}`;
+
 function FromGroup({ id }: { id: string }) {
+  const router = useRouter();
   const [load, setLoad] = useState<GroupLoad>({ kind: "loading" });
 
   useEffect(() => {
@@ -148,7 +153,8 @@ function FromGroup({ id }: { id: string }) {
         autoImageGroupId={g.id}
         onSaved={async (eventId) => {
           await decideGroups([g.id], "registered", eventId);
-          return "팝업 후보를 등록함으로 바꿨어요";
+          router.replace(backToList("/candidates", g.title));
+          return "팝업 후보를 등록함으로 바꿨어요. 목록으로 돌아가요";
         }}
       />
     </>
@@ -158,6 +164,7 @@ function FromGroup({ id }: { id: string }) {
 type FairLoad = { kind: "loading" } | { kind: "error"; text: string } | { kind: "ready"; fair: FairCandidate };
 
 function FromFair({ id }: { id: string }) {
+  const router = useRouter();
   const [load, setLoad] = useState<FairLoad>({ kind: "loading" });
 
   useEffect(() => {
@@ -205,7 +212,8 @@ function FromFair({ id }: { id: string }) {
         autoImageUrl={c.imageUrl}
         onSaved={async (eventId) => {
           await decideFairs([c.id], "registered", eventId);
-          return "박람회 후보를 등록함으로 바꿨어요";
+          router.replace(backToList("/fair-candidates", c.title));
+          return "박람회 후보를 등록함으로 바꿨어요. 목록으로 돌아가요";
         }}
       />
     </>
