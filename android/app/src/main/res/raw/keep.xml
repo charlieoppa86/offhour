@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 출시 빌드 리소스 줄이기에서 지우지 않을 리소스.
+     종료 알림(NOTI-01)이 Dart 코드에서 이름으로만 부르는 알림 아이콘(@mipmap/ic_launcher)을 보존합니다
+     (flutter_local_notifications 안내). -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@mipmap/ic_launcher" />

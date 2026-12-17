@@ -1,9 +1,29 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-    <!-- 종료 알림(NOTI-01): 휴대폰을 다시 켜도 예약을 되살리기 위해 필요.
-         POST_NOTIFICATIONS는 flutter_local_notifications가 넣어 줌.
-         정확한 시각 권한(SCHEDULE_EXACT_ALARM)은 쓰지 않음 (inexactAllowWhileIdle). -->
+    <!--
+      시스템 권한 (2026-12-17 점검, Play Store 등록 전). 앱이 쓰는 권한은 여기에 직접 적습니다.
+      플러그인이 넣어 주는 권한도 같이 적어 두어, 플러그인이 바뀌어도 빠지지 않게 합니다.
+
+      [인터넷] 일반 권한 (설치 때 자동 허용)
+      - INTERNET, ACCESS_NETWORK_STATE: 행사 정보(Firestore)·이미지·푸시·분석
+      [알림] 실행 중 요청 권한 (Android 13+, 선택)
+      - POST_NOTIFICATIONS: 찜한 행사 종료 알림(NOTI-01), 제보 결과·공지 푸시(PUSH-01~03).
+        허용하지 않아도 앱의 다른 기능은 모두 쓸 수 있음. 요청 전에 안내 화면(SCR-019)을 먼저 보여 줌
+      [알림 예약 유지] 일반 권한
+      - RECEIVE_BOOT_COMPLETED: 휴대폰을 다시 켜도 예약한 종료 알림을 되살림
+      - VIBRATE: 알림이 올 때 진동 (flutter_local_notifications)
+      - WAKE_LOCK: 푸시·분석 전송을 마치는 동안 잠깐 깨어 있음 (Firebase)
+
+      쓰지 않는 권한: 위치·카메라·사진·연락처·캘린더·마이크·정확한 알람(SCHEDULE_EXACT_ALARM,
+      inexactAllowWhileIdle로 예약)·포그라운드 서비스·광고 ID(아래에서 뺌).
+      Firebase가 넣는 c2dm RECEIVE·설치 리퍼러 등은 푸시·분석용 내부 권한으로 사용자에게 묻지 않습니다.
+    -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <uses-permission android:name="android.permission.VIBRATE"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <!-- 광고 ID를 쓰지 않음 (개인정보 처리방침 2절). Firebase Analytics가 넣는 권한을 뺍니다.
          광고(AdMob)를 넣을 때 다시 검토. -->
     <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove"/>
@@ -76,6 +96,27 @@
         <intent>
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
+        </intent>
+        <!-- Android 11+ 앱 목록 공개 범위: 앱이 여는 주소 종류 (url_launcher).
+             웹 링크·앱 안 브라우저(Custom Tabs), 문의 메일, 길찾기(네이버 지도·카카오맵 앱) -->
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="https"/>
+        </intent>
+        <intent>
+            <action android:name="android.support.customtabs.action.CustomTabsService"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="mailto"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="nmap"/>
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW"/>
+            <data android:scheme="kakaomap"/>
         </intent>
     </queries>
 </manifest>
