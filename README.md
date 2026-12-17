@@ -39,6 +39,7 @@ scripts/build-release.sh all
 
 - `--obfuscate --split-debug-info`로 빌드해 Dart 코드를 난독화하고 디버그 정보를 앱 밖으로 뺍니다 (앱 코드 9.0MB → 7.2MB).
 - 빼낸 기호 파일은 `debug-info/<플랫폼>/<버전>/`에 남고(git 제외), 빌드 뒤 Crashlytics에 올려 오류 기록을 읽을 수 있게 합니다 (iOS는 아카이브의 dSYM을 `upload-symbols`로, Android는 `firebase crashlytics:symbols:upload`로. Android 쪽은 Java가 필요해 없으면 Android Studio의 Java를 씀). 올리기를 건너뛰려면 `SKIP_SYMBOLS_UPLOAD=1`.
+- Android 출시 빌드는 Play Store 업로드 키로 서명합니다: `android/key.properties`(형식은 `android/key.properties.example`, git 제외)가 가리키는 `~/keys/offhour-upload-keystore.jks`. 파일이 없으면 디버그 키로 서명되어 Play Console에 올릴 수 없습니다. 키스토어와 비밀번호는 따로 백업합니다.
 - 난독화하면 클래스 이름(`runtimeType.toString()`)이 바뀌므로 화면 문구·분석 이벤트 이름에 쓰지 않습니다.
 
 ## 법적 고지 (GitHub Pages)
