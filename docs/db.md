@@ -306,7 +306,7 @@ Firestore
 
 ### 2-15. `fairCandidates/{venue}_{sourceId}` — 박람회 후보 (운영용, 2026-12-16)
 
-- 쓰는 곳: FN-05 `collectFairCandidates` (매주 월요일, 만들기·갱신), 관리자 웹 ADM-11 (상태만)
+- 쓰는 곳: FN-05 `collectFairCandidates` (매주 월·목요일, 만들기·갱신. 삭제한 후보와 전시장·시작일·행사명이 같은 행사는 번호가 바뀌어도 새로 만들지 않음, 2026-12-18), 관리자 웹 ADM-11 (상태만)
 - 읽는 곳: 관리자 웹 `/fair-candidates`, `/events/new?fair=`. 앱은 읽지 않음
 - 문서 ID: `coex_{상세 주소 SHA-1 앞 16자}`, `setec_{sIdx}`, `kintex_{seq}`
 - 저장하는 것: 전시장 공식 일정의 **사실 정보만** (행사명·기간·장소·분류·포스터 주소·관람 시간·입장료·주최·홈페이지). 행사 소개 글과 담당자 이름·이메일·전화번호는 저장하지 않음

@@ -18,7 +18,7 @@ import { seoulToday } from "./events";
 import { getFirebaseApp } from "./firebase";
 
 /**
- * ADM-03 팝업 후보. FN-02가 매주 월요일 네이버 블로그·뉴스 글(popupCandidates)을 모아
+ * ADM-03 팝업 후보. FN-02가 매주 월·목요일 네이버 블로그·뉴스 글(popupCandidates)을 모아
  * 같은 팝업끼리 묶음(popupGroups, db.md 2-9·2-11)으로 만듭니다. 운영자는 묶음 단위로 판단하고,
  * 상태를 바꾸면 묶음 안의 글도 같은 상태가 됩니다. 함수 없이 Firestore를 직접 읽고 씁니다 (규칙: 관리자만).
  */

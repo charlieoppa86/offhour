@@ -64,6 +64,62 @@
             "functionId": "ssrEvent",
             "region": "asia-northeast3"
           }
+        },
+        {
+          "source": "/",
+          "function": {
+            "functionId": "ssrList",
+            "region": "asia-northeast3"
+          }
+        },
+        {
+          "source": "/sitemap.xml",
+          "function": {
+            "functionId": "ssrList",
+            "region": "asia-northeast3"
+          }
+        },
+        {
+          "source": "/popup",
+          "function": {
+            "functionId": "ssrList",
+            "region": "asia-northeast3"
+          }
+        },
+        {
+          "source": "/popup/**",
+          "function": {
+            "functionId": "ssrList",
+            "region": "asia-northeast3"
+          }
+        },
+        {
+          "source": "/exhibition",
+          "function": {
+            "functionId": "ssrList",
+            "region": "asia-northeast3"
+          }
+        },
+        {
+          "source": "/exhibition/**",
+          "function": {
+            "functionId": "ssrList",
+            "region": "asia-northeast3"
+          }
+        },
+        {
+          "source": "/fair",
+          "function": {
+            "functionId": "ssrList",
+            "region": "asia-northeast3"
+          }
+        },
+        {
+          "source": "/fair/**",
+          "function": {
+            "functionId": "ssrList",
+            "region": "asia-northeast3"
+          }
         }
       ],
       "headers": [

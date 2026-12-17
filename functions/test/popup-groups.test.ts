@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { summarize } from "../src/jobs/collect-popup-candidates";
+import { groupsToMatch, summarize } from "../src/jobs/collect-popup-candidates";
 import { extractAddress, extractFacts, extractHours, extractPeriod } from "../src/jobs/popup-facts";
 import { addVotes, assignGroups, emptyVotes, endedBy, pickTitle, titleTokens, topVote, type GroupMember } from "../src/jobs/popup-groups";
 import { toHit } from "../src/lib/naver";
@@ -133,4 +133,17 @@ test("endedBy: 가장 많은 글이 말한 끝나는 날이 오늘보다 앞서�
   assert.equal(endedBy({ end: { "2026-12-16": 1 } }, "2026-12-16"), false); // 오늘 끝나면 아직
   assert.equal(endedBy({ end: {} }, "2026-12-16"), false);
   assert.equal(endedBy(undefined, "2026-12-16"), false);
+});
+
+test("groupsToMatch: 최근 묶음 + 오래전 삭제한 묶음 (겹치면 하나) → 삭제한 팝업의 새 글은 그 묶음에 붙음", () => {
+  const recent = [{ id: "g1", region: "seongsu", tokens: ["디즈니"] }];
+  const deleted = [
+    { id: "g1", region: "seongsu", tokens: ["디즈니"] },
+    { id: "old", region: "seongsu", tokens: ["챗gpt", "닷생본부"] }, // 45일보다 오래전에 삭제
+  ];
+  const open = groupsToMatch(recent, deleted);
+  assert.deepEqual(open.map((g) => g.id), ["g1", "old"]);
+  const { joins, created } = assignGroups([m("9", "seongsu", "닷생본부 다시 열린대요")], open);
+  assert.deepEqual([...joins.keys()], ["old"]);
+  assert.equal(created.length, 0);
 });

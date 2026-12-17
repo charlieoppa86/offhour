@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addDays, candidateFields, fairId, listVenue, type FetchText } from "../src/jobs/collect-fair-candidates";
+import { addDays, candidateFields, fairId, fairKey, listVenue, type FetchText } from "../src/jobs/collect-fair-candidates";
 import type { FairListing } from "../src/jobs/fair-sources";
 
 const setecItem = (id: string, title: string, period: string) =>
@@ -75,4 +75,12 @@ test("candidateFields: 빈 값은 빼고, 분류를 붙임. 상세를 못 읽었
   assert.equal("imageUrl" in withDetail, false);
   assert.equal("hall" in withDetail, false);
   assert.equal("detail" in candidateFields(l, undefined), false);
+});
+
+test("fairKey: 띄어쓰기·기호·대소문자가 달라도 같은 행사, 시작일·전시장이 다르면 다른 행사", () => {
+  const a = fairKey({ venue: "coex", startDate: "2027-01-08", title: "2027 서울 국제 핸드메이드페어 (봄)" });
+  assert.equal(a, fairKey({ venue: "coex", startDate: "2027-01-08", title: "2027서울국제핸드메이드페어[봄]" }));
+  assert.equal(fairKey({ venue: "coex", startDate: "2027-01-08", title: "K-Food Fair" }), fairKey({ venue: "coex", startDate: "2027-01-08", title: "k food fair" }));
+  assert.notEqual(a, fairKey({ venue: "coex", startDate: "2027-05-08", title: "2027 서울 국제 핸드메이드페어 (봄)" }));
+  assert.notEqual(a, fairKey({ venue: "setec", startDate: "2027-01-08", title: "2027 서울 국제 핸드메이드페어 (봄)" }));
 });

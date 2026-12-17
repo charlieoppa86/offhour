@@ -19,7 +19,7 @@ import { seoulToday } from "./events";
 import { getFirebaseApp } from "./firebase";
 
 /**
- * ADM-11 박람회 후보 (2026-12-16). FN-05가 매주 월요일 코엑스·세텍·킨텍스 공식 일정에서 모은 행사(fairCandidates, db.md 2-15).
+ * ADM-11 박람회 후보 (2026-12-16). FN-05가 매주 월·목요일 코엑스·세텍·킨텍스 공식 일정에서 모은 행사(fairCandidates, db.md 2-15).
  * 운영자는 소비자용(누구나 표를 사서 들어가는) 박람회만 골라 등록합니다. 함수 없이 Firestore를 직접 읽고 씁니다 (규칙: 관리자만).
  */
 /** deleted: 운영자가 목록에서 지움. 문서는 남겨 두어 다음 수집에서 다시 올라오지 않음 */

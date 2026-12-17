@@ -170,7 +170,7 @@ export function FairCandidateList() {
         </div>
       )}
       {list.kind === "ready" && visible.length === 0 && (
-        <p className="py-10 text-center text-sm text-text3">처리할 후보가 없어요. 매주 월요일 아침에 새로 모여요.</p>
+        <p className="py-10 text-center text-sm text-text3">처리할 후보가 없어요. 매주 월·목요일 아침에 새로 모여요.</p>
       )}
 
       {visible.length > 0 && (

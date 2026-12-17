@@ -84,11 +84,17 @@ test("끝난 행사: 안내 + 같은 지역 지금 열리는 행사, 지도 버�
   assert.ok(!html.includes("네이버 지도"));
 });
 
-test("앱 출시 전: 설치 버튼 대신 출시 준비 안내", () => {
-  if (SITE.appStoreId) return; // 출시 후에는 버튼이 보임
+test("설치 버튼: 스토어 정보가 있는 것만 (Google Play 출시, App Store ID가 없으면 iOS 버튼·스마트 배너 없음)", () => {
   const html = renderEventPage(ev, "2026-12-16");
-  assert.match(html, /곧 출시돼요/);
-  assert.ok(!html.includes("apple-itunes-app"));
+  if (SITE.playPackage) assert.ok(html.includes(`https://play.google.com/store/apps/details?id=${SITE.playPackage}`));
+  if (!SITE.appStoreId) assert.ok(!html.includes("apple-itunes-app"));
+  if (!SITE.appStoreId && !SITE.playPackage) assert.match(html, /곧 출시돼요/);
+});
+
+test("행사 페이지: 종류·지역 칩이 목록 페이지로 이어지고 이동 경로(BreadcrumbList)가 있음", () => {
+  const html = renderEventPage(ev, "2026-12-16");
+  assert.ok(html.includes(`href="/popup/seongsu"`));
+  assert.ok(html.includes(`"@type":"BreadcrumbList"`));
 });
 
 test("toShareEvent: 공개 행사만, 필수 값이 없으면 null", () => {
@@ -115,7 +121,7 @@ test("기간: 해를 넘기면 연도를 붙임 (장기 전시)", () => {
 test("박람회: 제목·칩에 \"박람회\", 문서 종류 fair 유지", () => {
   const fair = { ...ev, category: "fair" as const, region: "samseong" };
   assert.match(pageTitle(fair), /삼성 박람회 \(12\.1~12\.20\)/);
-  assert.match(renderEventPage(fair, "2026-12-16"), /<span class="chip">박람회<\/span>/);
+  assert.match(renderEventPage(fair, "2026-12-16"), /<a class="chip" href="\/fair">박람회<\/a>/);
   assert.equal(toShareEvent("f1", { ...ev, category: "fair", status: "published" })?.category, "fair");
   assert.equal(toShareEvent("f2", { ...ev, category: "weird", status: "published" })?.category, "popup");
 });

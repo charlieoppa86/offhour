@@ -52,6 +52,13 @@ export function addDays(iso: string, days: number): string {
 
 export const fairId = (l: Pick<FairListing, "venue" | "sourceId">) => `${l.venue}_${l.sourceId}`;
 
+/**
+ * 같은 행사인지 보는 열쇠: 전시장 + 시작일 + 행사명(띄어쓰기·기호·대소문자 무시).
+ * 전시장이 같은 행사를 다른 번호로 다시 올려도, 운영자가 삭제한 행사면 새 후보로 만들지 않기 위해 씀
+ */
+export const fairKey = (l: Pick<FairListing, "venue" | "startDate" | "title">) =>
+  `${l.venue}|${l.startDate}|${l.title.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "")}`;
+
 /** 목록 페이지를 새 항목이 안 나올 때까지 넘깁니다 (마지막 다음 쪽이 빈 쪽이거나 같은 쪽을 다시 줘도 멈춤) */
 async function readPages(
   fetchText: FetchText,
@@ -122,6 +129,12 @@ export async function collectFairCandidatesOnce(opts: { db?: Firestore; fetchTex
   const now = FieldValue.serverTimestamp();
   const venues = {} as Record<FairVenue, VenueResult>;
 
+  // 운영자가 삭제한 후보 (번호가 바뀌어 다시 올라온 같은 행사도 건너뜀)
+  const deletedSnap = await db.collection("fairCandidates").where("status", "==", "deleted").get();
+  const deletedKeys = new Set(
+    deletedSnap.docs.map((d) => fairKey({ venue: d.get("venue"), startDate: d.get("startDate") ?? "", title: d.get("title") ?? "" })),
+  );
+
   for (const venue of FAIR_VENUE_CODES) {
     const r: VenueResult = { listed: 0, created: 0, updated: 0, decided: 0, detailFailed: 0 };
     venues[venue] = r;
@@ -142,6 +155,10 @@ export async function collectFairCandidatesOnce(opts: { db?: Firestore; fetchTex
     for (const [i, l] of listings.entries()) {
       const snap = snaps[i];
       if (snap.exists && snap.get("status") !== "new") {
+        r.decided++;
+        continue;
+      }
+      if (!snap.exists && deletedKeys.has(fairKey(l))) {
         r.decided++;
         continue;
       }
@@ -194,7 +211,8 @@ export function venueFetch(gapMs = FETCH_GAP_MS): FetchText {
 
 export const collectFairCandidates = onSchedule(
   {
-    schedule: "30 7 * * 1",
+    // 매주 월·목 오전 7시 30분 (2026-12-18부터 주 2회, 팝업 수집 뒤)
+    schedule: "30 7 * * 1,4",
     timeZone: "Asia/Seoul",
     retryCount: 1,
     timeoutSeconds: 540,

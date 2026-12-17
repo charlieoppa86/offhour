@@ -15,15 +15,15 @@ export const SITE = {
   origin: "https://offhour-2026.web.app",
   /** App Store Connect > 앱 정보 > Apple ID(숫자). 비어 있으면 설치 버튼 대신 "출시 준비 중" */
   appStoreId: "",
-  /** Google Play에 출시하면 "app.offhour". 비어 있으면 안드로이드 설치 버튼 숨김 */
-  playPackage: "",
+  /** Google Play 패키지 이름. 비어 있으면 안드로이드 설치 버튼 숨김 */
+  playPackage: "app.offhour",
   legalBase: "https://charlieoppa86.github.io/offhour",
 } as const;
 
 /** 앱 푸시 링크와 같은 행사 ID 모양 (shared/push-schema.ts `PUSH_LINK_PATTERN`) */
 const EVENT_ID = /^[A-Za-z0-9_-]{1,128}$/;
 
-const REGION_NAMES: Record<string, string> = Object.fromEntries(
+export const REGION_NAMES: Record<string, string> = Object.fromEntries(
   (regionsJson as { regions: { code: string; name: string }[] }).regions.map((r) => [r.code, r.name]),
 );
 
@@ -91,8 +91,8 @@ export function badge(e: Pick<ShareEvent, "startDate" | "endDate">, today: strin
   return left === 0 ? "오늘 마감" : `D-${left}`;
 }
 
-const CATEGORY_NAMES: Record<ShareEvent["category"], string> = { popup: "팝업", exhibition: "전시", fair: "박람회" };
-const categoryName = (c: ShareEvent["category"]) => CATEGORY_NAMES[c] ?? "팝업";
+export const CATEGORY_NAMES: Record<ShareEvent["category"], string> = { popup: "팝업", exhibition: "전시", fair: "박람회" };
+export const categoryName = (c: ShareEvent["category"]) => CATEGORY_NAMES[c] ?? "팝업";
 
 export function pageTitle(e: ShareEvent): string {
   const region = REGION_NAMES[e.region];
@@ -107,7 +107,7 @@ export function pageDescription(e: ShareEvent): string {
   ].filter(Boolean).join(" · ");
 }
 
-function storeButtons(): string {
+export function storeButtons(): string {
   const links: string[] = [];
   if (SITE.appStoreId) {
     links.push(`<a class="btn primary" href="https://apps.apple.com/kr/app/id${esc(SITE.appStoreId)}">App Store에서 받기</a>`);
@@ -119,7 +119,7 @@ function storeButtons(): string {
   return links.join("");
 }
 
-const CSS = `
+export const CSS = `
 :root{color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:#0F0F12;color:#F5F5F7;font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased}
@@ -149,11 +149,25 @@ a{color:#D4FF3A}
 .related li{border-top:1px solid #2E2E36}
 .related a{display:block;padding:12px 0;color:#F5F5F7;text-decoration:none}
 .related small{display:block;color:#8B8B94}
+.list{list-style:none;padding:0;margin:8px 0 28px}
+.list li{border-top:1px solid #2E2E36}
+.list a{display:flex;gap:12px;align-items:center;padding:12px 0;color:#F5F5F7;text-decoration:none}
+.list img,.list .noimg{flex:none;width:56px;height:70px;border-radius:8px;object-fit:cover;background:#1C1C22}
+.list b{display:block;font-size:15px;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere}
+.list small{display:block;color:#8B8B94;font-size:13px;margin-top:2px}
+.list .d{color:#D4FF3A;font-weight:600}
+h2{font-size:17px;margin:20px 0 0}
+.lead{color:#A1A1AA;margin:0 0 8px}
+.nav{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px}
+.nav a{font-size:13px;font-weight:600;padding:5px 11px;border-radius:999px;background:#24242B;color:#C4C4CC;text-decoration:none}
+.nav a.on{background:#D4FF3A;color:#0F0F12}
+.more{display:inline-block;margin:-16px 0 20px;font-size:14px}
+.chip a,a.chip{color:inherit;text-decoration:none}
 footer{padding:24px 20px 0;color:#8B8B94;font-size:12px}
 footer a{color:#8B8B94}
 `;
 
-function shell(opts: { title: string; head: string; body: string }): string {
+export function shell(opts: { title: string; head: string; body: string }): string {
   return `<!doctype html>
 <html lang="ko">
 <head>
@@ -178,7 +192,7 @@ ${opts.body}
 }
 
 /** JSON-LD 안에 `</script>`가 끼어들지 않게 `<`를 유니코드로 */
-const jsonLd = (data: unknown) => JSON.stringify(data).replace(/</g, "\\u003c");
+export const jsonLd = (data: unknown) => JSON.stringify(data).replace(/</g, "\\u003c");
 
 /** 행사 페이지 HTML. 순수 함수라 테스트에서 바로 확인합니다. */
 export function renderEventPage(e: ShareEvent, today: string, related: RelatedEvent[] = []): string {
@@ -218,6 +232,16 @@ export function renderEventPage(e: ShareEvent, today: string, related: RelatedEv
       ...(e.brand ? { organizer: { "@type": "Organization", name: e.brand } } : {}),
       url,
     })}</script>`,
+    `<script type="application/ld+json">${jsonLd({
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "오프아워", item: `${SITE.origin}/` },
+        { "@type": "ListItem", position: 2, name: `서울 ${categoryName(e.category)}`, item: `${SITE.origin}/${e.category}` },
+        ...(region ? [{ "@type": "ListItem", position: 3, name: `${region} ${categoryName(e.category)}`, item: `${SITE.origin}/${e.category}/${e.region}` }] : []),
+        { "@type": "ListItem", position: region ? 4 : 3, name: e.title, item: url },
+      ],
+    })}</script>`,
   ].filter(Boolean).join("\n");
 
   const rows = [
@@ -234,7 +258,7 @@ export function renderEventPage(e: ShareEvent, today: string, related: RelatedEv
 
   const body = `${image ? `<img class="hero" src="${esc(image)}" width="480" height="600" alt="${esc(e.title)} 대표 이미지">` : ""}
 <div class="body">
-<div class="chips"><span class="chip">${categoryName(e.category)}</span>${region ? `<span class="chip">${esc(region)}</span>` : ""}<span class="chip ${ended ? "ended" : status.startsWith("D-") || status === "오늘 마감" ? "hot" : ""}">${esc(status)}</span></div>
+<div class="chips"><a class="chip" href="/${e.category}">${categoryName(e.category)}</a>${region ? `<a class="chip" href="/${e.category}/${encodeURIComponent(e.region)}">${esc(region)}</a>` : ""}<span class="chip ${ended ? "ended" : status.startsWith("D-") || status === "오늘 마감" ? "hot" : ""}">${esc(status)}</span></div>
 <h1>${esc(e.title)}</h1>
 ${e.brand ? `<p class="brand">${esc(e.brand)}</p>` : `<div style="height:14px"></div>`}
 ${ended ? `<p class="notice">끝난 행사예요. 오프아워 앱에서 지금 열리는 전시·팝업을 찾아보세요.</p>` : ""}

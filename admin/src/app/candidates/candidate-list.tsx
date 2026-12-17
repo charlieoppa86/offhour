@@ -31,7 +31,7 @@ const EMPTY: PopupGroup[] = [];
 const regionName = (code: string) => REGIONS.find((r) => r.code === code)?.name ?? code;
 
 /**
- * ADM-03 팝업 후보. FN-02가 매주 월요일 네이버 블로그·뉴스에서 모은 글을 같은 팝업끼리 묶은 목록입니다.
+ * ADM-03 팝업 후보. FN-02가 매주 월·목요일 네이버 블로그·뉴스에서 모은 글을 같은 팝업끼리 묶은 목록입니다.
  * 묶음 하나 = 팝업 하나로 보고 한 번만 판단합니다: "행사로 등록"(공식 출처에서 확인) / "이미 있음" / "팝업 아님".
  * 글에서 찾은 기간·주소·운영 시간은 공식 출처를 찾을 때 쓰는 단서일 뿐, 그대로 옮기지 않습니다.
  */
@@ -199,7 +199,7 @@ export function CandidateList() {
         </div>
       )}
       {list.kind === "ready" && visible.length === 0 && (
-        <p className="py-10 text-center text-sm text-text3">처리할 팝업 후보가 없어요. 매주 월요일 아침에 새로 모여요.</p>
+        <p className="py-10 text-center text-sm text-text3">처리할 팝업 후보가 없어요. 매주 월·목요일 아침에 새로 모여요.</p>
       )}
 
       {visible.length > 0 && (

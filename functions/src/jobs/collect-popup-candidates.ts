@@ -249,6 +249,12 @@ export function summarize(prev: GroupSummary | null, members: GroupMember[], tod
   };
 }
 
+/** 새 글을 붙여 볼 묶음 목록: 최근 묶음 + 삭제한 묶음 (겹치면 하나만) */
+export function groupsToMatch<T extends { id: string }>(recent: T[], deleted: T[]): T[] {
+  const ids = new Set(recent.map((d) => d.id));
+  return [...recent, ...deleted.filter((d) => !ids.has(d.id))];
+}
+
 /**
  * 아직 묶음이 없는 새 후보를 묶음(popupGroups)에 넣고, 오래 처리하지 않은 묶음은 expired로.
  * 이미 처리한 묶음(등록함·이미 있음·팝업 아님)에 붙는 새 글은 묶음 상태를 그대로 따름 → 같은 팝업을 다시 보지 않음.
@@ -267,11 +273,17 @@ export async function groupCandidates(db: Firestore, today: string): Promise<Gro
       facts: d.get("facts"),
     }));
 
-  const open = await db.collection("popupGroups").where("lastPostedAt", ">=", sinceDate(today, GROUP_OPEN_DAYS)).get();
-  const openById = new Map(open.docs.map((d) => [d.id, d]));
+  // 새 글을 붙여 볼 묶음: 최근 글이 있는 묶음 + 운영자가 삭제한 묶음(기간 상관없이).
+  // 삭제한 팝업에 한참 뒤 새 기사가 나와도 새 묶음으로 다시 올라오지 않고 삭제 상태를 따름
+  const [recent, deleted] = await Promise.all([
+    db.collection("popupGroups").where("lastPostedAt", ">=", sinceDate(today, GROUP_OPEN_DAYS)).get(),
+    db.collection("popupGroups").where("status", "==", "deleted").get(),
+  ]);
+  const open = groupsToMatch(recent.docs, deleted.docs);
+  const openById = new Map(open.map((d) => [d.id, d]));
   const { joins, created } = assignGroups(
     members,
-    open.docs.map((d) => ({ id: d.id, region: d.get("region"), tokens: d.get("tokens") ?? [] })),
+    open.map((d) => ({ id: d.id, region: d.get("region"), tokens: d.get("tokens") ?? [] })),
   );
 
   const writer = db.bulkWriter();
@@ -351,7 +363,8 @@ export function naverSearch(keys: NaverKeys): Search {
 
 export const collectPopupCandidates = onSchedule(
   {
-    schedule: "0 7 * * 1",
+    // 매주 월·목 오전 7시 (2026-12-18부터 주 2회)
+    schedule: "0 7 * * 1,4",
     timeZone: "Asia/Seoul",
     secrets: [NAVER_CLIENT_ID, NAVER_CLIENT_SECRET],
     retryCount: 1,

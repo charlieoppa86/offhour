@@ -1,2 +1,4 @@
 User-agent: *
 Allow: /
+
+Sitemap: https://offhour-2026.web.app/sitemap.xml
