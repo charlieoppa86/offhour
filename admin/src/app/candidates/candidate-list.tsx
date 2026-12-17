@@ -4,6 +4,7 @@ import Link from "next/link";
 import { CategorySelect } from "@/components/category-select";
 import { POPUP_GENRE_LABELS, POPUP_GENRES, type PopupGenre } from "@shared/candidate-categories";
 import { useRouter, useSearchParams } from "next/navigation";
+import { onRegistered } from "@/lib/registered-channel";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   CHANNEL_LABELS,
@@ -32,7 +33,7 @@ const regionName = (code: string) => REGIONS.find((r) => r.code === code)?.name 
 
 /**
  * ADM-03 팝업 후보. FN-02가 매주 월·목요일 네이버 블로그·뉴스에서 모은 글을 같은 팝업끼리 묶은 목록입니다.
- * 묶음 하나 = 팝업 하나로 보고 한 번만 판단합니다: "행사로 등록"(공식 출처에서 확인) / "이미 있음" / "팝업 아님".
+ * 묶음 하나 = 팝업 하나로 보고 한 번만 판단합니다: "등록"(새 탭, 공식 출처에서 확인) / "이미 있음" / "팝업 아님".
  * 글에서 찾은 기간·주소·운영 시간은 공식 출처를 찾을 때 쓰는 단서일 뿐, 그대로 옮기지 않습니다.
  */
 export function CandidateList() {
@@ -64,6 +65,16 @@ export function CandidateList() {
       cancelled = true;
     };
   }, [reload]);
+
+  // 새 탭에서 등록을 마치면 이 목록을 다시 읽고 안내 (lib/registered-channel.ts)
+  useEffect(
+    () =>
+      onRegistered("/candidates", (title) => {
+        setToast(`"${title}" 등록했어요`);
+        setReload((n) => n + 1);
+      }),
+    [],
+  );
 
   useEffect(() => {
     if (!toast) return;
@@ -285,9 +296,11 @@ function GroupItem({
       <div className="mt-2 flex flex-wrap gap-2">
         <Link
           href={`/events/new?group=${encodeURIComponent(g.id)}`}
+          target="_blank"
+          rel="noopener"
           className="inline-flex h-8 items-center rounded-lg bg-primary px-3 text-[13px] font-semibold text-on-primary"
         >
-          행사로 등록
+          등록
         </Link>
         <Action disabled={disabled} onClick={() => onDecide("duplicate")}>
           이미 있음

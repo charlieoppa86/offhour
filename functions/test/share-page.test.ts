@@ -9,6 +9,8 @@ import {
   renderNotFound,
   safeUrl,
   SITE,
+  deviceOf,
+  storeRedirect,
   toShareEvent,
   type ShareEvent,
 } from "../src/web/share-page";
@@ -84,11 +86,26 @@ test("끝난 행사: 안내 + 같은 지역 지금 열리는 행사, 지도 버�
   assert.ok(!html.includes("네이버 지도"));
 });
 
-test("설치 버튼: 스토어 정보가 있는 것만 (Google Play 출시, App Store ID가 없으면 iOS 버튼·스마트 배너 없음)", () => {
+test("설치 버튼: '곧 출시' 문구 없이 /app 버튼 하나, 공유 페이지는 from=share. App Store 스마트 배너", () => {
   const html = renderEventPage(ev, "2026-12-16");
-  if (SITE.playPackage) assert.ok(html.includes(`https://play.google.com/store/apps/details?id=${SITE.playPackage}`));
-  if (!SITE.appStoreId) assert.ok(!html.includes("apple-itunes-app"));
-  if (!SITE.appStoreId && !SITE.playPackage) assert.match(html, /곧 출시돼요/);
+  assert.ok(!html.includes("곧 출시"));
+  assert.ok(html.includes(`<a class="btn primary" href="/app?from=share">오프아워 앱 받기</a>`));
+  assert.ok(html.includes(`<meta name="apple-itunes-app" content="app-id=${SITE.appStoreId}">`));
+});
+
+test("storeRedirect: iPhone·iPad → App Store, Android → Google Play(설치 경로 표시), PC·iPadOS(Mac처럼 보임) → null", () => {
+  const iphone = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 KAKAOTALK 11.0";
+  const android = "Mozilla/5.0 (Linux; Android 15; SM-S928N) AppleWebKit/537.36 Chrome/131.0 Mobile Safari/537.36";
+  const mac = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15";
+  assert.equal(storeRedirect(iphone, "share"), `https://apps.apple.com/kr/app/id${SITE.appStoreId}`);
+  assert.equal(
+    storeRedirect(android, "share"),
+    `https://play.google.com/store/apps/details?id=${SITE.playPackage}&referrer=utm_source%3Dshare%26utm_medium%3Dweb`,
+  );
+  assert.equal(storeRedirect(android, "<script>"), `https://play.google.com/store/apps/details?id=${SITE.playPackage}`);
+  assert.equal(storeRedirect(mac), null);
+  assert.equal(storeRedirect(undefined), null);
+  assert.equal(deviceOf("Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)"), "ios");
 });
 
 test("행사 페이지: 종류·지역 칩이 목록 페이지로 이어지고 이동 경로(BreadcrumbList)가 있음", () => {

@@ -13,8 +13,8 @@ import { seoulToday } from "../jobs/seoul-events";
 /** 공유 사이트 설정. 도메인을 사서 연결하면 origin만 바꾸고 앱의 AppLinks.shareBase도 함께 바꿉니다. */
 export const SITE = {
   origin: "https://offhour-2026.web.app",
-  /** App Store Connect > 앱 정보 > Apple ID(숫자). 비어 있으면 설치 버튼 대신 "출시 준비 중" */
-  appStoreId: "",
+  /** App Store Connect > 앱 정보 > Apple ID(숫자). 비어 있으면 iOS는 스토어 대신 안내 페이지 */
+  appStoreId: "6847169370",
   /** Google Play 패키지 이름. 비어 있으면 안드로이드 설치 버튼 숨김 */
   playPackage: "app.offhour",
   legalBase: "https://charlieoppa86.github.io/offhour",
@@ -107,16 +107,53 @@ export function pageDescription(e: ShareEvent): string {
   ].filter(Boolean).join(" · ");
 }
 
-export function storeButtons(): string {
-  const links: string[] = [];
-  if (SITE.appStoreId) {
-    links.push(`<a class="btn primary" href="https://apps.apple.com/kr/app/id${esc(SITE.appStoreId)}">App Store에서 받기</a>`);
-  }
-  if (SITE.playPackage) {
-    links.push(`<a class="btn" href="https://play.google.com/store/apps/details?id=${esc(SITE.playPackage)}">Google Play에서 받기</a>`);
-  }
-  if (links.length === 0) return `<p class="soon">오프아워 앱은 곧 출시돼요</p>`;
-  return links.join("");
+/** 어디서 온 설치인지 (Google Play 설치 리퍼러 utm_source). 영문·숫자·_- 만 */
+const SOURCE = /^[a-z0-9_-]{1,32}$/i;
+
+export function appStoreUrl(): string | undefined {
+  return SITE.appStoreId ? `https://apps.apple.com/kr/app/id${SITE.appStoreId}` : undefined;
+}
+
+export function playStoreUrl(from?: string): string | undefined {
+  if (!SITE.playPackage) return undefined;
+  const src = from && SOURCE.test(from) ? from : undefined;
+  const referrer = src ? `&referrer=${encodeURIComponent(`utm_source=${src}&utm_medium=web`)}` : "";
+  return `https://play.google.com/store/apps/details?id=${SITE.playPackage}${referrer}`;
+}
+
+/** 기기 종류 (User-Agent). iPadOS Safari는 Mac처럼 보여서 desktop으로 나옴 → 두 스토어 버튼 페이지 */
+export function deviceOf(userAgent: string | undefined): "ios" | "android" | "desktop" {
+  const ua = userAgent ?? "";
+  if (/android/i.test(ua)) return "android";
+  if (/iphone|ipad|ipod/i.test(ua)) return "ios";
+  return "desktop";
+}
+
+/** /app?from=… → 기기에 맞는 스토어 주소. 모르는 기기(PC 등)는 null → 두 스토어 버튼 페이지 */
+export function storeRedirect(userAgent: string | undefined, from?: string): string | null {
+  const device = deviceOf(userAgent);
+  if (device === "ios") return appStoreUrl() ?? null;
+  if (device === "android") return playStoreUrl(from) ?? null;
+  return null;
+}
+
+/**
+ * 설치 버튼 하나: /app 으로 보내 서버가 기기에 맞는 스토어로 연결 (iPhone·iPad → App Store, Android → Google Play).
+ * PC에서는 /app 이 두 스토어 버튼 페이지를 보여 줌. [from]은 설치 경로 구분 (share: 공유 페이지, web: 검색 목록)
+ */
+export function storeButtons(from = "web"): string {
+  if (!appStoreUrl() && !playStoreUrl()) return "";
+  return `<a class="btn primary" href="/app?from=${encodeURIComponent(from)}">오프아워 앱 받기</a>`;
+}
+
+/** 두 스토어 버튼 (PC에서 /app 을 열었을 때) */
+export function bothStoreButtons(from?: string): string {
+  const ios = appStoreUrl();
+  const android = playStoreUrl(from);
+  return [
+    ios ? `<a class="btn primary" href="${esc(ios)}">App Store에서 받기</a>` : "",
+    android ? `<a class="btn" href="${esc(android)}">Google Play에서 받기</a>` : "",
+  ].join("");
 }
 
 export const CSS = `
@@ -143,7 +180,6 @@ a{color:#D4FF3A}
 .btn{display:block;flex:1;text-align:center;padding:13px 16px;border-radius:12px;border:1px solid #44444F;color:#F5F5F7;text-decoration:none;font-weight:600;font-size:15px}
 .btn.primary{background:#D4FF3A;border-color:#D4FF3A;color:#0F0F12}
 .cta{display:flex;flex-direction:column;gap:8px;margin:8px 0 0}
-.soon{text-align:center;color:#A1A1AA;margin:0}
 .notice{background:#1C1C22;border-radius:12px;padding:14px 16px;margin:0 0 20px}
 .related{list-style:none;padding:0;margin:8px 0 24px}
 .related li{border-top:1px solid #2E2E36}
@@ -266,7 +302,7 @@ ${ended ? `<p class="notice">끝난 행사예요. 오프아워 앱에서 지금 
 ${official ? `<p style="margin:0 0 16px"><a href="${esc(official)}" rel="nofollow noopener" target="_blank">공식 페이지 열기 ↗</a></p>` : ""}
 ${ended ? "" : `<div class="maps"><a class="btn" href="https://map.naver.com/p/search/${q}">네이버 지도</a><a class="btn" href="https://map.kakao.com/?q=${q}">카카오맵</a></div>`}
 ${relatedHtml}
-<div class="cta">${storeButtons()}</div>
+<div class="cta">${storeButtons("share")}</div>
 </div>`;
 
   return shell({ title, head, body });
@@ -278,7 +314,7 @@ export function renderNotFound(): string {
     head: `<meta name="robots" content="noindex">`,
     body: `<div class="body"><h1>찾을 수 없는 행사예요</h1>
 <p class="brand">행사가 내려갔거나 주소가 바뀌었을 수 있어요.</p>
-<div class="cta">${storeButtons()}</div></div>`,
+<div class="cta">${storeButtons("share")}</div></div>`,
   });
 }
 

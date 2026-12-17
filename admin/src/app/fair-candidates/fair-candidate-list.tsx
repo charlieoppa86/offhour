@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { CategorySelect } from "@/components/category-select";
 import { useRouter, useSearchParams } from "next/navigation";
+import { onRegistered } from "@/lib/registered-channel";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { FAIR_VENUE_CODES, type FairVenue } from "@shared/fair-venues";
 import { FAIR_AUDIENCE_LABELS, FAIR_AUDIENCES, type FairAudience } from "@shared/candidate-categories";
@@ -24,7 +25,7 @@ const EMPTY: FairCandidate[] = [];
 
 /**
  * ADM-11 박람회 후보 목록. 분류 탭(B2C / B2B / 세미나·학회 / 교육 / 취·창업 / 기타)과 전시장으로 거르고,
- * 후보마다 "박람회로 등록"(등록 화면 초안) / "이미 있음" / "박람회 아님" / "삭제"로 처리합니다.
+ * 후보마다 "등록"(등록 화면 초안) / "이미 있음" / "박람회 아님" / "삭제"로 처리합니다.
  * 분류는 제목 단어로 매긴 첫 판단이라 후보마다 고칠 수 있습니다.
  */
 export function FairCandidateList() {
@@ -52,6 +53,16 @@ export function FairCandidateList() {
       cancelled = true;
     };
   }, [reload]);
+
+  // 새 탭에서 등록을 마치면 이 목록을 다시 읽고 안내 (lib/registered-channel.ts)
+  useEffect(
+    () =>
+      onRegistered("/fair-candidates", (title) => {
+        setToast(`"${title}" 등록했어요`);
+        setReload((n) => n + 1);
+      }),
+    [],
+  );
 
   useEffect(() => {
     if (!toast) return;
@@ -246,9 +257,11 @@ function FairItem({
           {canRegister(c) ? (
             <Link
               href={`/events/new?fair=${encodeURIComponent(c.id)}`}
+              target="_blank"
+              rel="noopener"
               className="inline-flex h-8 items-center rounded-lg bg-primary px-3 text-[13px] font-semibold text-on-primary"
             >
-              박람회로 등록
+              등록
             </Link>
           ) : (
             <span className="text-[12px] text-text3">{venueName(c.venue)}는 앱 지역 목록에 없어 지역을 추가해야 등록할 수 있어요</span>

@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   nextMonth,
   renderHome,
+  renderAppPage,
   renderListPage,
   renderSitemap,
   route,
@@ -35,6 +36,7 @@ const ITEMS = [
 test("route: 첫 화면·사이트맵·종류·지역 목록, 모르는 지역·주소는 null", () => {
   assert.deepEqual(route("/"), { kind: "home" });
   assert.deepEqual(route("/sitemap.xml"), { kind: "sitemap" });
+  assert.deepEqual(route("/app"), { kind: "app" });
   assert.deepEqual(route("/popup"), { kind: "list", category: "popup", region: undefined });
   assert.deepEqual(route("/fair/samseong/"), { kind: "list", category: "fair", region: "samseong" });
   assert.equal(route("/popup/busan"), null);
@@ -91,4 +93,12 @@ test("사이트맵: 첫 화면, 행사가 있는 목록과 지역, 지금·곧 �
   assert.ok(!xml.includes(`${SITE.origin}/fair<`)); // 박람회 없음
   assert.ok(!xml.includes(`/popup/yongsan`)); // 용산은 끝난 행사뿐
   assert.ok(!xml.includes(`/e/d<`));
+});
+
+test("목록 페이지 설치 버튼은 /app?from=web, PC용 /app 페이지는 두 스토어 버튼(noindex)", () => {
+  assert.ok(renderListPage(upcomingItems(ITEMS, TODAY), "popup", undefined, TODAY).includes(`href="/app?from=web"`));
+  const html = renderAppPage("instagram");
+  assert.ok(html.includes("App Store에서 받기") && html.includes("Google Play에서 받기"));
+  assert.ok(html.includes("utm_source%3Dinstagram"));
+  assert.ok(html.includes(`<meta name="robots" content="noindex">`));
 });

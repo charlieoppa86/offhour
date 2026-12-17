@@ -120,6 +120,13 @@
             "functionId": "ssrList",
             "region": "asia-northeast3"
           }
+        },
+        {
+          "source": "/app",
+          "function": {
+            "functionId": "ssrList",
+            "region": "asia-northeast3"
+          }
         }
       ],
       "headers": [

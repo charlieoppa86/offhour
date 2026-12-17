@@ -9,6 +9,7 @@ import { REGION_CODES } from "@/lib/regions";
 import { Facts } from "@/app/candidates/candidate-list";
 import { CHANNEL_LABELS, decideGroups, fetchGroup, fetchGroupPosts, type GroupPost, type PopupGroup } from "@/lib/candidates";
 import { fetchSubmission, PUSH_LABELS, resolveSubmission, type Submission } from "@/lib/submissions";
+import { announceRegistered, type CandidateList } from "@/lib/registered-channel";
 import { canRegister, decideFairs, fairDraft, fairPeriod, fetchFair, venueName, type FairCandidate } from "@/lib/fair-candidates";
 
 type LoadState =
@@ -90,8 +91,17 @@ type GroupLoad =
   | { kind: "ready"; group: PopupGroup; posts: GroupPost[] };
 
 /** 후보로 등록을 마치면 후보 목록으로 돌아감 (목록을 새로 읽어 방금 등록한 후보는 빠짐, 안내는 ?registered=) */
-const backToList = (path: "/candidates" | "/fair-candidates", title: string) =>
-  `${path}?registered=${encodeURIComponent(title)}`;
+const backToList = (path: CandidateList, title: string) => `${path}?registered=${encodeURIComponent(title)}`;
+
+/**
+ * 등록을 마친 뒤: 목록 탭에 알리고(다시 읽기 + 안내), 새 탭으로 열린 등록 화면이면 닫음.
+ * 닫을 수 없는 탭(주소로 직접 연 경우 등)은 지금처럼 목록으로 돌아감
+ */
+function finishRegistration(router: ReturnType<typeof useRouter>, list: CandidateList, title: string) {
+  announceRegistered(list, title);
+  window.close();
+  setTimeout(() => router.replace(backToList(list, title)), 300);
+}
 
 function FromGroup({ id }: { id: string }) {
   const router = useRouter();
@@ -153,8 +163,8 @@ function FromGroup({ id }: { id: string }) {
         autoImageGroupId={g.id}
         onSaved={async (eventId) => {
           await decideGroups([g.id], "registered", eventId);
-          router.replace(backToList("/candidates", g.title));
-          return "팝업 후보를 등록함으로 바꿨어요. 목록으로 돌아가요";
+          finishRegistration(router, "/candidates", g.title);
+          return "팝업 후보를 등록함으로 바꿨어요. 이 탭을 닫고 목록으로 돌아가요";
         }}
       />
     </>
@@ -212,8 +222,8 @@ function FromFair({ id }: { id: string }) {
         autoImageUrl={c.imageUrl}
         onSaved={async (eventId) => {
           await decideFairs([c.id], "registered", eventId);
-          router.replace(backToList("/fair-candidates", c.title));
-          return "박람회 후보를 등록함으로 바꿨어요. 목록으로 돌아가요";
+          finishRegistration(router, "/fair-candidates", c.title);
+          return "박람회 후보를 등록함으로 바꿨어요. 이 탭을 닫고 목록으로 돌아가요";
         }}
       />
     </>

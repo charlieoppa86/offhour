@@ -4,6 +4,7 @@ import { onRequest } from "firebase-functions/https";
 import { seoulToday } from "../jobs/seoul-events";
 import {
   badge,
+  bothStoreButtons,
   CATEGORY_NAMES,
   esc,
   jsonLd,
@@ -14,6 +15,7 @@ import {
   shell,
   SITE,
   storeButtons,
+  storeRedirect,
   type ShareEvent,
 } from "./share-page";
 
@@ -25,6 +27,7 @@ import {
  *   /popup, /exhibition, /fair            서울 전체 종류별 목록
  *   /popup/seongsu 등      지역 × 종류 목록
  *   /sitemap.xml           위 목록(행사가 있는 것만) + 지금·곧 열리는 행사 페이지
+ *   /app?from=share        설치 버튼: 기기에 맞는 스토어로 이동 (PC는 두 스토어 버튼). 인스타 프로필 링크로도 씀
  *
  * 데이터는 앱 홈과 같은 월 묶음(calendars/{이번 달}, {다음 달}) 2개만 읽고, CDN이 1시간 캐시합니다.
  * 행사가 없는 목록은 얇은 페이지라 검색에서 빼도록 noindex.
@@ -222,10 +225,28 @@ ${urls.map((u) => `<url><loc>${x(u.loc)}</loc><lastmod>${today}</lastmod><change
 </urlset>`;
 }
 
+/** PC에서 /app 을 열었을 때: 두 스토어 버튼 */
+export function renderAppPage(from?: string): string {
+  return shell({
+    title: "오프아워 앱 받기 | 오프아워",
+    head: `<meta name="robots" content="noindex">
+<meta name="description" content="서울 팝업스토어·전시회·박람회 일정을 캘린더로. 찜하면 끝나기 3일 전에 알려 드려요.">`,
+    body: `<div class="body" style="text-align:center">
+<img src="/brand/app-icon.png" width="112" height="112" alt="오프아워" style="border-radius:26px;margin:24px 0 8px">
+<h1>오프아워 앱 받기</h1>
+<p class="lead">서울 팝업·전시·박람회, 놓치기 전에. 휴대폰 카메라로 이 페이지를 열면 맞는 스토어로 바로 가요.</p>
+<div class="cta" style="margin-top:20px">${bothStoreButtons(from)}</div>
+</div>`,
+  });
+}
+
 /** 주소 → 화면 종류 (없으면 null = 404) */
-export function route(path: string): { kind: "home" } | { kind: "sitemap" } | { kind: "list"; category: Category; region?: string } | null {
+export function route(
+  path: string,
+): { kind: "home" } | { kind: "sitemap" } | { kind: "app" } | { kind: "list"; category: Category; region?: string } | null {
   const p = path.replace(/\/+$/, "") || "/";
   if (p === "/") return { kind: "home" };
+  if (p === "/app") return { kind: "app" };
   if (p === "/sitemap.xml") return { kind: "sitemap" };
   const m = p.match(/^\/(popup|exhibition|fair)(?:\/([a-z]+))?$/);
   if (!m) return null;
@@ -251,6 +272,20 @@ export const ssrList = onRequest({ memory: "256MiB", concurrency: 40 }, async (r
     res.set("Content-Type", "text/html; charset=utf-8");
     res.set("Cache-Control", "public, max-age=60, s-maxage=300");
     res.status(404).send(renderNotFound());
+    return;
+  }
+  if (r.kind === "app") {
+    // 기기마다 갈 곳이 달라 CDN에 캐시하지 않음
+    const from = typeof req.query.from === "string" ? req.query.from : undefined;
+    res.set("Cache-Control", "private, no-store");
+    res.set("Vary", "User-Agent");
+    const to = storeRedirect(req.get("user-agent"), from);
+    if (to) {
+      res.redirect(302, to);
+      return;
+    }
+    res.set("Content-Type", "text/html; charset=utf-8");
+    res.status(200).send(renderAppPage(from));
     return;
   }
   try {

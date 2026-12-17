@@ -90,7 +90,7 @@
 - 운영자가 할 일
   1. **Google Search Console**: 속성 추가(URL 접두어 `https://offhour-2026.web.app/`) → 확인 메타 태그를 받아 알려 주면 첫 화면에 넣음 → 사이트맵 `https://offhour-2026.web.app/sitemap.xml` 제출
   2. **네이버 서치어드바이저**: 사이트 등록 → 확인 메타 태그 → 사이트맵 제출 (한국 검색은 네이버 비중이 큼)
-  3. **App Store ID**: App Store Connect > 앱 정보 > Apple ID(숫자)를 `functions/src/web/share-page.ts`의 `SITE.appStoreId`에 넣으면 iOS 설치 버튼과 Safari 스마트 배너가 켜짐
+  3. 설치 버튼: App Store ID `6847169370`(`SITE.appStoreId`)·Google Play `app.offhour` → 모든 웹페이지의 "오프아워 앱 받기"는 `/app?from=…`로 기기에 맞는 스토어로 이동. 인스타·스레드 프로필 링크는 `https://offhour-2026.web.app/app?from=instagram` 처럼 출처를 붙여 씀 (Android 설치는 Play Console에서 출처별로 보임)
 - 도메인: 지금은 `offhour-2026.web.app`. 나중에 도메인을 사면 검색에 쌓인 주소가 바뀌므로, 살 생각이면 **검색 등록 전에** 바꾸는 편이 좋음 (`SITE.origin`, 앱 `AppLinks.shareBase`, robots.txt)
 
 ---
