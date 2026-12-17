@@ -18,6 +18,11 @@ export const SITE = {
   /** Google Play 패키지 이름. 비어 있으면 안드로이드 설치 버튼 숨김 */
   playPackage: "app.offhour",
   legalBase: "https://charlieoppa86.github.io/offhour",
+  /** 검색엔진 소유 확인 태그 값 (첫 화면 <head>에 들어감, docs/aso.md 5절) */
+  verification: {
+    google: "wsu-pv6YSt0IwmOoprLFDiJtY9wW1OSzFACz5ArMM-4",
+    naver: "",
+  },
 } as const;
 
 /** 앱 푸시 링크와 같은 행사 ID 모양 (shared/push-schema.ts `PUSH_LINK_PATTERN`) */

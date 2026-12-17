@@ -102,3 +102,10 @@ test("목록 페이지 설치 버튼은 /app?from=web, PC용 /app 페이지는 �
   assert.ok(html.includes("utm_source%3Dinstagram"));
   assert.ok(html.includes(`<meta name="robots" content="noindex">`));
 });
+
+test("첫 화면에만 검색엔진 소유 확인 태그", () => {
+  const all = upcomingItems(ITEMS, TODAY);
+  const home = renderHome(all, TODAY);
+  if (SITE.verification.google) assert.ok(home.includes(`<meta name="google-site-verification" content="${SITE.verification.google}">`));
+  assert.ok(!renderListPage(all, "popup", undefined, TODAY).includes("site-verification"));
+});

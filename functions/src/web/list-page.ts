@@ -190,6 +190,8 @@ export function renderHome(all: ListItem[], today: string): string {
   }).join("\n");
   const head = [
     metaTags({ title, description, url, index: true }),
+    SITE.verification.google ? `<meta name="google-site-verification" content="${esc(SITE.verification.google)}">` : "",
+    SITE.verification.naver ? `<meta name="naver-site-verification" content="${esc(SITE.verification.naver)}">` : "",
     `<script type="application/ld+json">${jsonLd({
       "@context": "https://schema.org",
       "@type": "WebSite",
@@ -197,7 +199,7 @@ export function renderHome(all: ListItem[], today: string): string {
       url,
       description,
     })}</script>`,
-  ].join("\n");
+  ].filter(Boolean).join("\n");
   const body = `<div class="body">
 <h1>서울 팝업·전시·박람회, 놓치기 전에</h1>
 <p class="lead">${esc(monthDay(today))} 기준 지금 열린 곳과 곧 열릴 곳을 지역별로 모았어요.</p>
