@@ -80,6 +80,9 @@ Firestore
 | `months` | array\<string\> | 필수 | 걸쳐 있는 달 목록 (서버가 계산) | ["2026-12"] |
 | `openingHours` | string | 선택 | 운영 시간 자유 텍스트 | "11:00~20:00 (월 휴무)" |
 | `entry` | string | 선택 | 입장 방식 (2026-12-18): `walk_in` 현장 입장 / `reservation` 예약 필수 / `reservation_preferred` 예약 우선(현장 가능). 관리자 입력, 모르면 없음 | "reservation" |
+| `i18n` | map | 선택 | 행사 정보 번역 (다국어 2단계, 2026-12-18): `{en, ja, zh, zh_Hant}` 각각 `{title, openingHours?}`. Google Cloud Translation(기계 번역)으로 서버가 채움. 앱 언어 키와 같음 | `{en: {title: "Chiikawa Pop-up"}}` |
+| `i18nManual` | map | 선택 | 관리자가 직접 고친 번역 언어 `{en: true}`. 자동 번역이 덮지 않음 | |
+| `needsTranslation` | bool | 선택 | 번역할 차례 (FN-01이 새로 만들거나 제목·운영 시간이 바뀐 행사, 일괄 번역 표시). FN-06이 번역하고 지움 | true |
 | `admission` | string | 선택 | 입장료 (2026-12-18): `free` / `paid`. 전시(서울시 API)는 `IS_FREE`로 자동, 박람회는 관리자 웹이 전시장 입장료 글로 초안, 팝업은 관리자 입력 | "free" |
 | `address` | string | 필수 | 도로명 주소 | "서울 성동구 연무장길 ..." |
 | `geo` | geopoint | 선택 | 위도·경도 (카카오 로컬 API로 변환) | (37.54, 127.05) |
@@ -123,6 +126,7 @@ Firestore
 | `region` | string | 지역 코드 |
 | `startDate` / `endDate` | string | 기간 |
 | `imageUrl` | string | 썸네일 이미지 URL |
+| `i18n` | map | 언어별 제목 `{en: "...", ja: "...", zh, zh_Hant}` (번역이 있을 때만, 다국어 2단계). 앱은 앱 언어 제목, 없으면 원문 |
 | `entry` / `admission` | string | 입장 방식·입장료 (있을 때만, 2026-12-18). 앱 목록 카드 표시("무료 · 예약 필수")와 리스트 조건(무료만·예약 없이 가능)에 씀 |
 
 **크기 점검**: Firestore 문서 하나는 최대 1MiB입니다. 요약 1개가 약 300바이트라 **약 3,000개까지** 들어갑니다. 목표인 월 100~150건의 20배 이상 여유가 있습니다.

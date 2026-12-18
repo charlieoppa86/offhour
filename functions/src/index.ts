@@ -15,3 +15,4 @@ export { ssrEvent } from "./web/share-page";
 export { ssrList } from "./web/list-page";
 export { rankPopular } from "./jobs/rank-popular";
 export { collectFairCandidates } from "./jobs/collect-fair-candidates";
+export { translateEvents } from "./jobs/translate-events";

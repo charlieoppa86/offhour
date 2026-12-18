@@ -278,7 +278,7 @@ class _Headline extends ConsumerWidget {
               _toast(context, context.l10n.titleCopied);
             },
             child: Text(
-              summary.title,
+              summary.titleFor(context.l10n.localeName),
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
               style: textTheme.headlineSmall,
@@ -372,7 +372,8 @@ class _DetailBody extends ConsumerWidget {
         info(
           Symbols.schedule,
           context.l10n.openingHours,
-          detail.openingHours ?? context.l10n.openingHoursUnknown,
+          detail.openingHoursFor(context.l10n.localeName) ??
+              context.l10n.openingHoursUnknown,
         ),
         if (detail.summary.entry case final entry?)
           info(

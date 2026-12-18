@@ -5,6 +5,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:offhour/app/app.dart';
 import 'package:offhour/core/app_language.dart';
 import 'package:offhour/core/providers.dart';
+import 'package:offhour/data/event_detail.dart';
+import 'package:offhour/data/event_summary.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers.dart';
@@ -111,5 +113,69 @@ void main() {
       prefs: {'app_language': 'zhHant'},
     );
     expect(find.text('首頁'), findsOneWidget);
+  });
+
+  test(
+    '행사 번역 읽기: 월 묶음({en: 제목})·행사 문서({en: {title, openingHours}}) 두 모양, 없으면 원문',
+    () {
+      final fromCalendar = EventSummary.fromMap(const {
+        'id': 'a',
+        'title': '치이카와 팝업',
+        'startDate': '2026-12-01',
+        'endDate': '2026-12-31',
+        'i18n': {'en': 'Chiikawa Pop-up', 'ja': ''},
+      });
+      expect(fromCalendar.titleFor('en'), 'Chiikawa Pop-up');
+      expect(fromCalendar.titleFor('ja'), '치이카와 팝업'); // 빈 번역은 원문
+      expect(fromCalendar.titleFor('ko'), '치이카와 팝업');
+
+      final detail = EventDetail.fromMap('a', const {
+        'title': '치이카와 팝업',
+        'startDate': '2026-12-01',
+        'endDate': '2026-12-31',
+        'openingHours': '10:00~20:00',
+        'i18n': {
+          'zh_Hant': {'title': '吉伊卡哇快閃店', 'openingHours': '10:00~20:00 營業'},
+        },
+      });
+      expect(detail.summary.titleFor('zh_Hant'), '吉伊卡哇快閃店');
+      expect(detail.openingHoursFor('zh_Hant'), '10:00~20:00 營業');
+      expect(detail.openingHoursFor('en'), '10:00~20:00');
+    },
+  );
+
+  testWidgets('영어 기기: 목록 카드 제목이 번역 제목', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'onboarding_done': true,
+      'home_view_mode': 'list',
+    });
+    final p = await SharedPreferences.getInstance();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(p),
+          ...fakeBackend(
+            months: {
+              '2026-12': [
+                EventSummary.fromMap(const {
+                  'id': 'a',
+                  'title': '치이카와 팝업',
+                  'category': 'popup',
+                  'region': 'seongsu',
+                  'startDate': '2026-12-01',
+                  'endDate': '2026-12-18',
+                  'i18n': {'en': 'Chiikawa Pop-up'},
+                }),
+              ],
+            },
+            deviceLocales: const [Locale('en', 'US')],
+          ),
+        ],
+        child: const OffhourApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Chiikawa Pop-up'), findsOneWidget);
+    expect(find.text('치이카와 팝업'), findsNothing);
   });
 }

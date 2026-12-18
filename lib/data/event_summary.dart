@@ -1,3 +1,4 @@
+import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter/foundation.dart';
 
 import '../core/seoul_time.dart';
@@ -64,7 +65,23 @@ class EventSummary {
     this.imageUrl = '',
     this.entry,
     this.admission,
+    this.titles = const IMapConst({}),
   });
+
+  /// i18n → 언어별 제목. 월 묶음은 {en: "제목"}, 행사 문서는 {en: {title, openingHours}} 모양 (다국어 2단계)
+  static IMap<String, String> parseTitles(Object? i18n) => switch (i18n) {
+    final Map<dynamic, dynamic> m => {
+      for (final MapEntry(:key, :value) in m.entries)
+        if (key is String)
+          if (value is String && value.isNotEmpty)
+            key: value
+          else if (value is Map &&
+              value['title'] is String &&
+              (value['title'] as String).isNotEmpty)
+            key: value['title'] as String,
+    }.lock,
+    _ => const IMapConst({}),
+  };
 
   factory EventSummary.fromMap(Map<String, dynamic> m) => EventSummary(
     id: m['id'] as String,
@@ -76,6 +93,7 @@ class EventSummary {
     imageUrl: m['imageUrl'] as String? ?? '',
     entry: EntryType.parse(m['entry']),
     admission: Admission.parse(m['admission']),
+    titles: parseTitles(m['i18n']),
   );
 
   final String id;
@@ -87,6 +105,12 @@ class EventSummary {
   final DateTime startDate;
   final DateTime endDate;
   final String imageUrl;
+
+  /// 언어별 제목 (기계 번역 + 관리자 검수, 다국어 2단계). 키는 앱 언어 이름(en·ja·zh·zh_Hant)
+  final IMap<String, String> titles;
+
+  /// 앱 언어로 보여 줄 제목. 번역이 없거나 한국어면 원문 [title]
+  String titleFor(String localeName) => titles[localeName] ?? title;
 
   /// 입장 방식·입장료 (모르면 null)
   final EntryType? entry;
@@ -134,7 +158,8 @@ class EventSummary {
       other.endDate == endDate &&
       other.imageUrl == imageUrl &&
       other.entry == entry &&
-      other.admission == admission;
+      other.admission == admission &&
+      other.titles == titles;
 
   @override
   int get hashCode => Object.hash(
@@ -147,5 +172,6 @@ class EventSummary {
     imageUrl,
     entry,
     admission,
+    titles,
   );
 }

@@ -89,6 +89,27 @@ export const emptyEventForm: EventFormValues = {
   admission: "",
 };
 
+/**
+ * 행사 정보 번역 언어 (다국어 2단계, 2026-12-18). 앱 언어 이름과 같은 키. 원문은 한국어.
+ * 관리자가 고쳐서 보내는 번역 (ADM-01 i18n): 보낸 언어는 "직접 고침"(i18nManual)으로 저장되어 자동 번역이 덮지 않음.
+ * 제목을 비워 보내면 직접 고침을 풀고 다시 자동 번역.
+ */
+export const I18N_LANGS = ["en", "ja", "zh", "zh_Hant"] as const;
+export type I18nLang = (typeof I18N_LANGS)[number];
+export const I18N_LANG_LABELS: Record<I18nLang, string> = { en: "영어", ja: "일본어", zh: "중국어 간체", zh_Hant: "중국어 번체" };
+
+const i18nEditSchema = z.object({
+  title: z.string().trim().max(120, "120자 이내로 입력해 주세요"),
+  openingHours: z
+    .string()
+    .trim()
+    .max(200)
+    .transform((v) => v || undefined)
+    .optional(),
+});
+export const i18nEditsSchema = z.partialRecord(z.enum(I18N_LANGS), i18nEditSchema);
+export type I18nEdits = z.infer<typeof i18nEditsSchema>;
+
 /** db.md 2-7 submissions.status */
 export const SUBMISSION_STATUSES = ["pending", "registered", "rejected"] as const;
 export type SubmissionStatus = (typeof SUBMISSION_STATUSES)[number];

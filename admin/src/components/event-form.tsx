@@ -12,6 +12,7 @@ import {
   type EventFormValues,
 } from "@shared/event-schema";
 import { ImageField } from "@/components/image-field";
+import { changedEdits, draftFrom, TranslationFields, type StoredI18n } from "@/components/translation-fields";
 import { FUNCTIONS_REGION, getFirebaseApp } from "@/lib/firebase";
 import { CATEGORIES, REGIONS } from "@/lib/regions";
 
@@ -62,9 +63,11 @@ function Field({ label, error, required, children }: {
  * 행사 등록·수정 폼. 저장은 반드시 ADM-01 adminSaveEvent 함수로만 합니다
  * (월 묶음 calendars 재생성이 함수 안에 있음, docs/api.md 4-2절).
  */
-export function EventForm({ eventId, initial = emptyEventForm, onSaved, autoImageGroupId, autoImageUrl }: {
+export function EventForm({ eventId, initial = emptyEventForm, initialI18n, onSaved, autoImageGroupId, autoImageUrl }: {
   eventId?: string;
   initial?: EventFormValues;
+  /** 저장된 번역 (수정 화면). 새 행사면 없음 */
+  initialI18n?: StoredI18n;
   /** 팝업 후보 묶음으로 시작했으면 그 묶음 ID: 대표 이미지가 비어 있을 때 자동으로 찾아 넣습니다 */
   autoImageGroupId?: string;
   /** 박람회 후보로 시작했으면 전시장 포스터 주소: 대표 이미지가 비어 있을 때 복사해 넣습니다 */
@@ -73,6 +76,8 @@ export function EventForm({ eventId, initial = emptyEventForm, onSaved, autoImag
   onSaved?: (eventId: string) => Promise<string | void>;
 }) {
   const [values, setValues] = useState<EventFormValues>(initial);
+  const [i18nStart] = useState(() => draftFrom(initialI18n));
+  const [i18nDraft, setI18nDraft] = useState(i18nStart);
   const [errors, setErrors] = useState<Errors>({});
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
@@ -99,13 +104,15 @@ export function EventForm({ eventId, initial = emptyEventForm, onSaved, autoImag
     if (!app) return;
     setSaving(true);
     try {
-      const save = httpsCallable<{ eventId?: string; event: EventFormValues }, SaveResult>(
+      const save = httpsCallable<{ eventId?: string; event: EventFormValues; i18n?: ReturnType<typeof changedEdits> }, SaveResult>(
         getFunctions(app, FUNCTIONS_REGION),
         "adminSaveEvent",
       );
       // 폼 값(모두 문자열)을 그대로 보내고 서버가 같은 규칙으로 다시 검사합니다.
       // 검사 결과(빈 칸 → undefined)를 보내면 SDK가 null로 바꿔 서버 검사에 걸리고, 새 행사에 eventId: null도 같은 문제 (2026-12-14)
-      const res = await save(eventId ? { eventId, event: values } : { event: values });
+      // 번역은 고친 언어만 보냄 (없으면 키 자체를 빼서 null로 가지 않게)
+      const i18n = changedEdits(i18nStart, i18nDraft);
+      const res = await save({ ...(eventId ? { eventId } : {}), event: values, ...(i18n ? { i18n } : {}) });
       const saved = [`저장했어요 (${res.data.eventId})`, geoNote(res.data)].filter(Boolean).join(" · ");
       setMessage({ kind: "ok", text: saved });
       if (onSaved) {
@@ -211,6 +218,7 @@ export function EventForm({ eventId, initial = emptyEventForm, onSaved, autoImag
         <input className={inputClass} value={values.sourceName} onChange={set("sourceName")} placeholder="브랜드 공식 인스타그램" />
       </Field>
 
+      <TranslationFields value={i18nDraft} onChange={setI18nDraft} stored={initialI18n} disabled={saving} />
       {message && (
         <p className={`text-sm ${message.kind === "ok" ? "text-primary" : "text-error"}`}>{message.text}</p>
       )}

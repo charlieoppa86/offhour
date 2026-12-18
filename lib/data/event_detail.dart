@@ -18,6 +18,7 @@ class EventDetail {
     this.brand,
     this.openingHours,
     this.officialUrl,
+    this.openingHoursI18n = const {},
   });
 
   factory EventDetail.fromMap(String id, Map<String, dynamic> m) {
@@ -36,7 +37,17 @@ class EventDetail {
         imageUrl: m['imageUrl'] as String? ?? '',
         entry: EntryType.parse(m['entry']),
         admission: Admission.parse(m['admission']),
+        titles: EventSummary.parseTitles(m['i18n']),
       ),
+      openingHoursI18n: {
+        if (m['i18n'] case final Map<dynamic, dynamic> i18n)
+          for (final MapEntry(:key, :value) in i18n.entries)
+            if (key is String &&
+                value is Map &&
+                value['openingHours'] is String &&
+                (value['openingHours'] as String).trim().isNotEmpty)
+              key: (value['openingHours'] as String).trim(),
+      },
       address: m['address'] as String? ?? '',
       sourceName: m['sourceName'] as String? ?? '',
       brand: opt('brand'),
@@ -53,6 +64,14 @@ class EventDetail {
   final String? openingHours;
   final String? officialUrl;
 
+  /// 언어별 운영 시간 (다국어 2단계)
+  final Map<String, String> openingHoursI18n;
+
+  /// 앱 언어로 보여 줄 운영 시간. 번역이 없으면 원문
+  String? openingHoursFor(String localeName) => openingHours == null
+      ? null
+      : openingHoursI18n[localeName] ?? openingHours;
+
   @override
   bool operator ==(Object other) =>
       other is EventDetail &&
@@ -61,7 +80,8 @@ class EventDetail {
       other.sourceName == sourceName &&
       other.brand == brand &&
       other.openingHours == openingHours &&
-      other.officialUrl == officialUrl;
+      other.officialUrl == officialUrl &&
+      mapEquals(other.openingHoursI18n, openingHoursI18n);
 
   @override
   int get hashCode => Object.hash(
@@ -71,6 +91,9 @@ class EventDetail {
     brand,
     openingHours,
     officialUrl,
+    Object.hashAllUnordered(
+      openingHoursI18n.entries.map((e) => '${e.key}=${e.value}'),
+    ),
   );
 }
 

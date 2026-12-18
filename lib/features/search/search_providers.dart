@@ -32,7 +32,9 @@ class SearchHit {
   /// 검색어 전체가 행사명이나 브랜드에 들어 있는지 (API-003 앱 처리)
   bool matches(String query) {
     final q = normalizeSearch(query);
+    // 번역 제목으로도 찾음 ("chiikawa"로 검색, 다국어 2단계)
     return normalizeSearch(event.title).contains(q) ||
+        event.titles.values.any((t) => normalizeSearch(t).contains(q)) ||
         (brand != null && normalizeSearch(brand!).contains(q));
   }
 

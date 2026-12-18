@@ -1,5 +1,6 @@
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { logger } from "firebase-functions";
+import { i18nTitles } from "./translate";
 
 /**
  * 월 묶음 calendars/{yyyy-mm} 다시 만들기 (db.md 2-2).
@@ -28,6 +29,8 @@ export async function rebuildCalendars(months: Iterable<string>): Promise<void> 
           // 목록 카드 표시·필터용 (2026-12-18). 없으면 넣지 않음
           ...(d.entry ? { entry: d.entry } : {}),
           ...(d.admission ? { admission: d.admission } : {}),
+          // 언어별 제목 (다국어 2단계, 2026-12-18). 번역 전이면 넣지 않음 → 앱은 원문
+          ...(Object.keys(i18nTitles(d.i18n)).length ? { i18n: i18nTitles(d.i18n) } : {}),
         };
       })
       .sort((a, b) => a.startDate.localeCompare(b.startDate) || a.title.localeCompare(b.title));

@@ -299,13 +299,21 @@ export async function collectExhibitionsOnce(opts: {
         result.unchanged++;
         continue;
       }
-      writer.update(snap.ref, { ...forWrite(fields, true), updatedAt: FieldValue.serverTimestamp(), updatedBy: JOB });
+      // 제목·운영 시간이 바뀌면 다시 번역 (FN-06)
+      const retranslate = old.title !== fields.title || (old.openingHours ?? null) !== fields.openingHours;
+      writer.update(snap.ref, {
+        ...forWrite(fields, true),
+        ...(retranslate ? { needsTranslation: true } : {}),
+        updatedAt: FieldValue.serverTimestamp(),
+        updatedBy: JOB,
+      });
       for (const m of [...(old.months ?? []), ...fields.months]) months.add(m);
       result.updated++;
     } else {
       writer.create(snap.ref, {
         ...forWrite(fields, false),
         status: "published",
+        needsTranslation: true, // FN-06이 번역
         createdAt: FieldValue.serverTimestamp(),
         updatedAt: FieldValue.serverTimestamp(),
         updatedBy: JOB,

@@ -115,7 +115,7 @@ String shareMessage(AppLocalizations l, EventDetail d) {
   String md(DateTime x) => '${years ? '${x.year}.' : ''}${x.month}.${x.day}';
   final e = d.summary;
   return [
-    l.shareHeader(e.title),
+    l.shareHeader(e.titleFor(l.localeName)),
     '📅 ${md(e.startDate)} ~ ${md(e.endDate)}',
     if (d.address.isNotEmpty) '📍 ${d.address}',
     '',

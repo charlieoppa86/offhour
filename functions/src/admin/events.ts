@@ -3,7 +3,9 @@ import { logger } from "firebase-functions";
 import { HttpsError, onCall } from "firebase-functions/https";
 import { defineSecret } from "firebase-functions/params";
 import { z } from "zod";
-import { EVENT_STATUSES, eventInputSchema } from "../../../shared/event-schema";
+import { EVENT_STATUSES, eventInputSchema, i18nEditsSchema, type I18nEdits } from "../../../shared/event-schema";
+import { translateNow } from "../jobs/translate-events";
+import type { I18n, I18nManual } from "../lib/translate";
 import { regionFromArea } from "../../../shared/region-areas";
 import { requireAdmin } from "../lib/auth";
 import { rebuildCalendars } from "../lib/calendars";
@@ -28,7 +30,24 @@ export const saveRequestSchema = z.object({
   event: z.record(z.string(), z.unknown()).transform((e) =>
     Object.fromEntries(Object.entries(e).map(([k, v]) => [k, v ?? ""])),
   ),
+  /** 관리자가 고친 번역 (다국어 2단계). 보낸 언어만 */
+  i18n: i18nEditsSchema.nullish().transform((v) => v ?? undefined),
 });
+
+/** 관리자가 고친 번역을 기존 번역·직접 고침 표시에 합침 (순수 함수, 테스트용 export) */
+export function applyI18nEdits(existing: I18n = {}, manual: I18nManual = {}, edits: I18nEdits = {}) {
+  const i18n: I18n = { ...existing };
+  const nextManual: I18nManual = { ...manual };
+  for (const [lang, edit] of Object.entries(edits) as [keyof I18n, NonNullable<I18nEdits[keyof I18nEdits]>][]) {
+    if (!edit.title) {
+      delete nextManual[lang]; // 비우면 다시 자동 번역
+      continue;
+    }
+    i18n[lang] = { title: edit.title, ...(edit.openingHours ? { openingHours: edit.openingHours } : {}) };
+    nextManual[lang] = true;
+  }
+  return { i18n, i18nManual: nextManual };
+}
 
 /**
  * ADM-01 행사 등록·수정 (api.md 5-2).
@@ -80,7 +99,13 @@ export const adminSaveEvent = onCall({ secrets: [KAKAO_REST_KEY] }, async (reque
     const optional = Object.fromEntries(
       OPTIONAL_FIELDS.map((k) => [k, input[k] ?? FieldValue.delete()]),
     );
-    await ref.update({ ...computed, ...optional, ...geoField(geo, snap.get("address") !== input.address) });
+    await ref.update({
+      ...computed,
+      ...optional,
+      ...geoField(geo, snap.get("address") !== input.address),
+      ...applyI18nEdits(snap.get("i18n"), snap.get("i18nManual"), req.data.i18n),
+    });
+    await translateNow(ref); // 직접 고친 언어는 두고 나머지를 지금 번역 (실패하면 FN-06이 다시)
     await rebuildCalendars([...oldMonths, ...months]);
     return result(eventId, geo, input.region);
   }
@@ -95,8 +120,10 @@ export const adminSaveEvent = onCall({ secrets: [KAKAO_REST_KEY] }, async (reque
     ...geoField(geo, false),
     source: "manual",
     status: "published",
+    ...applyI18nEdits({}, {}, req.data.i18n),
     createdAt: FieldValue.serverTimestamp(),
   });
+  await translateNow(ref);
   await rebuildCalendars(months);
   return result(ref.id, geo, input.region);
 });
