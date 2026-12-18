@@ -107,5 +107,6 @@ test("첫 화면에만 검색엔진 소유 확인 태그", () => {
   const all = upcomingItems(ITEMS, TODAY);
   const home = renderHome(all, TODAY);
   if (SITE.verification.google) assert.ok(home.includes(`<meta name="google-site-verification" content="${SITE.verification.google}">`));
+  if (SITE.verification.naver) assert.ok(home.includes(`<meta name="naver-site-verification" content="${SITE.verification.naver}">`));
   assert.ok(!renderListPage(all, "popup", undefined, TODAY).includes("site-verification"));
 });

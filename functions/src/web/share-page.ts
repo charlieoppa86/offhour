@@ -21,7 +21,7 @@ export const SITE = {
   /** 검색엔진 소유 확인 태그 값 (첫 화면 <head>에 들어감, docs/aso.md 5절) */
   verification: {
     google: "wsu-pv6YSt0IwmOoprLFDiJtY9wW1OSzFACz5ArMM-4",
-    naver: "",
+    naver: "1cf2306165b7fe8fad6d19a180b10831290d9ba7",
   },
 } as const;
 
