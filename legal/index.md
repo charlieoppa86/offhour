@@ -8,6 +8,7 @@ permalink: /
 - [이용약관](./terms/)
 - [개인정보 처리방침](./privacy/)
 - [데이터 출처](./sources/)
+- English: [Terms](./en/terms/) · [Privacy Policy](./en/privacy/) · [Data Sources](./en/sources/)
 
 ## 문의·지원
 

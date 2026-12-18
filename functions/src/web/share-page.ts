@@ -3,6 +3,18 @@ import { logger } from "firebase-functions";
 import { onRequest } from "firebase-functions/https";
 import regionsJson from "../../../shared/regions.json";
 import { seoulToday } from "../jobs/seoul-events";
+import {
+  alternateLinks,
+  CATEGORY_I18N,
+  HTML_LANG,
+  I18N_KEY,
+  langPrefix,
+  OG_LOCALE,
+  REGION_I18N,
+  splitLang,
+  WEB_TEXT,
+  type WebLang,
+} from "./web-i18n";
 
 /**
  * WEB-01 공유 페이지 `/e/{eventId}` (api.md 4절).
@@ -45,9 +57,27 @@ export type ShareEvent = {
   imageUrl?: string;
   officialUrl?: string;
   sourceName: string;
+  /** 행사 문서 i18n (다국어 2단계): {en: {title, openingHours}} */
+  i18n?: Record<string, { title?: string; openingHours?: string } | undefined>;
 };
 
-export type RelatedEvent = Pick<ShareEvent, "id" | "title" | "category" | "startDate" | "endDate" | "imageUrl">;
+/** 월 묶음 요약 (i18n은 언어별 제목 {en: "..."}) */
+export type RelatedEvent = Pick<ShareEvent, "id" | "title" | "category" | "startDate" | "endDate" | "imageUrl"> & {
+  i18n?: Record<string, string | undefined>;
+};
+
+/** 웹 언어로 보여 줄 행사 제목·운영 시간 (번역이 없으면 원문) */
+export function localized(e: ShareEvent, lang: WebLang): { title: string; openingHours?: string } {
+  const key = I18N_KEY[lang];
+  const t = key ? e.i18n?.[key] : undefined;
+  return { title: t?.title || e.title, openingHours: e.openingHours ? t?.openingHours || e.openingHours : undefined };
+}
+
+/** 월 묶음 요약의 웹 언어 제목 */
+export function localizedTitle(r: { title: string; i18n?: Record<string, string | undefined> }, lang: WebLang): string {
+  const key = I18N_KEY[lang];
+  return (key && r.i18n?.[key]) || r.title;
+}
 
 /** HTML 글자·속성 값 이스케이프. 행사 정보는 공공 API·관리자 입력이라 그대로 넣지 않습니다. */
 export function esc(s: string): string {
@@ -89,26 +119,30 @@ function daysBetween(a: string, b: string): number {
 }
 
 /** 상태 배지: 시작 전 / D-n / 오늘 마감 / 끝난 행사 */
-export function badge(e: Pick<ShareEvent, "startDate" | "endDate">, today: string): string {
-  if (e.endDate < today) return "끝난 행사";
-  if (e.startDate > today) return `${md(e.startDate)} 시작`;
+export function badge(e: Pick<ShareEvent, "startDate" | "endDate">, today: string, lang: WebLang = "ko"): string {
+  const t = WEB_TEXT[lang];
+  if (e.endDate < today) return t.badgeEnded;
+  if (e.startDate > today) return t.badgeStarts(md(e.startDate));
   const left = daysBetween(today, e.endDate);
-  return left === 0 ? "오늘 마감" : `D-${left}`;
+  return left === 0 ? t.badgeEndsToday : `D-${left}`;
 }
 
-export const CATEGORY_NAMES: Record<ShareEvent["category"], string> = { popup: "팝업", exhibition: "전시", fair: "박람회" };
-export const categoryName = (c: ShareEvent["category"]) => CATEGORY_NAMES[c] ?? "팝업";
+export const CATEGORY_NAMES: Record<ShareEvent["category"], string> = CATEGORY_I18N.ko;
+export const categoryName = (c: ShareEvent["category"], lang: WebLang = "ko") =>
+  CATEGORY_I18N[lang][c] ?? CATEGORY_I18N[lang].popup;
+export const regionName = (code: string, lang: WebLang = "ko"): string | undefined => REGION_I18N[lang][code];
 
-export function pageTitle(e: ShareEvent): string {
-  const region = REGION_NAMES[e.region];
-  return `${e.title} ${region ? `${region} ` : ""}${categoryName(e.category)} (${period(e.startDate, e.endDate, "~")}) | 오프아워`;
+export function pageTitle(e: ShareEvent, lang: WebLang = "ko"): string {
+  const region = regionName(e.region, lang);
+  const { title } = localized(e, lang);
+  return `${title} ${region ? `${region} ` : ""}${categoryName(e.category, lang)} (${period(e.startDate, e.endDate, "~")}) | ${WEB_TEXT[lang].appName}`;
 }
 
-export function pageDescription(e: ShareEvent): string {
+export function pageDescription(e: ShareEvent, lang: WebLang = "ko"): string {
   return [
     period(e.startDate, e.endDate),
     e.address,
-    e.openingHours,
+    localized(e, lang).openingHours,
   ].filter(Boolean).join(" · ");
 }
 
@@ -146,18 +180,18 @@ export function storeRedirect(userAgent: string | undefined, from?: string): str
  * 설치 버튼 하나: /app 으로 보내 서버가 기기에 맞는 스토어로 연결 (iPhone·iPad → App Store, Android → Google Play).
  * PC에서는 /app 이 두 스토어 버튼 페이지를 보여 줌. [from]은 설치 경로 구분 (share: 공유 페이지, web: 검색 목록)
  */
-export function storeButtons(from = "web"): string {
+export function storeButtons(from = "web", lang: WebLang = "ko"): string {
   if (!appStoreUrl() && !playStoreUrl()) return "";
-  return `<a class="btn primary" href="/app?from=${encodeURIComponent(from)}">오프아워 앱 받기</a>`;
+  return `<a class="btn primary" href="/app?from=${encodeURIComponent(from)}">${esc(WEB_TEXT[lang].getApp)}</a>`;
 }
 
 /** 두 스토어 버튼 (PC에서 /app 을 열었을 때) */
-export function bothStoreButtons(from?: string): string {
+export function bothStoreButtons(from?: string, lang: WebLang = "ko"): string {
   const ios = appStoreUrl();
   const android = playStoreUrl(from);
   return [
-    ios ? `<a class="btn primary" href="${esc(ios)}">App Store에서 받기</a>` : "",
-    android ? `<a class="btn" href="${esc(android)}">Google Play에서 받기</a>` : "",
+    ios ? `<a class="btn primary" href="${esc(ios)}">${esc(WEB_TEXT[lang].appStore)}</a>` : "",
+    android ? `<a class="btn" href="${esc(android)}">${esc(WEB_TEXT[lang].googlePlay)}</a>` : "",
   ].join("");
 }
 
@@ -208,9 +242,15 @@ footer{padding:24px 20px 0;color:#8B8B94;font-size:12px}
 footer a{color:#8B8B94}
 `;
 
-export function shell(opts: { title: string; head: string; body: string }): string {
+/** 법적 문서 주소: 한국어 원문, 그 밖은 영문판 (legal/en) */
+export const legalUrl = (doc: "sources" | "terms" | "privacy", lang: WebLang = "ko") =>
+  `${SITE.legalBase}${lang === "ko" ? "" : "/en"}/${doc}/`;
+
+export function shell(opts: { title: string; head: string; body: string; lang?: WebLang }): string {
+  const lang = opts.lang ?? "ko";
+  const t = WEB_TEXT[lang];
   return `<!doctype html>
-<html lang="ko">
+<html lang="${HTML_LANG[lang]}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -221,11 +261,11 @@ ${opts.head}
 </head>
 <body>
 <main>
-<header><img src="/brand/app-icon.png" width="28" height="28" alt=""><a href="/">오프아워</a></header>
+<header><img src="/brand/app-icon.png" width="28" height="28" alt=""><a href="${langPrefix(lang) || "/"}">${esc(t.appName)}</a></header>
 ${opts.body}
 <footer>
-행사 정보는 공식 채널과 공공데이터를 바탕으로 정리했어요. 방문 전 공식 채널에서 한 번 더 확인해 주세요.<br>
-<a href="${SITE.legalBase}/sources/">데이터 출처</a> · <a href="${SITE.legalBase}/terms/">이용약관</a> · <a href="${SITE.legalBase}/privacy/">개인정보 처리방침</a>
+${esc(t.footer)}<br>
+<a href="${legalUrl("sources", lang)}">${esc(t.dataSources)}</a> · <a href="${legalUrl("terms", lang)}">${esc(t.terms)}</a> · <a href="${legalUrl("privacy", lang)}">${esc(t.privacy)}</a>
 </footer>
 </main>
 </body>
@@ -235,27 +275,33 @@ ${opts.body}
 /** JSON-LD 안에 `</script>`가 끼어들지 않게 `<`를 유니코드로 */
 export const jsonLd = (data: unknown) => JSON.stringify(data).replace(/</g, "\\u003c");
 
-/** 행사 페이지 HTML. 순수 함수라 테스트에서 바로 확인합니다. */
-export function renderEventPage(e: ShareEvent, today: string, related: RelatedEvent[] = []): string {
-  const url = `${SITE.origin}/e/${encodeURIComponent(e.id)}`;
-  const title = pageTitle(e);
-  const description = pageDescription(e);
+/** 행사 페이지 HTML. 순수 함수라 테스트에서 바로 확인합니다. [lang]: 웹 언어 (한국어는 /e/{id}, 그 밖은 /en/e/{id} 등) */
+export function renderEventPage(e: ShareEvent, today: string, related: RelatedEvent[] = [], lang: WebLang = "ko"): string {
+  const t = WEB_TEXT[lang];
+  const pre = langPrefix(lang);
+  const path = `/e/${encodeURIComponent(e.id)}`;
+  const url = `${SITE.origin}${pre}${path}`;
+  const { title: name, openingHours } = localized(e, lang);
+  const title = pageTitle(e, lang);
+  const description = pageDescription(e, lang);
   const image = safeUrl(e.imageUrl, true);
   const ogImage = image ?? `${SITE.origin}/brand/app-icon.png`;
   const official = safeUrl(e.officialUrl);
   const ended = e.endDate < today;
-  const region = REGION_NAMES[e.region];
-  const status = badge(e, today);
+  const region = regionName(e.region, lang);
+  const category = categoryName(e.category, lang);
+  const status = badge(e, today, lang);
   const q = encodeURIComponent(e.address || e.title);
 
   const head = [
     `<meta name="description" content="${esc(description)}">`,
     `<link rel="canonical" href="${esc(url)}">`,
+    alternateLinks(SITE.origin, path),
     `<meta property="og:type" content="website">`,
-    `<meta property="og:site_name" content="오프아워">`,
-    `<meta property="og:locale" content="ko_KR">`,
+    `<meta property="og:site_name" content="${esc(t.appName)}">`,
+    `<meta property="og:locale" content="${OG_LOCALE[lang]}">`,
     `<meta property="og:url" content="${esc(url)}">`,
-    `<meta property="og:title" content="${esc(`${e.title} (${period(e.startDate, e.endDate, "~")})`)}">`,
+    `<meta property="og:title" content="${esc(`${name} (${period(e.startDate, e.endDate, "~")})`)}">`,
     `<meta property="og:description" content="${esc(description)}">`,
     `<meta property="og:image" content="${esc(ogImage)}">`,
     `<meta name="twitter:card" content="summary_large_image">`,
@@ -263,7 +309,7 @@ export function renderEventPage(e: ShareEvent, today: string, related: RelatedEv
     `<script type="application/ld+json">${jsonLd({
       "@context": "https://schema.org",
       "@type": "Event",
-      name: e.title,
+      name,
       startDate: e.startDate,
       endDate: e.endDate,
       eventStatus: "https://schema.org/EventScheduled",
@@ -271,55 +317,65 @@ export function renderEventPage(e: ShareEvent, today: string, related: RelatedEv
       location: { "@type": "Place", name: e.address, address: e.address },
       ...(image ? { image: [image] } : {}),
       ...(e.brand ? { organizer: { "@type": "Organization", name: e.brand } } : {}),
+      inLanguage: HTML_LANG[lang],
       url,
     })}</script>`,
     `<script type="application/ld+json">${jsonLd({
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",
       itemListElement: [
-        { "@type": "ListItem", position: 1, name: "오프아워", item: `${SITE.origin}/` },
-        { "@type": "ListItem", position: 2, name: `서울 ${categoryName(e.category)}`, item: `${SITE.origin}/${e.category}` },
-        ...(region ? [{ "@type": "ListItem", position: 3, name: `${region} ${categoryName(e.category)}`, item: `${SITE.origin}/${e.category}/${e.region}` }] : []),
-        { "@type": "ListItem", position: region ? 4 : 3, name: e.title, item: url },
+        { "@type": "ListItem", position: 1, name: t.appName, item: `${SITE.origin}${pre || ""}/` },
+        { "@type": "ListItem", position: 2, name: `${t.seoul} ${category}`, item: `${SITE.origin}${pre}/${e.category}` },
+        ...(region ? [{ "@type": "ListItem", position: 3, name: t.regionCategory(region, category), item: `${SITE.origin}${pre}/${e.category}/${e.region}` }] : []),
+        { "@type": "ListItem", position: region ? 4 : 3, name, item: url },
       ],
     })}</script>`,
   ].filter(Boolean).join("\n");
 
   const rows = [
-    ["기간", period(e.startDate, e.endDate)],
-    ["장소", e.address],
-    ["운영 시간", e.openingHours ?? "공식 채널에서 확인해 주세요"],
-    ["정보 출처", e.sourceName],
+    [t.period, period(e.startDate, e.endDate)],
+    [t.place, e.address],
+    [t.hours, openingHours ?? t.hoursUnknown],
+    [t.source, e.sourceName],
   ].filter(([, v]) => v);
 
   const relatedHtml = ended && related.length > 0
-    ? `<h2 style="font-size:17px;margin:0">${esc(region ?? "같은 지역")}에서 지금 열리는 행사</h2>
-<ul class="related">${related.map((r) => `<li><a href="/e/${encodeURIComponent(r.id)}">${esc(r.title)}<small>${categoryName(r.category)} · ${period(r.startDate, r.endDate)}</small></a></li>`).join("")}</ul>`
+    ? `<h2 style="font-size:17px;margin:0">${esc(t.relatedHeading(region))}</h2>
+<ul class="related">${related.map((r) => `<li><a href="${pre}/e/${encodeURIComponent(r.id)}">${esc(localizedTitle(r, lang))}<small>${categoryName(r.category, lang)} · ${period(r.startDate, r.endDate)}</small></a></li>`).join("")}</ul>`
     : "";
 
-  const body = `${image ? `<img class="hero" src="${esc(image)}" width="480" height="600" alt="${esc(e.title)} 대표 이미지">` : ""}
+  // 지도: 외국어 사용자는 Google 지도를 먼저 (네이버·카카오는 영어 지원이 약함)
+  const naver = `<a class="btn" href="https://map.naver.com/p/search/${q}">${esc(t.naverMap)}</a>`;
+  const kakao = `<a class="btn" href="https://map.kakao.com/?q=${q}">${esc(t.kakaoMap)}</a>`;
+  const google = `<a class="btn" href="https://www.google.com/maps/search/?api=1&amp;query=${q}">${esc(t.googleMap)}</a>`;
+  const maps = lang === "ko" ? naver + kakao : google + naver;
+
+  const hot = status.startsWith("D-") || status === t.badgeEndsToday;
+  const body = `${image ? `<img class="hero" src="${esc(image)}" width="480" height="600" alt="${esc(t.imageAlt(name))}">` : ""}
 <div class="body">
-<div class="chips"><a class="chip" href="/${e.category}">${categoryName(e.category)}</a>${region ? `<a class="chip" href="/${e.category}/${encodeURIComponent(e.region)}">${esc(region)}</a>` : ""}<span class="chip ${ended ? "ended" : status.startsWith("D-") || status === "오늘 마감" ? "hot" : ""}">${esc(status)}</span></div>
-<h1>${esc(e.title)}</h1>
+<div class="chips"><a class="chip" href="${pre}/${e.category}">${category}</a>${region ? `<a class="chip" href="${pre}/${e.category}/${encodeURIComponent(e.region)}">${esc(region)}</a>` : ""}<span class="chip ${ended ? "ended" : hot ? "hot" : ""}">${esc(status)}</span></div>
+<h1>${esc(name)}</h1>
 ${e.brand ? `<p class="brand">${esc(e.brand)}</p>` : `<div style="height:14px"></div>`}
-${ended ? `<p class="notice">끝난 행사예요. 오프아워 앱에서 지금 열리는 전시·팝업을 찾아보세요.</p>` : ""}
+${ended ? `<p class="notice">${esc(t.endedNotice)}</p>` : ""}
 <dl>${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
-${official ? `<p style="margin:0 0 16px"><a href="${esc(official)}" rel="nofollow noopener" target="_blank">공식 페이지 열기 ↗</a></p>` : ""}
-${ended ? "" : `<div class="maps"><a class="btn" href="https://map.naver.com/p/search/${q}">네이버 지도</a><a class="btn" href="https://map.kakao.com/?q=${q}">카카오맵</a></div>`}
+${official ? `<p style="margin:0 0 16px"><a href="${esc(official)}" rel="nofollow noopener" target="_blank">${esc(t.officialPage)}</a></p>` : ""}
+${ended ? "" : `<div class="maps">${maps}</div>`}
 ${relatedHtml}
-<div class="cta">${storeButtons("share")}</div>
+<div class="cta">${storeButtons("share", lang)}</div>
 </div>`;
 
-  return shell({ title, head, body });
+  return shell({ title, head, body, lang });
 }
 
-export function renderNotFound(): string {
+export function renderNotFound(lang: WebLang = "ko"): string {
+  const t = WEB_TEXT[lang];
   return shell({
-    title: "찾을 수 없는 행사예요 | 오프아워",
+    title: `${t.notFoundTitle} | ${t.appName}`,
     head: `<meta name="robots" content="noindex">`,
-    body: `<div class="body"><h1>찾을 수 없는 행사예요</h1>
-<p class="brand">행사가 내려갔거나 주소가 바뀌었을 수 있어요.</p>
-<div class="cta">${storeButtons("share")}</div></div>`,
+    body: `<div class="body"><h1>${esc(t.notFoundTitle)}</h1>
+<p class="brand">${esc(t.notFoundBody)}</p>
+<div class="cta">${storeButtons("share", lang)}</div></div>`,
+    lang,
   });
 }
 
@@ -342,6 +398,7 @@ export function toShareEvent(id: string, d: Record<string, unknown> | undefined)
     imageUrl: str("imageUrl"),
     officialUrl: str("officialUrl"),
     sourceName: str("sourceName") ?? "",
+    ...(d.i18n && typeof d.i18n === "object" ? { i18n: d.i18n as ShareEvent["i18n"] } : {}),
   };
 }
 
@@ -356,11 +413,13 @@ async function relatedOngoing(e: ShareEvent, today: string): Promise<RelatedEven
 }
 
 export const ssrEvent = onRequest({ memory: "256MiB", concurrency: 40 }, async (req, res) => {
-  const id = decodeURIComponent(req.path.replace(/^\/e\//, "").replace(/\/$/, ""));
+  // "/e/{id}" 또는 "/en/e/{id}" 등 (다국어 4단계)
+  const { lang, rest } = splitLang(req.path);
+  const id = decodeURIComponent(rest.replace(/^\/e\//, "").replace(/\/$/, ""));
   res.set("Content-Type", "text/html; charset=utf-8");
   const notFound = () => {
     res.set("Cache-Control", "public, max-age=60, s-maxage=300");
-    res.status(404).send(renderNotFound());
+    res.status(404).send(renderNotFound(lang));
   };
   if (req.method !== "GET" && req.method !== "HEAD") {
     res.status(405).send("");
@@ -374,10 +433,10 @@ export const ssrEvent = onRequest({ memory: "256MiB", concurrency: 40 }, async (
     const today = seoulToday();
     const related = event.endDate < today ? await relatedOngoing(event, today) : [];
     res.set("Cache-Control", "public, max-age=300, s-maxage=3600");
-    res.status(200).send(renderEventPage(event, today, related));
+    res.status(200).send(renderEventPage(event, today, related, lang));
   } catch (err) {
     logger.error("공유 페이지 만들기 실패", { id, err: String(err) });
     res.set("Cache-Control", "no-store");
-    res.status(500).send(renderNotFound());
+    res.status(500).send(renderNotFound(lang));
   }
 });

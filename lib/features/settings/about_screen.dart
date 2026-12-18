@@ -58,9 +58,18 @@ class AboutScreen extends ConsumerWidget {
         children: [
           ListTile(title: Text(context.l10n.version), trailing: Text(version)),
           const Divider(height: 1),
-          doc(context.l10n.terms, AppLinks.terms),
-          doc(context.l10n.privacyPolicy, AppLinks.privacy),
-          doc(context.l10n.dataSources, AppLinks.sources),
+          doc(
+            context.l10n.terms,
+            AppLinks.legal('terms', context.l10n.localeName),
+          ),
+          doc(
+            context.l10n.privacyPolicy,
+            AppLinks.legal('privacy', context.l10n.localeName),
+          ),
+          doc(
+            context.l10n.dataSources,
+            AppLinks.legal('sources', context.l10n.localeName),
+          ),
           ListTile(
             title: Text(context.l10n.openSourceLicenses),
             trailing: const Icon(Symbols.chevron_right),

@@ -33,6 +33,6 @@ void main() {
   test('공유 문구는 보내는 사람의 앱 언어로 (영어)', () {
     final text = shareMessage(en, detail('2026-12-01', '2026-12-20'));
     expect(text, startsWith('[OFFHOUR] 행사 long'));
-    expect(text, contains('Details 👉 https://offhour-2026.web.app/e/long'));
+    expect(text, contains('Details 👉 https://offhour-2026.web.app/en/e/long'));
   });
 }

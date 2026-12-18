@@ -121,6 +121,6 @@ String shareMessage(AppLocalizations l, EventDetail d) {
     '📅 ${md(e.startDate)} ~ ${md(e.endDate)}',
     if (d.address.isNotEmpty) '📍 ${d.address}',
     '',
-    l.shareMore(AppLinks.eventShare(e.id).toString()),
+    l.shareMore(AppLinks.eventShare(e.id, localeName: l.localeName).toString()),
   ].join('\n');
 }

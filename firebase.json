@@ -66,6 +66,90 @@
           }
         },
         {
+          "source": "/en/e/**",
+          "function": {
+            "functionId": "ssrEvent",
+            "region": "asia-northeast3"
+          }
+        },
+        {
+          "source": "/ja/e/**",
+          "function": {
+            "functionId": "ssrEvent",
+            "region": "asia-northeast3"
+          }
+        },
+        {
+          "source": "/zh-hans/e/**",
+          "function": {
+            "functionId": "ssrEvent",
+            "region": "asia-northeast3"
+          }
+        },
+        {
+          "source": "/zh-hant/e/**",
+          "function": {
+            "functionId": "ssrEvent",
+            "region": "asia-northeast3"
+          }
+        },
+        {
+          "source": "/en",
+          "function": {
+            "functionId": "ssrList",
+            "region": "asia-northeast3"
+          }
+        },
+        {
+          "source": "/en/**",
+          "function": {
+            "functionId": "ssrList",
+            "region": "asia-northeast3"
+          }
+        },
+        {
+          "source": "/ja",
+          "function": {
+            "functionId": "ssrList",
+            "region": "asia-northeast3"
+          }
+        },
+        {
+          "source": "/ja/**",
+          "function": {
+            "functionId": "ssrList",
+            "region": "asia-northeast3"
+          }
+        },
+        {
+          "source": "/zh-hans",
+          "function": {
+            "functionId": "ssrList",
+            "region": "asia-northeast3"
+          }
+        },
+        {
+          "source": "/zh-hans/**",
+          "function": {
+            "functionId": "ssrList",
+            "region": "asia-northeast3"
+          }
+        },
+        {
+          "source": "/zh-hant",
+          "function": {
+            "functionId": "ssrList",
+            "region": "asia-northeast3"
+          }
+        },
+        {
+          "source": "/zh-hant/**",
+          "function": {
+            "functionId": "ssrList",
+            "region": "asia-northeast3"
+          }
+        },
+        {
           "source": "/",
           "function": {
             "functionId": "ssrList",
