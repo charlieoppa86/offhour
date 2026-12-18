@@ -14,6 +14,7 @@ import '../submit/submission_gateway.dart';
 import 'push_gateway.dart';
 import 'push_inbox_store.dart';
 import 'push_message.dart';
+import '../../core/app_language.dart';
 
 /// 구독 단위 (docs/architecture.md 3절 "푸시 구독 지도")
 ///   설정 "받은 알림" 줄 ....... pushUnreadCountProvider
@@ -28,6 +29,11 @@ const pushTopicAll = 'all';
 
 /// 관심 지역 새 행사 토픽 (광고성 정보 포함 가능 → LS-16을 켠 사람만)
 String regionTopic(String code) => 'region-$code';
+
+/// 언어별 토픽 (다국어 3단계, 2026-12-18): 한국어는 예전 이름 그대로, 그 밖은 "-en"·"-ja"·"-zh"·"-zh_Hant"를 붙임.
+/// 관리자가 한국어로 보내면 서버가 번역해 언어별 토픽에도 보냅니다 (shared/push-schema.ts `langTopic`).
+String langTopic(String base, String lang) =>
+    lang == 'ko' ? base : '$base-$lang';
 
 // ---------------------------------------------------------------------------
 // 받은 알림함 (PUSH-02)
@@ -121,12 +127,16 @@ final pushTopicsProvider = Provider<ISet<String>?>((ref) {
   };
   if (granted == null) return null;
   if (!granted) return const ISetConst({});
+  final lang = ref.watch(l10nProvider).localeName;
   if (!ref.watch(regionNewsEnabledProvider)) {
-    return const ISetConst({pushTopicAll});
+    return {langTopic(pushTopicAll, lang)}.lock;
   }
   final regions = ref.watch(selectedRegionsProvider);
   final codes = regions.isEmpty ? Regions.names.keys : regions;
-  return {pushTopicAll, for (final c in codes) regionTopic(c)}.lock;
+  return {
+    langTopic(pushTopicAll, lang),
+    for (final c in codes) langTopic(regionTopic(c), lang),
+  }.lock;
 });
 
 /// 구독 중인 토픽(LS-17)과 비교해 바뀐 것만 구독·해지합니다.

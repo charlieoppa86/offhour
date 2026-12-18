@@ -9,6 +9,7 @@ import '../../core/providers.dart';
 import '../notifications/notification_gateways.dart';
 import '../notifications/notification_providers.dart';
 import '../push/push_gateway.dart';
+import '../../core/app_language.dart';
 
 /// 행사명 최대 길이 (firestore.rules·db.md 2-7과 같음)
 const submissionTitleMax = 50;
@@ -127,6 +128,14 @@ class PushTokenRegistrar {
   PushTokenRegistrar(this._ref);
   final Ref _ref;
 
+  String? _language() {
+    try {
+      return _ref.read(l10nProvider).localeName;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<bool> register() async {
     try {
       final uid = _ref.read(uidProvider).value;
@@ -138,6 +147,8 @@ class PushTokenRegistrar {
       await _ref.read(firestoreProvider).doc('users/$uid').set({
         'fcmFid': token,
         'fcmFidAt': FieldValue.serverTimestamp(),
+        // 개별 푸시(제보 등록 알림) 언어 (다국어 3단계): ko·en·ja·zh·zh_Hant. 못 정하면 넣지 않음(서버는 한국어)
+        'lang': ?_language(),
       }, SetOptions(merge: true));
       return true;
     } catch (e) {

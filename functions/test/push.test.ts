@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isAdQuietHour, pushText, sendPushSchema } from "../../shared/push-schema";
-import { buildMessage } from "../src/admin/push";
+import { isAdQuietHour, langTopic, pushText, sendPushSchema } from "../../shared/push-schema";
+import { buildMessage, translatePush } from "../src/admin/push";
 
 const base = { title: "성수 새 팝업", body: "이번 주말 열려요" };
 
@@ -55,4 +55,17 @@ test("buildMessage: 앱이 쓰는 data·채널·백그라운드 깨우기", () =
   assert.deepEqual(m.data, { kind: "notice", link: "/event/e1" });
   assert.equal(m.android?.notification?.channelId, "news");
   assert.equal(m.apns?.payload?.aps?.contentAvailable, true);
+});
+
+test("언어별 토픽·광고 표시 (다국어 3단계): 한국어는 예전 이름, 외국어는 접미사와 그 언어 표시", async () => {
+  assert.equal(langTopic("all", "ko"), "all");
+  assert.equal(langTopic("region-seongsu", "zh_Hant"), "region-seongsu-zh_Hant");
+  const input = sendPushSchema.parse({ target: { kind: "topic", topic: "region-seongsu" }, title: "새 팝업", body: "성수에 열렸어요", ad: true });
+  assert.equal(input.translate, true);
+  assert.match(pushText(input, "en").title, /^\(Ad\) /);
+  assert.match(pushText(input, "ja").body, /配信停止/);
+  const translated = await translatePush(input, "en", async (texts) => texts.map((t) => `EN:${t}`));
+  assert.equal(translated.title, "EN:새 팝업");
+  assert.equal(buildMessage(translated, "en").notification?.title, "(Ad) EN:새 팝업");
+  assert.equal(await translatePush(input, "ko", async () => ["x", "y"]), input);
 });

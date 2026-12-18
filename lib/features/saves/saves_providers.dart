@@ -62,6 +62,7 @@ final savedEndingsProvider = StreamProvider<IList<SavedEnding>>((ref) {
                 eventId: d.id,
                 title: (d.data()['title'] as String?) ?? '찜한 행사',
                 endDate: SeoulTime.parseYmd(d.data()['endDate'] as String),
+                titles: EventSummary.parseTitles(d.data()['i18n']),
                 startDate: switch (d.data()['startDate']) {
                   final String s => SeoulTime.parseYmd(s),
                   _ => null,
@@ -113,6 +114,8 @@ class SavesController {
         'startDate': SeoulTime.formatYmd(e.startDate),
         'endDate': SeoulTime.formatYmd(e.endDate),
         'imageUrl': e.imageUrl,
+        // 언어별 제목: 찜 알림을 앱 언어로 보내려고 (다국어 3단계)
+        if (e.titles.isNotEmpty) 'i18n': e.titles.unlock,
         'savedAt': FieldValue.serverTimestamp(),
       }),
     );

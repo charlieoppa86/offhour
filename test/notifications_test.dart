@@ -1,3 +1,4 @@
+import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -37,6 +38,28 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => SeoulTime.clock = () => _now);
   tearDown(() => SeoulTime.clock = DateTime.now);
+
+  test('찜 알림 제목은 앱 언어 번역 제목, 없으면 원문 (다국어 3단계)', () {
+    final saved = [
+      SavedEnding(
+        eventId: 'a',
+        title: '치이카와 팝업',
+        endDate: SeoulTime.parseYmd('2026-12-31'),
+        titles: const IMapConst({'en': 'Chiikawa Pop-up'}),
+      ),
+    ];
+    final en = lookupAppLocalizations(const Locale('en'));
+    final ja = lookupAppLocalizations(const Locale('ja'));
+    expect(
+      endingReminders(saved, now: _now, l10n: en).single.title,
+      'Chiikawa Pop-up',
+    );
+    expect(
+      endingReminders(saved, now: _now, l10n: en).single.body,
+      'Ends in 3 days. Go before you miss it',
+    );
+    expect(endingReminders(saved, now: _now, l10n: ja).single.title, '치이카와 팝업');
+  });
 
   group('오픈 전날 알림 계산 (NOTI-02)', () {
     SavedEnding withStart(String id, String start, String end) => SavedEnding(

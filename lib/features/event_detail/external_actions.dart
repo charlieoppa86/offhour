@@ -67,14 +67,16 @@ enum MapApp {
   };
 
   /// iOS는 Apple 지도, 안드로이드는 Google 지도를 함께 보여 줍니다.
-  static List<MapApp> forPlatform(TargetPlatform platform) => [
-    naver,
-    kakao,
-    switch (platform) {
-      TargetPlatform.iOS || TargetPlatform.macOS => apple,
-      _ => google,
-    },
-  ];
+  /// 외국어 사용자([korean]=false)는 익숙한 Google 지도(·Apple 지도)를 먼저, 네이버·카카오는 뒤에 (다국어 3단계, 2026-12-18)
+  static List<MapApp> forPlatform(
+    TargetPlatform platform, {
+    bool korean = true,
+  }) {
+    final ios =
+        platform == TargetPlatform.iOS || platform == TargetPlatform.macOS;
+    if (korean) return [naver, kakao, ios ? apple : google];
+    return [google, if (ios) apple, naver, kakao];
+  }
 
   /// 앱으로 바로 여는 주소 (없으면 null → 웹 주소만)
   Uri? appUri(String query) => switch (this) {

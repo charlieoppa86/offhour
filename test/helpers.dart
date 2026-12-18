@@ -425,4 +425,10 @@ class FakeAnalytics implements Analytics {
   @override
   void notificationOpen(NotiOpenType type) =>
       logged.add('noti_open ${type.name}');
+
+  /// 사용자 속성 app_language (이벤트 목록과 따로)
+  String? language;
+
+  @override
+  void setLanguage(String lang) => language = lang;
 }

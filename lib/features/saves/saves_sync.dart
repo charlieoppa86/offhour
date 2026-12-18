@@ -36,6 +36,7 @@ class SavedEvent {
       startDate: SeoulTime.parseYmd(m['startDate'] as String),
       endDate: SeoulTime.parseYmd(m['endDate'] as String),
       imageUrl: m['imageUrl'] as String? ?? '',
+      titles: EventSummary.parseTitles(m['i18n']),
     ),
     change: SaveChange.parse(m['changed']),
     syncedAt: (m['syncedAt'] as Timestamp?)?.toDate(),
@@ -92,6 +93,9 @@ Map<String, Map<String, Object?>> syncUpdates(
             'changed': FieldValue.delete(),
           if (e.title != s.summary.title) 'title': e.title,
           if (e.imageUrl != s.summary.imageUrl) 'imageUrl': e.imageUrl,
+          // 번역이 생기거나 바뀌면 함께 (찜 알림 제목, 다국어 3단계)
+          if (e.titles.isNotEmpty && e.titles != s.summary.titles)
+            'i18n': e.titles.unlock,
         },
       },
   };

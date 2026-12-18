@@ -28,7 +28,8 @@ service cloud.firestore {
           && request.resource.data.eventId == eventId
           && request.resource.data.keys().hasOnly(
                ['eventId','title','category','region','startDate','endDate',
-                'imageUrl','address','savedAt','syncedAt','changed']);
+                'imageUrl','address','savedAt','syncedAt','changed',
+                'i18n']);  // i18n: 언어별 제목 {en: "..."} (찜 알림 제목, 다국어 3단계)
       }
     }
 

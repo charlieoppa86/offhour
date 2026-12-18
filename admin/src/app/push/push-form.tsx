@@ -64,6 +64,8 @@ export function PushForm() {
   const [linkKind, setLinkKind] = useState<LinkKind>("none");
   const [eventId, setEventId] = useState("");
   const [ad, setAd] = useState(false);
+  // 외국어 사용자(영어·일본어·중국어)에게도 자동 번역해서 보냄 (다국어 3단계)
+  const [translate, setTranslate] = useState(true);
   const [sending, setSending] = useState(false);
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
 
@@ -80,6 +82,7 @@ export function PushForm() {
     // undefined 키는 함수로 갈 때 null이 되므로 링크가 없으면 키를 빼고 보냅니다
     ...(link ? { link } : {}),
     ad: isAd,
+    translate,
   };
   const preview = pushText({ title: title.trim() || "제목", body: body.trim() || "내용", ad: isAd });
 
@@ -106,7 +109,8 @@ export function PushForm() {
     setSending(true);
     try {
       const res = await sendPush(input);
-      setMessage({ kind: res.result === "sent" ? "ok" : "error", text: RESULT_LABELS[res.result] });
+      const langs = res.result === "sent" && res.languages?.length ? ` · 번역해서 함께 보냄: ${res.languages.join(", ")}` : "";
+      setMessage({ kind: res.result === "sent" ? "ok" : "error", text: RESULT_LABELS[res.result] + langs });
       if (res.result === "sent") {
         setTitle("");
         setBody("");
@@ -194,6 +198,14 @@ export function PushForm() {
           </span>
         </label>
       )}
+
+      <label className="flex items-start gap-2 text-sm text-text2">
+        <input type="checkbox" className="mt-1" checked={translate} onChange={(e) => setTranslate(e.target.checked)} />
+        <span>
+          외국어 사용자에게도 자동 번역해서 보내기 (영어·일본어·중국어 간체·번체, 기계 번역).
+          {target === "user" ? " 받는 사람의 앱 언어로 번역해요." : " 한국어 사용자에게는 쓴 그대로 가요."}
+        </span>
+      </label>
 
       <div className="rounded-xl border border-line bg-surface2 p-4">
         <p className="mb-1 text-[13px] text-text3">미리 보기</p>

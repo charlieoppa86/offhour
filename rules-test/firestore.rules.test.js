@@ -171,6 +171,8 @@ describe('users/{uid}/saves: 본인 찜만', () => {
   test('문서 ID와 eventId가 다르거나, 정해진 칸 밖이면 거부', async () => {
     await assertFails(setDoc(doc(app(), 'users/u1/saves/ev1'), save('other')));
     await assertFails(setDoc(doc(app(), 'users/u1/saves/ev1'), { ...save(), hack: true }));
+    // 언어별 제목 (찜 알림 제목, 다국어 3단계)
+    await assertSucceeds(setDoc(doc(app(), 'users/u1/saves/ev1'), { ...save(), i18n: { en: 'Chiikawa Pop-up' } }));
   });
 
   test('API-010 비교 결과 쓰기 (기간 변경·내려감·다시 공개)', async () => {

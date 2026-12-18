@@ -430,7 +430,10 @@ class _DetailBody extends ConsumerWidget {
   /// C-11 지도 선택 (iOS는 액션 시트, 안드로이드는 바텀시트)
   Future<void> _directions(BuildContext context, WidgetRef ref) async {
     final platform = Theme.of(context).platform;
-    final apps = MapApp.forPlatform(platform);
+    final apps = MapApp.forPlatform(
+      platform,
+      korean: context.l10n.localeName == 'ko',
+    );
     final l10n = context.l10n;
     final title = Text(l10n.whichMap);
 

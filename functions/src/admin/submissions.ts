@@ -4,7 +4,7 @@ import { logger } from "firebase-functions";
 import { HttpsError, onCall } from "firebase-functions/https";
 import { resolveSubmissionSchema } from "../../../shared/event-schema";
 import { requireAdmin } from "../lib/auth";
-import { registeredMessage } from "../lib/korean";
+import { registeredPush } from "../lib/korean";
 
 /** 보낼 수 없는 주소라 지워야 하는 FCM 오류 */
 export const STALE_FID_CODES = new Set([
@@ -60,13 +60,14 @@ export const adminResolveSubmission = onCall(async (request): Promise<ResolveRes
   if (input.status === "rejected") return { status: "rejected" };
 
   const userRef = db.doc(`users/${submission.uid}`);
-  const fid = (await userRef.get()).get("fcmFid") as string | undefined;
+  const user = (await userRef.get()).data();
+  const fid = user?.fcmFid as string | undefined;
   if (!fid) return { status: "registered", push: "no-device" };
 
   try {
     await getMessaging().send({
       fid,
-      notification: { title: "오프아워", body: registeredMessage(submission.title) },
+      notification: registeredPush(user?.lang, submission.title), // 받는 사람 앱 언어로
       // 알림을 누르면 열 행사 (앱: lib/features/push/push_message.dart pushLinkFrom)
       data: { type: "submission_registered", eventId: input.eventId, link: `/event/${input.eventId}` },
       // content-available: 백그라운드에서도 앱을 깨워 받은 알림함에 기록 (누르지 않고 지워도 남음, push.ts와 같음)

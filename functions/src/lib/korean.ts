@@ -13,3 +13,19 @@ export function subjectParticle(word: string): string {
 export function registeredMessage(title: string): string {
   return `제보하신 ${title}${subjectParticle(title)} 등록됐어요`;
 }
+
+/** 제보 등록 알림 (다국어 3단계): 받는 사람 앱 언어(users.lang). 제목은 제보한 사람이 쓴 그대로 */
+export function registeredPush(lang: string | undefined, title: string): { title: string; body: string } {
+  switch (lang) {
+    case "en":
+      return { title: "OFFHOUR", body: `The event you suggested, "${title}", has been added` };
+    case "ja":
+      return { title: "OFFHOUR", body: `情報提供いただいた「${title}」が登録されました` };
+    case "zh":
+      return { title: "OFFHOUR", body: `你推荐的“${title}”已上线` };
+    case "zh_Hant":
+      return { title: "OFFHOUR", body: `你推薦的「${title}」已上線` };
+    default:
+      return { title: "오프아워", body: registeredMessage(title) };
+  }
+}

@@ -12,6 +12,7 @@ import '../core/providers.dart';
 import '../l10n/l10n.dart';
 import '../theme/offhour_theme.dart';
 import 'router.dart';
+import '../core/local_keys.dart';
 
 /// 앱 전체 토스트·푸시 배너를 띄우는 곳 (화면 전환과 상관없이 보임)
 final rootMessengerKey = GlobalKey<ScaffoldMessengerState>();
@@ -143,6 +144,13 @@ class _OffhourAppState extends ConsumerState<OffhourApp>
     );
     ref.listenManual(pushDeviceReadyProvider, (_, ready) {
       if (ready) center.registerDevice();
+    }, fireImmediately: true);
+    // 앱 언어가 바뀌면 개별 푸시 언어(users.lang)를 바로 다시 저장하고, 분석에 언어 기록 (다국어 3단계)
+    ref.listenManual(l10nProvider, (prev, next) {
+      ref.read(analyticsProvider).setLanguage(next.localeName);
+      if (prev == null || prev.localeName == next.localeName) return;
+      ref.read(sharedPreferencesProvider).remove(LocalKeys.pushFidDay);
+      if (ref.read(pushDeviceReadyProvider)) center.registerDevice();
     }, fireImmediately: true);
   }
 

@@ -27,6 +27,9 @@ abstract interface class Analytics {
 
   /// 알림을 눌러 앱으로 들어왔을 때 (`noti_open`). [type]: reminder(종료 알림) | push
   void notificationOpen(NotiOpenType type);
+
+  /// 사용자 속성 app_language (다국어, 언어별 재방문율을 보려고)
+  void setLanguage(String lang);
 }
 
 enum NotiOpenType { reminder, push }
@@ -69,6 +72,10 @@ class FirebaseAnalyticsGateway implements Analytics {
   void notificationOpen(NotiOpenType type) => _send(
     () => _a.logEvent(name: 'noti_open', parameters: {'type': type.name}),
   );
+
+  @override
+  void setLanguage(String lang) =>
+      _send(() => _a.setUserProperty(name: 'app_language', value: lang));
 }
 
 final analyticsProvider = Provider<Analytics>(

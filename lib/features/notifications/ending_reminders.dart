@@ -11,6 +11,7 @@ class SavedEnding {
     required this.title,
     required this.endDate,
     this.startDate,
+    this.titles = const IMapConst({}),
   });
 
   final String eventId;
@@ -22,16 +23,20 @@ class SavedEnding {
   /// 시작일 (오픈 전날 알림용, 2026-12-18). 찜 문서에 없으면 null
   final DateTime? startDate;
 
+  /// 언어별 제목 (다국어 3단계). 없으면 [title]
+  final IMap<String, String> titles;
+
   @override
   bool operator ==(Object other) =>
       other is SavedEnding &&
       other.eventId == eventId &&
       other.title == title &&
       other.endDate == endDate &&
-      other.startDate == startDate;
+      other.startDate == startDate &&
+      other.titles == titles;
 
   @override
-  int get hashCode => Object.hash(eventId, title, endDate, startDate);
+  int get hashCode => Object.hash(eventId, title, endDate, startDate, titles);
 }
 
 /// 예약할 알림 하나: 종료 3일 전(NOTI-01) 또는 오픈 전날(NOTI-02).
@@ -107,7 +112,7 @@ IList<EndingReminder> endingReminders(
         EndingReminder(
           id: reminderIdFor(s.eventId),
           eventId: s.eventId,
-          title: s.title,
+          title: s.titles[l10n.localeName] ?? s.title,
           body: l10n.reminderEndingBody,
           at: at,
           channelName: l10n.notiChannelName,
@@ -124,7 +129,7 @@ IList<EndingReminder> endingReminders(
           EndingReminder(
             id: openingReminderIdFor(s.eventId),
             eventId: s.eventId,
-            title: s.title,
+            title: s.titles[l10n.localeName] ?? s.title,
             body: l10n.reminderOpeningBody,
             at: at,
             channelName: l10n.notiChannelName,
