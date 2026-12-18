@@ -1,0 +1,2 @@
+/* 홈 화면 앱 이름 (영어 기기, 앱이 지원하지 않는 언어). 일본어·중국어는 이 파일 없이 Info.plist 기본값 OFFHOUR */
+"CFBundleDisplayName" = "OFFHOUR";
