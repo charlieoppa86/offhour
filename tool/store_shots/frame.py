@@ -1,6 +1,6 @@
 """스토어 스크린샷·그래픽 이미지: 시뮬레이터 캡처에 배경과 문구를 입힙니다.
 
-사용: python frame.py <캡처 폴더> <결과 폴더> <크기 종류>
+사용: python frame.py <캡처 폴더> <결과 폴더> <크기 종류> [언어: ko en ja zh zh_Hant]
       python frame.py feature <결과 폴더>          (Google Play 그래픽 이미지 1024x500)
 크기 종류:
   iphone          1320x2868  App Store iPhone 6.9인치
@@ -14,6 +14,7 @@
 필요: Pillow (pip install pillow)
 
 캡처 폴더 안의 파일 이름이 CAPTIONS에 있으면 그 문구를 붙이고, 이름 순서대로 번호를 매깁니다.
+언어(다국어 5단계)를 주면 CAPTIONS_I18N의 그 언어 문구와 그 언어 글꼴(일본어 히라기노, 중국어 헤이티·히라기노 GB, macOS 내장)을 씁니다.
 """
 
 import sys
@@ -27,6 +28,30 @@ FONT = ROOT / "assets/fonts/OffhourSans-Bold.otf"
 FONT_SUB = ROOT / "assets/fonts/OffhourSans-Medium.otf"
 APP_ICON = ROOT / "assets/brand/app-icon.png"
 STREET_BG = ROOT / "assets/brand/splash-bg.jpg"
+
+# 언어별 글꼴: (경로, 컬렉션 안 번호). 한국어·영어는 앱 글꼴. macOS 내장 글꼴이라 다른 컴퓨터에서는 경로를 바꿔야 할 수 있음
+SYSFONTS = Path("/System/Library/Fonts")
+LANG_FONTS = {
+    "ja": ((SYSFONTS / "ヒラギノ角ゴシック W6.ttc", 0), (SYSFONTS / "ヒラギノ角ゴシック W4.ttc", 0)),
+    "zh": ((SYSFONTS / "Hiragino Sans GB.ttc", 2), (SYSFONTS / "Hiragino Sans GB.ttc", 0)),
+    "zh_Hant": ((SYSFONTS / "STHeiti Medium.ttc", 0), (SYSFONTS / "STHeiti Light.ttc", 0)),
+}
+LANG = "ko"
+
+
+def title_font(size: int) -> ImageFont.FreeTypeFont:
+    if LANG in LANG_FONTS:
+        path, index = LANG_FONTS[LANG][0]
+        return ImageFont.truetype(str(path), size, index=index)
+    return ImageFont.truetype(str(FONT), size)
+
+
+def sub_font(size: int) -> ImageFont.FreeTypeFont:
+    if LANG in LANG_FONTS:
+        path, index = LANG_FONTS[LANG][1]
+        return ImageFont.truetype(str(path), size, index=index)
+    return ImageFont.truetype(str(FONT_SUB), size)
+
 
 INK = (15, 15, 18)
 LIME = (212, 255, 58)
@@ -73,6 +98,52 @@ CAPTIONS = {
     "15_day_sheet": ("날짜를 누르면", "그날 열린 곳이 쭉", "주말 계획이 쉬워져요"),
     "16_region": ("내가 가는 지역만", "골라서 보기", "회원가입 없이 바로 시작"),
 }
+
+# 다국어 5단계 (2026-12-18): 시연 앱 캡처(01~07)의 언어별 문구
+CAPTIONS_I18N = {
+    "en": {
+        "01_home_calendar": ("Seoul pop-ups & exhibitions", "on one calendar", "Seongsu, Yongsan, Hongdae and 8 more areas"),
+        "02_home_list": ("Only what's open today", "pick in a tap", "Sort by ending soon or newly opened"),
+        "03_event_detail": ("Dates, address & hours", "before you go", "Directions in Google Maps and easy sharing"),
+        "04_my_calendar": ("Save it and get", "a reminder before it ends", "Your own calendar, so you never miss out"),
+        "05_day_sheet": ("Tap a date", "see all that's open that day", "Weekend plans made easy"),
+        "06_exhibition_list": ("Exhibitions too", "just a swipe away", "Pop-ups and exhibitions in one tab"),
+        "07_onboarding_region": ("Pick the areas", "you actually visit", "No sign-up needed"),
+    },
+    "ja": {
+        "01_home_calendar": ("ソウルのポップアップ・展示", "カレンダー1枚で", "ソンス・ヨンサン・ホンデなど11エリア"),
+        "02_home_list": ("今日開催中だけ", "すぐに選べる", "終了が近い順・新着順で並べ替え"),
+        "03_event_detail": ("期間・住所・営業時間", "行く前にひと目で", "Googleマップで経路、共有もかんたん"),
+        "04_my_calendar": ("お気に入りに入れておけば", "終了前にお知らせ", "見逃す前にマイカレンダーへ"),
+        "05_day_sheet": ("日付をタップすると", "その日の開催中がずらり", "週末の計画がラクに"),
+        "06_exhibition_list": ("展示も", "スワイプですぐ", "ポップアップと展示をタブひとつで"),
+        "07_onboarding_region": ("よく行くエリアだけ", "選んで見る", "会員登録なしですぐ始められる"),
+    },
+    "zh": {
+        "01_home_calendar": ("首尔快闪店与展览", "一张日历全掌握", "圣水、龙山、弘大等11个地区"),
+        "02_home_list": ("只看今天开放的", "一键挑选", "按即将结束·最新开幕排序"),
+        "03_event_detail": ("日期·地址·营业时间", "出发前一目了然", "Google地图导航，一键分享"),
+        "04_my_calendar": ("收藏之后", "结束前提醒你", "别错过，存进我的日历"),
+        "05_day_sheet": ("点一下日期", "当天开放的全列出", "周末计划更轻松"),
+        "06_exhibition_list": ("展览也有", "滑一下就到", "快闪店和展览一个标签搞定"),
+        "07_onboarding_region": ("只选", "你常去的地区", "无需注册，马上开始"),
+    },
+    "zh_Hant": {
+        "01_home_calendar": ("首爾快閃店與展覽", "一張日曆全掌握", "聖水、龍山、弘大等11個地區"),
+        "02_home_list": ("只看今天開放的", "一鍵挑選", "依即將結束·最新開幕排序"),
+        "03_event_detail": ("日期·地址·營業時間", "出發前一目了然", "Google地圖導航，一鍵分享"),
+        "04_my_calendar": ("收藏之後", "結束前提醒你", "別錯過，存進我的日曆"),
+        "05_day_sheet": ("點一下日期", "當天開放的全列出", "週末計畫更輕鬆"),
+        "06_exhibition_list": ("展覽也有", "滑一下就到", "快閃店和展覽一個分頁搞定"),
+        "07_onboarding_region": ("只選", "你常去的地區", "無需註冊，馬上開始"),
+    },
+}
+
+
+def caption(stem: str):
+    """지금 언어의 문구 (한국어는 CAPTIONS)"""
+    return CAPTIONS_I18N[LANG].get(stem) if LANG in CAPTIONS_I18N else CAPTIONS.get(stem)
+
 
 FEATURE_SIZE = (1024, 500)
 FEATURE_TAGLINE = ("핫한 서울 팝업, 전시, 박람회", "정보를 한 번에!")
@@ -121,12 +192,12 @@ def frame_wide(shot: Path, size: tuple[int, int], lines: tuple[str, str, str]) -
     left = int(w * 0.07)
     room = x0 - bezel - left - int(w * 0.05)
     size_t = int(min(h * 0.09, room / max(len(lines[0]), len(lines[1]), 1) * 1.6))
-    title = ImageFont.truetype(str(FONT), size_t)
+    title = title_font(size_t)
     while max(draw.textlength(lines[0], font=title), draw.textlength(lines[1], font=title)) > room:
-        title = ImageFont.truetype(str(FONT), title.size - 4)
-    sub = ImageFont.truetype(str(FONT_SUB), max(24, int(title.size * 0.42)))
+        title = title_font(title.size - 4)
+    sub = sub_font(max(24, int(title.size * 0.42)))
     while draw.textlength(lines[2], font=sub) > room:
-        sub = ImageFont.truetype(str(FONT_SUB), sub.size - 2)
+        sub = sub_font(sub.size - 2)
     block = int(title.size * 1.22) * 2 + int(sub.size * 0.35) + sub.size
     y = (h - block) // 2
     for text, color in ((lines[0], LIME), (lines[1], WHITE)):
@@ -147,8 +218,13 @@ def frame(shot: Path, size: tuple[int, int], lines: tuple[str, str, str]) -> Ima
     # 은은한 라임 빛 (위쪽)
     glow(canvas, (-w * 0.3, -h * 0.25, w * 1.3, h * 0.35), 38, w // 6)
 
-    title = ImageFont.truetype(str(FONT), int(w * 0.085))
-    sub = ImageFont.truetype(str(FONT_SUB), int(w * 0.036))
+    title = title_font(int(w * 0.085))
+    sub = sub_font(int(w * 0.036))
+    # 긴 언어(영어 등)는 화면 폭의 90% 안에 들어올 때까지 줄임
+    while max(draw.textlength(lines[0], font=title), draw.textlength(lines[1], font=title)) > w * 0.9:
+        title = title_font(title.size - 4)
+    while draw.textlength(lines[2], font=sub) > w * 0.9:
+        sub = sub_font(sub.size - 2)
     top = int(h * 0.055)
     y = top
     for text, color in ((lines[0], LIME), (lines[1], WHITE)):
@@ -235,8 +311,8 @@ def feature(shot: Path | None = None) -> Image.Image:
     left = 64
     icon_size = 112
     icon = rounded(Image.open(APP_ICON).convert("RGB").resize((icon_size, icon_size), Image.LANCZOS), int(icon_size * 0.225))
-    name = ImageFont.truetype(str(FONT), 64)
-    tag = ImageFont.truetype(str(FONT), 38)
+    name = title_font(64)
+    tag = title_font(38)
 
     block_h = icon_size + 28 + name.size + 22 + int(tag.size * 1.3) * 2
     y = (h - block_h) // 2
@@ -266,7 +342,7 @@ def render(src_dir: Path, out_dir: Path, kind: str) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     n = 0
     for shot in sorted(src_dir.glob("*.png")):
-        lines = CAPTIONS.get(shot.stem)
+        lines = caption(shot.stem)
         if lines is None:
             print(f"문구 없음(건너뜀): {shot.name}")
             continue
@@ -302,10 +378,16 @@ def main() -> None:
         img.save(out_dir / "feature_graphic_1024x500.png", optimize=True)
         print("저장: feature_graphic_1024x500.png", img.size)
         return
-    if len(sys.argv) != 4:
+    if len(sys.argv) not in (4, 5):
         sys.exit(__doc__)
     src_dir, out_dir, kind = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3]
-    check_glyphs([t for lines in CAPTIONS.values() for t in lines])
+    global LANG
+    LANG = sys.argv[4] if len(sys.argv) == 5 else "ko"
+    if LANG != "ko" and LANG not in CAPTIONS_I18N:
+        sys.exit(f"모르는 언어: {LANG} (ko en ja zh zh_Hant)")
+    if LANG in ("ko", "en"):
+        texts = [t for lines in (CAPTIONS.values() if LANG == "ko" else CAPTIONS_I18N["en"].values()) for t in lines]
+        check_glyphs(texts)  # 앱 글꼴(서브셋)에 있는 글자인지
     kinds = ANDROID if kind == "android-all" else [kind]
     for k in kinds:
         render(src_dir, out_dir / k if kind == "android-all" else out_dir, k)

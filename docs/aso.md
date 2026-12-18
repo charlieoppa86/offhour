@@ -101,3 +101,168 @@
 
 - 앱 안 별점 요청: 찜 3번째, 또는 알림으로 다시 들어온 순간에 `in_app_review` (스토어 순위에 별점·리뷰 수가 큼)
 - 공유 페이지 → 스토어 링크에 유입 표시 (Play `referrer`, App Store 캠페인 링크) → 웹 검색·공유에서 온 설치를 따로 셈
+
+---
+
+## 7. 외국어 스토어 문구 (다국어 5단계, 2026-12-18)
+
+영어·일본어·중국어 간체·번체. 외국인 관광객을 노려 "서울 여행"·지역 이름(성수·홍대·강남)·"굿즈" 같은 말을 넣었습니다. 글자 수는 직접 세어 확인했습니다. **원어민 검수 후** 반영하세요.
+
+| 스토어 언어 | Google Play | App Store |
+|---|---|---|
+| 영어 | English (United States) – en-US | English (U.S.) |
+| 일본어 | Japanese – ja-JP | Japanese |
+| 중국어 간체 | Chinese (Simplified) – zh-CN | Chinese, Simplified |
+| 중국어 번체 | Chinese (Traditional) – zh-TW | Chinese, Traditional |
+
+중국 본토 App Store는 출시 국가에서 빼 둡니다 (ICP 등록 필요). 간체 문구는 싱가포르·말레이시아 등 다른 국가와 Google Play용입니다.
+
+### 7-1. 영어
+
+| 칸 | 문구 | 글자 수 |
+|---|---|---|
+| Play 앱 이름 (30) | OFFHOUR: Seoul Pop-up Calendar | 30 |
+| Play 간단한 설명 (80) | Seoul pop-up stores, exhibitions & fairs on one calendar. Save & get reminders. | 79 |
+| App Store 이름 (30) | OFFHOUR: Seoul Pop-up Calendar | 30 |
+| App Store 부제 (30) | Pop-ups, exhibitions & fairs | 28 |
+| App Store 키워드 (100) | korea,store,things to do,travel,trip,seongsu,hongdae,gangnam,kpop,goods,museum,art,gallery,weekend | 98 |
+| App Store 프로모션 텍스트 (170) | Planning a trip to Seoul? See which pop-up stores, exhibitions and fairs are open in Seongsu, Hongdae, Gangnam and more — and get reminded before they end. | 155 |
+
+```
+Heading to Seoul? OFFHOUR puts the city's pop-up stores, exhibitions and fairs on one calendar.
+
+■ Only what's open, by area
+Seongsu, Yongsan, Hongdae, Hapjeong, Jamsil/Songpa, Jongno, Euljiro, Apgujeong, Sinsa, Samseong and Gangnam — 11 areas.
+Tap a date to see everything open that day. Sort by ending soon or newly opened.
+
+■ Pop-ups, exhibitions and fairs in one place
+From the newest brand and character pop-up stores to museum and gallery exhibitions and fairs at COEX and SETEC.
+
+■ Everything you need before you go
+Dates, address and opening hours at a glance. Open directions in Google Maps and share with friends in one tap.
+Free entry and reservation info is shown when available.
+
+■ Save it, and we'll remind you
+Saved events gather in your own calendar. We'll remind you the day before an event opens and 3 days before it ends — so you never miss opening day or limited goods.
+
+■ In your language, no sign-up
+English, Japanese and Chinese (Simplified/Traditional). Event names and hours are machine-translated from Korean; check the official channel for details.
+
+Event information is compiled from official channels and public data. Please check the official channel before you visit.
+Missing an event or found a mistake? Let us know in the app with "Suggest an event" or "Report wrong info".
+```
+
+### 7-2. 일본어
+
+| 칸 | 문구 | 글자 수 |
+|---|---|---|
+| Play 앱 이름 (30) | OFFHOUR:ソウルのポップアップ・展示カレンダー | 26 |
+| Play 간단한 설명 (80) | ソンス・ホンデ・カンナムのポップアップストア、展示会、見本市をカレンダーで。終了前にお知らせ。 | 47 |
+| App Store 이름 (30) | OFFHOUR:ソウル ポップアップ | 18 |
+| App Store 부제 (30) | ポップアップストア・展示会・見本市 | 17 |
+| App Store 키워드 (100) | 韓国旅行,ソウル旅行,聖水,ソンス,弘大,ホンデ,江南,カロスキル,明洞,グッズ,展覧会,美術館,イベント,週末,おでかけ,韓国,K-POP | 70 |
+| App Store 프로모션 텍스트 (170) | ソウル旅行の予定に。ソンス・ホンデ・カンナムなどで開催中のポップアップストアや展示を日付でチェック。お気に入りに入れておけば終了前にお知らせします。 | 74 |
+
+```
+ソウル旅行の前に、OFFHOURをチェック。
+ソウル各地のポップアップストア、展示会、見本市のスケジュールをカレンダー1枚にまとめました。
+
+■ 開催中のものだけをエリア別に
+ソンス、ヨンサン、ホンデ、ハプチョン、チャムシル・ソンパ、チョンノ、ウルチロ、アックジョン、シンサ、サムソン、カンナムの11エリア。
+日付をタップすると、その日開催中のポップアップや展示がずらり。終了が近い順・新着順で並べ替えできます。
+
+■ ポップアップ・展示・見本市をタブひとつで
+話題のブランドやキャラクターのポップアップストアから、美術館・ギャラリーの展示、COEX・SETECの見本市まで。
+
+■ 行く前に必要な情報をひと目で
+期間・住所・営業時間をまとめて確認。Googleマップですぐに経路案内、友だちへの共有もかんたん。
+入場無料・予約の要否もわかる範囲で表示します。
+
+■ お気に入りに入れておけばお知らせ
+行きたい場所をお気に入りに入れるとマイカレンダーに集まり、オープン前日と終了3日前にお知らせします。オープン初日も限定グッズも見逃しません。
+
+■ 日本語で、会員登録なし
+イベント名・営業時間は韓国語からの機械翻訳です。詳しくは公式チャンネルをご確認ください。
+
+イベント情報は公式チャンネルと公共データをもとにまとめています。お出かけ前に公式チャンネルでご確認ください。
+```
+
+### 7-3. 중국어 간체
+
+| 칸 | 문구 | 글자 수 |
+|---|---|---|
+| Play 앱 이름 (30) | OFFHOUR：首尔快闪店与展览日历 | 18 |
+| Play 간단한 설명 (80) | 圣水、弘大、江南的快闪店、展览、博览会一张日历全掌握。收藏后结束前提醒你。 | 37 |
+| App Store 이름 (30) | OFFHOUR：首尔快闪店日历 | 15 |
+| App Store 부제 (30) | 快闪店·展览·博览会一目了然 | 14 |
+| App Store 키워드 (100) | 首尔旅游,韩国旅游,圣水洞,弘大,江南,明洞,打卡,周边,美术馆,展会,活动,周末,攻略,韩国,K-POP | 53 |
+| App Store 프로모션 텍스트 (170) | 去首尔旅行？按日期查看圣水、弘大、江南等地正在开放的快闪店和展览。收藏后会在结束前提醒你，不再错过。 | 50 |
+
+```
+去首尔之前，先打开OFFHOUR。
+首尔各地的快闪店、展览、博览会日程，一张日历全掌握。
+
+■ 按地区只看正在开放的
+圣水、龙山、弘大、合井、蚕室·松坡、钟路、乙支路、狎鸥亭、新沙、三成、江南共11个地区。
+点一下日期，当天开放的快闪店和展览全列出。可按即将结束·最新开幕排序。
+
+■ 快闪店·展览·博览会一个应用搞定
+从热门品牌和角色快闪店，到美术馆、画廊展览，以及COEX、SETEC的博览会。
+
+■ 出发前需要的信息一目了然
+日期、地址、营业时间一次看清。一键用Google地图导航，轻松分享给朋友。
+有信息时也会显示是否免费、是否需要预约。
+
+■ 收藏后提醒你
+收藏想去的地方会汇集到我的日历，开幕前一天和结束前3天提醒你。开幕首日和限定周边都不错过。
+
+■ 中文界面，无需注册
+活动名称和营业时间由韩语机器翻译，详情请以官方渠道为准。
+
+活动信息根据官方渠道和公共数据整理。出发前请在官方渠道再次确认。
+```
+
+### 7-4. 중국어 번체
+
+| 칸 | 문구 | 글자 수 |
+|---|---|---|
+| Play 앱 이름 (30) | OFFHOUR：首爾快閃店與展覽日曆 | 18 |
+| Play 간단한 설명 (80) | 聖水、弘大、江南的快閃店、展覽、博覽會一張日曆全掌握。收藏後結束前提醒你。 | 37 |
+| App Store 이름 (30) | OFFHOUR：首爾快閃店日曆 | 15 |
+| App Store 부제 (30) | 快閃店·展覽·博覽會一目了然 | 14 |
+| App Store 키워드 (100) | 首爾旅遊,韓國旅遊,聖水洞,弘大,江南,明洞,打卡,周邊,美術館,展會,活動,週末,攻略,韓國,K-POP | 53 |
+| App Store 프로모션 텍스트 (170) | 去首爾旅行？依日期查看聖水、弘大、江南等地正在開放的快閃店和展覽。收藏後會在結束前提醒你，不再錯過。 | 50 |
+
+```
+去首爾之前，先打開OFFHOUR。
+首爾各地的快閃店、展覽、博覽會日程，一張日曆全掌握。
+
+■ 依地區只看正在開放的
+聖水、龍山、弘大、合井、蠶室·松坡、鍾路、乙支路、狎鷗亭、新沙、三成、江南共11個地區。
+點一下日期，當天開放的快閃店和展覽全列出。可依即將結束·最新開幕排序。
+
+■ 快閃店·展覽·博覽會一個應用程式搞定
+從熱門品牌和角色快閃店，到美術館、藝廊展覽，以及COEX、SETEC的博覽會。
+
+■ 出發前需要的資訊一目了然
+日期、地址、營業時間一次看清。一鍵用Google地圖導航，輕鬆分享給朋友。
+有資訊時也會顯示是否免費、是否需要預約。
+
+■ 收藏後提醒你
+收藏想去的地方會匯集到我的日曆，開幕前一天和結束前3天提醒你。開幕首日和限定周邊都不錯過。
+
+■ 中文介面，無需註冊
+活動名稱和營業時間由韓文機器翻譯，詳情請以官方管道為準。
+
+活動資訊根據官方管道和公共資料整理。出發前請在官方管道再次確認。
+```
+
+### 7-5. 스크린샷
+
+`tool/store_shots`의 시연 앱(가상의 행사, 실제 브랜드 없음)을 언어별로 띄워 찍고, `frame.py`의 언어별 문구로 만듭니다.
+
+```bash
+tool/store_shots/capture.sh <시뮬레이터 UDID> <저장 폴더>/en en      # 언어: ko en ja zh zh_Hant
+python3 tool/store_shots/frame.py <저장 폴더>/en <결과 폴더>/en iphone en
+python3 tool/store_shots/frame.py <저장 폴더>/en <결과 폴더>/en android-all en
+```
