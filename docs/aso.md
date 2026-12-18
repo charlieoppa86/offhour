@@ -266,3 +266,45 @@ tool/store_shots/capture.sh <시뮬레이터 UDID> <저장 폴더>/en en      # 
 python3 tool/store_shots/frame.py <저장 폴더>/en <결과 폴더>/en iphone en
 python3 tool/store_shots/frame.py <저장 폴더>/en <결과 폴더>/en android-all en
 ```
+
+### 7-6. 1.1.0 출시 노트 (2026-12-19)
+
+App Store "이 버전의 새로운 기능"은 언어별 현지화 페이지마다 따로 넣습니다. Google Play는 아래 태그 묶음을 출시 노트 칸에 한 번에 붙여 넣습니다 (언어당 500자 이내, 해당 언어 등록정보 번역이 있어야 반영).
+
+```
+<ko-KR>
+• 영어·일본어·중국어(간체·번체)를 지원해요. 기기 언어를 따르고, 설정에서 바꿀 수도 있어요.
+• 무료 입장·사전 예약 여부를 보여 주고, 조건으로 골라 볼 수 있어요.
+• 새로 올라온 행사에 NEW 표시가 붙어요.
+• 찜한 행사가 열리기 전날에도 알려 드려요.
+• 화면과 사용성을 다듬었어요.
+</ko-KR>
+<en-US>
+• Now in English, Japanese and Chinese (Simplified/Traditional). The app follows your device language, or pick one in Settings.
+• See free entry and reservation info at a glance, and filter by them.
+• Newly added events are marked NEW.
+• Get a reminder the day before a saved event opens.
+• Design and usability improvements.
+</en-US>
+<ja-JP>
+• 英語・日本語・中国語（簡体字・繁体字）に対応しました。端末の言語に合わせて表示され、設定から変更もできます。
+• 入場無料・事前予約の有無を表示し、条件で絞り込めるようになりました。
+• 新しく追加されたイベントにNEWマークが付きます。
+• お気に入りのイベントのオープン前日にもお知らせします。
+• デザインと使いやすさを改善しました。
+</ja-JP>
+<zh-CN>
+• 新增英语、日语、中文（简体/繁体）支持。默认跟随设备语言，也可在设置中切换。
+• 显示是否免费入场、是否需要预约，并可按条件筛选。
+• 新上线的活动会显示NEW标记。
+• 收藏的活动开幕前一天也会提醒你。
+• 优化了界面与使用体验。
+</zh-CN>
+<zh-TW>
+• 新增英文、日文、中文（簡體／繁體）支援。預設跟隨裝置語言，也可在設定中切換。
+• 顯示是否免費入場、是否需要預約，並可依條件篩選。
+• 新上架的活動會顯示NEW標記。
+• 收藏的活動開幕前一天也會提醒你。
+• 優化了介面與使用體驗。
+</zh-TW>
+```
