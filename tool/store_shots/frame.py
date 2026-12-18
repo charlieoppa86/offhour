@@ -102,6 +102,13 @@ CAPTIONS = {
 # 다국어 5단계 (2026-12-18): 시연 앱 캡처(01~07)의 언어별 문구
 CAPTIONS_I18N = {
     "en": {
+        # 실데이터 화면 캡처 (11~16, 2026-12-18)
+        "11_home_popup": ("Seoul's hottest pop-ups", "only what's open today", "Seongsu, Yongsan, Hongdae and more"),
+        "12_home_exhibition": ("Exhibitions too", "by date at a glance", "Sort by ending soon or newly opened"),
+        "13_home_fair": ("Fairs as well", "all in one tab", "Fair schedules at COEX and SETEC"),
+        "14_my_calendar": ("Save it and get", "a reminder before it ends", "Your own calendar, so you never miss out"),
+        "15_day_sheet": ("Tap a date", "see all that's open that day", "Weekend plans made easy"),
+        "16_region": ("Pick the areas", "you actually visit", "No sign-up needed"),
         "01_home_calendar": ("Seoul pop-ups & exhibitions", "on one calendar", "Seongsu, Yongsan, Hongdae and 8 more areas"),
         "02_home_list": ("Only what's open today", "pick in a tap", "Sort by ending soon or newly opened"),
         "03_event_detail": ("Dates, address & hours", "before you go", "Directions in Google Maps and easy sharing"),
@@ -111,6 +118,13 @@ CAPTIONS_I18N = {
         "07_onboarding_region": ("Pick the areas", "you actually visit", "No sign-up needed"),
     },
     "ja": {
+        # 실데이터 화면 캡처 (11~16, 2026-12-18)
+        "11_home_popup": ("話題のソウルのポップアップ", "今日開催中だけ", "ソンス・ヨンサン・ホンデなどエリア別に"),
+        "12_home_exhibition": ("展示も", "日付別にひと目で", "終了が近い順・新着順で並べ替え"),
+        "13_home_fair": ("見本市まで", "タブひとつで", "COEX・SETECの見本市スケジュール"),
+        "14_my_calendar": ("お気に入りに入れておけば", "終了前にお知らせ", "見逃す前にマイカレンダーへ"),
+        "15_day_sheet": ("日付をタップすると", "その日の開催中がずらり", "週末の計画がラクに"),
+        "16_region": ("よく行くエリアだけ", "選んで見る", "会員登録なしですぐ始められる"),
         "01_home_calendar": ("ソウルのポップアップ・展示", "カレンダー1枚で", "ソンス・ヨンサン・ホンデなど11エリア"),
         "02_home_list": ("今日開催中だけ", "すぐに選べる", "終了が近い順・新着順で並べ替え"),
         "03_event_detail": ("期間・住所・営業時間", "行く前にひと目で", "Googleマップで経路、共有もかんたん"),
@@ -120,6 +134,13 @@ CAPTIONS_I18N = {
         "07_onboarding_region": ("よく行くエリアだけ", "選んで見る", "会員登録なしですぐ始められる"),
     },
     "zh": {
+        # 실데이터 화면 캡처 (11~16, 2026-12-18)
+        "11_home_popup": ("首尔热门快闪店", "只看今天开放的", "圣水、龙山、弘大等按地区查看"),
+        "12_home_exhibition": ("展览也有", "按日期一目了然", "按即将结束·最新开幕排序"),
+        "13_home_fair": ("博览会也有", "一个标签搞定", "COEX、SETEC博览会日程"),
+        "14_my_calendar": ("收藏之后", "结束前提醒你", "别错过，存进我的日历"),
+        "15_day_sheet": ("点一下日期", "当天开放的全列出", "周末计划更轻松"),
+        "16_region": ("只选", "你常去的地区", "无需注册，马上开始"),
         "01_home_calendar": ("首尔快闪店与展览", "一张日历全掌握", "圣水、龙山、弘大等11个地区"),
         "02_home_list": ("只看今天开放的", "一键挑选", "按即将结束·最新开幕排序"),
         "03_event_detail": ("日期·地址·营业时间", "出发前一目了然", "Google地图导航，一键分享"),
@@ -129,6 +150,13 @@ CAPTIONS_I18N = {
         "07_onboarding_region": ("只选", "你常去的地区", "无需注册，马上开始"),
     },
     "zh_Hant": {
+        # 실데이터 화면 캡처 (11~16, 2026-12-18)
+        "11_home_popup": ("首爾熱門快閃店", "只看今天開放的", "聖水、龍山、弘大等依地區查看"),
+        "12_home_exhibition": ("展覽也有", "依日期一目了然", "依即將結束·最新開幕排序"),
+        "13_home_fair": ("博覽會也有", "一個分頁搞定", "COEX、SETEC博覽會日程"),
+        "14_my_calendar": ("收藏之後", "結束前提醒你", "別錯過，存進我的日曆"),
+        "15_day_sheet": ("點一下日期", "當天開放的全列出", "週末計畫更輕鬆"),
+        "16_region": ("只選", "你常去的地區", "無需註冊，馬上開始"),
         "01_home_calendar": ("首爾快閃店與展覽", "一張日曆全掌握", "聖水、龍山、弘大等11個地區"),
         "02_home_list": ("只看今天開放的", "一鍵挑選", "依即將結束·最新開幕排序"),
         "03_event_detail": ("日期·地址·營業時間", "出發前一目了然", "Google地圖導航，一鍵分享"),
