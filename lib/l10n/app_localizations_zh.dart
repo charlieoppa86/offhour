@@ -593,6 +593,188 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get regionNewsOptInSub => '可能包含推广信息，可随时在设置 > 通知中关闭';
+
+  @override
+  String get linkInvalid => '请检查链接格式';
+
+  @override
+  String get submitThanks => '感谢推荐！我们确认后会添加';
+
+  @override
+  String get submitFailed => '发送失败，请检查网络连接';
+
+  @override
+  String get submitTitle => '推荐活动';
+
+  @override
+  String get close => '关闭';
+
+  @override
+  String get submitIntro => '告诉我们OFFHOUR上没有的快闪店、展览或博览会，我们确认添加后会通知你';
+
+  @override
+  String get eventName => '活动名称';
+
+  @override
+  String get eventNameHint => '例如：○○品牌圣水快闪店';
+
+  @override
+  String get link => '链接';
+
+  @override
+  String get linkHint => 'Instagram或官网链接';
+
+  @override
+  String get regionOptional => '地区(可选)';
+
+  @override
+  String get notSure => '不确定';
+
+  @override
+  String get submitButton => '提交';
+
+  @override
+  String get discardTitle => '正在填写的内容将会丢失';
+
+  @override
+  String get keepWriting => '继续填写';
+
+  @override
+  String get leave => '离开';
+
+  @override
+  String get docOpenFailed => '无法打开文档，请检查网络连接';
+
+  @override
+  String get version => '版本';
+
+  @override
+  String get terms => '服务条款';
+
+  @override
+  String get privacyPolicy => '隐私政策';
+
+  @override
+  String get dataSources => '数据来源';
+
+  @override
+  String get openSourceLicenses => '开源许可';
+
+  @override
+  String get contactUs => '联系我们';
+
+  @override
+  String get contactSubject => '[OFFHOUR 咨询]';
+
+  @override
+  String contactBodyVersion(String version) {
+    return '应用版本：$version';
+  }
+
+  @override
+  String get emailCopied => '已复制邮箱地址';
+
+  @override
+  String get savedTitle => '我的日历';
+
+  @override
+  String get toVisit => '想去的地方';
+
+  @override
+  String get periodChanged => '日期已变更';
+
+  @override
+  String get eventRemoved => '该活动信息已下架';
+
+  @override
+  String endedCount(int count) {
+    return '已结束 $count';
+  }
+
+  @override
+  String get noSavedYet => '还没有收藏';
+
+  @override
+  String get noSavedHint => '在日历中收藏想去的地方吧';
+
+  @override
+  String get goToCalendar => '去看日历';
+
+  @override
+  String get justNow => '刚刚';
+
+  @override
+  String minutesAgo(int minutes) {
+    return '$minutes分钟前';
+  }
+
+  @override
+  String hoursAgo(int hours) {
+    return '$hours小时前';
+  }
+
+  @override
+  String get yesterday => '昨天';
+
+  @override
+  String get markAllRead => '全部已读';
+
+  @override
+  String get noInbox => '暂无通知';
+
+  @override
+  String get reportThanks => '感谢告知，我们会在24小时内核实并修正';
+
+  @override
+  String get reportTitle => '哪里信息有误?';
+
+  @override
+  String get reportHint => '请告诉我们哪里不对';
+
+  @override
+  String get reportSend => '提交';
+
+  @override
+  String get reportDuplicate => '你今天已经反馈过了，我们正在核实';
+
+  @override
+  String get reasonPeriod => '日期不对';
+
+  @override
+  String get reasonPlace => '地点不对';
+
+  @override
+  String get reasonHours => '营业时间不对';
+
+  @override
+  String get reasonEnded => '已经结束了';
+
+  @override
+  String get reasonOther => '其他';
+
+  @override
+  String get feedbackIntro => '请随意写下不便之处或希望改进的地方，会直接发送给运营团队';
+
+  @override
+  String get feedbackHint => '例如：希望能直接在地图中打开路线';
+
+  @override
+  String get feedbackFailed => '发送失败，请检查网络后重试';
+
+  @override
+  String get send => '发送';
+
+  @override
+  String get pushChannelName => '消息·公告';
+
+  @override
+  String get pushChannelDescription => '关注地区的新活动消息和OFFHOUR公告';
+
+  @override
+  String get view => '查看';
+
+  @override
+  String get newBadgeSemantics => '新开幕';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -1183,4 +1365,186 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get regionNewsOptInSub => '可能包含推廣資訊，可隨時在設定 > 通知中關閉';
+
+  @override
+  String get linkInvalid => '請檢查連結格式';
+
+  @override
+  String get submitThanks => '感謝推薦！我們確認後會新增';
+
+  @override
+  String get submitFailed => '傳送失敗，請檢查網路連線';
+
+  @override
+  String get submitTitle => '推薦活動';
+
+  @override
+  String get close => '關閉';
+
+  @override
+  String get submitIntro => '告訴我們OFFHOUR上沒有的快閃店、展覽或博覽會，我們確認新增後會通知你';
+
+  @override
+  String get eventName => '活動名稱';
+
+  @override
+  String get eventNameHint => '例如：○○品牌聖水快閃店';
+
+  @override
+  String get link => '連結';
+
+  @override
+  String get linkHint => 'Instagram或官網連結';
+
+  @override
+  String get regionOptional => '地區(選填)';
+
+  @override
+  String get notSure => '不確定';
+
+  @override
+  String get submitButton => '提交';
+
+  @override
+  String get discardTitle => '正在填寫的內容將會遺失';
+
+  @override
+  String get keepWriting => '繼續填寫';
+
+  @override
+  String get leave => '離開';
+
+  @override
+  String get docOpenFailed => '無法開啟文件，請檢查網路連線';
+
+  @override
+  String get version => '版本';
+
+  @override
+  String get terms => '服務條款';
+
+  @override
+  String get privacyPolicy => '隱私權政策';
+
+  @override
+  String get dataSources => '資料來源';
+
+  @override
+  String get openSourceLicenses => '開源授權';
+
+  @override
+  String get contactUs => '聯絡我們';
+
+  @override
+  String get contactSubject => '[OFFHOUR 諮詢]';
+
+  @override
+  String contactBodyVersion(String version) {
+    return '應用程式版本：$version';
+  }
+
+  @override
+  String get emailCopied => '已複製電子郵件地址';
+
+  @override
+  String get savedTitle => '我的日曆';
+
+  @override
+  String get toVisit => '想去的地方';
+
+  @override
+  String get periodChanged => '日期已變更';
+
+  @override
+  String get eventRemoved => '該活動資訊已下架';
+
+  @override
+  String endedCount(int count) {
+    return '已結束 $count';
+  }
+
+  @override
+  String get noSavedYet => '還沒有收藏';
+
+  @override
+  String get noSavedHint => '在日曆中收藏想去的地方吧';
+
+  @override
+  String get goToCalendar => '去看日曆';
+
+  @override
+  String get justNow => '剛剛';
+
+  @override
+  String minutesAgo(int minutes) {
+    return '$minutes分鐘前';
+  }
+
+  @override
+  String hoursAgo(int hours) {
+    return '$hours小時前';
+  }
+
+  @override
+  String get yesterday => '昨天';
+
+  @override
+  String get markAllRead => '全部已讀';
+
+  @override
+  String get noInbox => '暫無通知';
+
+  @override
+  String get reportThanks => '感謝告知，我們會在24小時內核實並修正';
+
+  @override
+  String get reportTitle => '哪裡資訊有誤?';
+
+  @override
+  String get reportHint => '請告訴我們哪裡不對';
+
+  @override
+  String get reportSend => '提交';
+
+  @override
+  String get reportDuplicate => '你今天已經回報過了，我們正在核實';
+
+  @override
+  String get reasonPeriod => '日期不對';
+
+  @override
+  String get reasonPlace => '地點不對';
+
+  @override
+  String get reasonHours => '營業時間不對';
+
+  @override
+  String get reasonEnded => '已經結束了';
+
+  @override
+  String get reasonOther => '其他';
+
+  @override
+  String get feedbackIntro => '請隨意寫下不便之處或希望改進的地方，會直接傳送給營運團隊';
+
+  @override
+  String get feedbackHint => '例如：希望能直接在地圖中開啟路線';
+
+  @override
+  String get feedbackFailed => '傳送失敗，請檢查網路後重試';
+
+  @override
+  String get send => '傳送';
+
+  @override
+  String get pushChannelName => '消息·公告';
+
+  @override
+  String get pushChannelDescription => '關注地區的新活動消息和OFFHOUR公告';
+
+  @override
+  String get view => '查看';
+
+  @override
+  String get newBadgeSemantics => '新開幕';
 }

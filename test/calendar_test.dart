@@ -9,12 +9,14 @@ import 'package:offhour/features/home/calendar_providers.dart';
 import 'package:offhour/features/home/home_providers.dart';
 import 'package:offhour/features/home/widgets/calendar_view.dart';
 import 'package:offhour/features/home/widgets/day_sheet.dart';
-import 'package:offhour/data/regions.dart';
 import 'package:offhour/shared/widgets/event_list_tile.dart';
 import 'package:offhour/shared/widgets/save_button.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'helpers.dart';
+
+import 'package:offhour/l10n/app_localizations.dart';
+import 'package:offhour/l10n/labels.dart';
 
 final _dec = {
   '2026-12': [
@@ -254,10 +256,19 @@ void main() {
     });
   });
 
-  test('지역 요약: 0·1·2·3곳 이상, 순서는 지역 목록 순', () {
-    expect(Regions.summary(const []), '전체 지역');
-    expect(Regions.summary(const ['yongsan']), '용산');
-    expect(Regions.summary(const ['yongsan', 'seongsu']), '성수, 용산');
-    expect(Regions.summary(const ['gangnam', 'hongdae', 'seongsu']), '성수 외 2곳');
+  test('지역 요약: 0·1·2·3곳 이상, 순서는 지역 목록 순 (한국어·영어)', () {
+    final ko = lookupAppLocalizations(const Locale('ko'));
+    final en = lookupAppLocalizations(const Locale('en'));
+    expect(regionsSummary(ko, const []), '전체 지역');
+    expect(regionsSummary(ko, const ['yongsan']), '용산');
+    expect(regionsSummary(ko, const ['yongsan', 'seongsu']), '성수, 용산');
+    expect(
+      regionsSummary(ko, const ['gangnam', 'hongdae', 'seongsu']),
+      '성수 외 2곳',
+    );
+    expect(
+      regionsSummary(en, const ['gangnam', 'hongdae', 'seongsu']),
+      'Seongsu +2',
+    );
   });
 }

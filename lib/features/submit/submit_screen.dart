@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/regions.dart';
 import '../../theme/offhour_theme.dart';
 import 'submission_gateway.dart';
+import '../../l10n/l10n.dart';
+import '../../l10n/labels.dart';
 
 /// SCR-016 행사 제보. 검색 "알려주세요"에서 오면 [initialTitle]이 채워져 있습니다.
 class SubmitScreen extends ConsumerStatefulWidget {
@@ -59,7 +61,7 @@ class _SubmitScreenState extends ConsumerState<SubmitScreen> {
     }
     final fixed = normalizeLink(raw);
     setState(() {
-      _linkError = fixed == null ? '링크 형식을 확인해 주세요' : null;
+      _linkError = fixed == null ? context.l10n.linkInvalid : null;
       if (fixed != null && fixed != _link.text) _link.text = fixed;
     });
   }
@@ -89,7 +91,7 @@ class _SubmitScreenState extends ConsumerState<SubmitScreen> {
       ..showSnackBar(
         SnackBar(
           content: Text(
-            ok ? '제보 고마워요. 확인 후 등록할게요' : '제보를 보내지 못했어요. 인터넷 연결을 확인해 주세요',
+            ok ? context.l10n.submitThanks : context.l10n.submitFailed,
           ),
           duration: const Duration(seconds: 2),
         ),
@@ -125,10 +127,10 @@ class _SubmitScreenState extends ConsumerState<SubmitScreen> {
       ),
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('행사 제보'),
+          title: Text(context.l10n.submitTitle),
           automaticallyImplyLeading: false,
           leading: IconButton(
-            tooltip: '닫기',
+            tooltip: context.l10n.close,
             onPressed: _maybeLeave,
             icon: const Icon(Symbols.close),
           ),
@@ -138,7 +140,7 @@ class _SubmitScreenState extends ConsumerState<SubmitScreen> {
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           children: [
             Text(
-              '오프아워에 없는 팝업·전시·박람회를 알려주세요. 확인 후 등록하고 알려드릴게요',
+              context.l10n.submitIntro,
               style: textTheme.bodyMedium?.copyWith(
                 color: context.colors.text2,
               ),
@@ -149,9 +151,9 @@ class _SubmitScreenState extends ConsumerState<SubmitScreen> {
               enabled: !_sending,
               maxLength: submissionTitleMax,
               textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(
-                labelText: '행사 이름',
-                hintText: '예: ○○ 브랜드 성수 팝업',
+              decoration: InputDecoration(
+                labelText: context.l10n.eventName,
+                hintText: context.l10n.eventNameHint,
               ),
             ),
             const SizedBox(height: 12),
@@ -168,8 +170,8 @@ class _SubmitScreenState extends ConsumerState<SubmitScreen> {
               },
               onSubmitted: (_) => _checkLink(),
               decoration: InputDecoration(
-                labelText: '링크',
-                hintText: '인스타그램이나 홈페이지 주소',
+                labelText: context.l10n.link,
+                hintText: context.l10n.linkHint,
                 errorText: _linkError,
               ),
             ),
@@ -177,11 +179,16 @@ class _SubmitScreenState extends ConsumerState<SubmitScreen> {
             DropdownButtonFormField<String?>(
               initialValue: _region.value,
               onChanged: _sending ? null : (v) => _region.value = v,
-              decoration: const InputDecoration(labelText: '지역 (선택)'),
+              decoration: InputDecoration(
+                labelText: context.l10n.regionOptional,
+              ),
               items: [
-                const DropdownMenuItem(child: Text('잘 모르겠어요')),
-                for (final MapEntry(:key, :value) in Regions.names.entries)
-                  DropdownMenuItem(value: key, child: Text(value)),
+                DropdownMenuItem(child: Text(context.l10n.notSure)),
+                for (final key in Regions.names.keys)
+                  DropdownMenuItem(
+                    value: key,
+                    child: Text(regionName(context.l10n, key)),
+                  ),
               ],
             ),
           ],
@@ -199,7 +206,7 @@ class _SubmitScreenState extends ConsumerState<SubmitScreen> {
                         dimension: 20,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Text('제보하기'),
+                    : Text(context.l10n.submitButton),
               ),
             ),
           ),
@@ -236,10 +243,10 @@ class _LeaveDialog extends StatelessWidget {
     }
 
     return AlertDialog.adaptive(
-      title: const Text('작성 중인 내용이 사라져요'),
+      title: Text(context.l10n.discardTitle),
       actions: [
-        action('계속 쓰기', value: false),
-        action('나가기', value: true, destructive: true),
+        action(context.l10n.keepWriting, value: false),
+        action(context.l10n.leave, value: true, destructive: true),
       ],
     );
   }

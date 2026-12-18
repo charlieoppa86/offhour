@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 13+ 휴대폰 설정 > 앱 > 오프아워 > 언어 에 보일 언어 (lib/l10n과 같게) -->
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="ko"/>
+    <locale android:name="en"/>
+    <locale android:name="ja"/>
+    <locale android:name="zh-Hans"/>
+    <locale android:name="zh-Hant"/>
+</locale-config>

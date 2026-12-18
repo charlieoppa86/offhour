@@ -593,4 +593,186 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get regionNewsOptInSub => '광고성 정보가 포함될 수 있어요. 설정 > 알림에서 언제든 끌 수 있어요';
+
+  @override
+  String get linkInvalid => '링크 형식을 확인해 주세요';
+
+  @override
+  String get submitThanks => '제보 고마워요. 확인 후 등록할게요';
+
+  @override
+  String get submitFailed => '제보를 보내지 못했어요. 인터넷 연결을 확인해 주세요';
+
+  @override
+  String get submitTitle => '행사 제보';
+
+  @override
+  String get close => '닫기';
+
+  @override
+  String get submitIntro => '오프아워에 없는 팝업·전시·박람회를 알려주세요. 확인 후 등록하고 알려드릴게요';
+
+  @override
+  String get eventName => '행사 이름';
+
+  @override
+  String get eventNameHint => '예: ○○ 브랜드 성수 팝업';
+
+  @override
+  String get link => '링크';
+
+  @override
+  String get linkHint => '인스타그램이나 홈페이지 주소';
+
+  @override
+  String get regionOptional => '지역 (선택)';
+
+  @override
+  String get notSure => '잘 모르겠어요';
+
+  @override
+  String get submitButton => '제보하기';
+
+  @override
+  String get discardTitle => '작성 중인 내용이 사라져요';
+
+  @override
+  String get keepWriting => '계속 쓰기';
+
+  @override
+  String get leave => '나가기';
+
+  @override
+  String get docOpenFailed => '문서를 열지 못했어요. 인터넷 연결을 확인해 주세요';
+
+  @override
+  String get version => '버전';
+
+  @override
+  String get terms => '이용약관';
+
+  @override
+  String get privacyPolicy => '개인정보 처리방침';
+
+  @override
+  String get dataSources => '데이터 출처';
+
+  @override
+  String get openSourceLicenses => '오픈소스 라이선스';
+
+  @override
+  String get contactUs => '문의하기';
+
+  @override
+  String get contactSubject => '[오프아워 문의]';
+
+  @override
+  String contactBodyVersion(String version) {
+    return '앱 버전: $version';
+  }
+
+  @override
+  String get emailCopied => '메일 주소를 복사했어요';
+
+  @override
+  String get savedTitle => '내 캘린더';
+
+  @override
+  String get toVisit => '가볼 곳';
+
+  @override
+  String get periodChanged => '기간이 바뀌었어요';
+
+  @override
+  String get eventRemoved => '정보가 내려간 행사예요';
+
+  @override
+  String endedCount(int count) {
+    return '끝난 행사 $count';
+  }
+
+  @override
+  String get noSavedYet => '아직 찜한 곳이 없어요';
+
+  @override
+  String get noSavedHint => '캘린더에서 가고 싶은 곳을 찜해 보세요';
+
+  @override
+  String get goToCalendar => '캘린더 보러 가기';
+
+  @override
+  String get justNow => '방금';
+
+  @override
+  String minutesAgo(int minutes) {
+    return '$minutes분 전';
+  }
+
+  @override
+  String hoursAgo(int hours) {
+    return '$hours시간 전';
+  }
+
+  @override
+  String get yesterday => '어제';
+
+  @override
+  String get markAllRead => '모두 읽음';
+
+  @override
+  String get noInbox => '받은 알림이 없어요';
+
+  @override
+  String get reportThanks => '알려주셔서 고마워요. 확인 후 24시간 안에 고칠게요';
+
+  @override
+  String get reportTitle => '어떤 정보가 다른가요?';
+
+  @override
+  String get reportHint => '어떤 점이 다른지 알려주세요';
+
+  @override
+  String get reportSend => '알려주기';
+
+  @override
+  String get reportDuplicate => '오늘 이미 알려주셨어요. 확인하고 있어요';
+
+  @override
+  String get reasonPeriod => '기간이 달라요';
+
+  @override
+  String get reasonPlace => '장소가 달라요';
+
+  @override
+  String get reasonHours => '운영 시간이 달라요';
+
+  @override
+  String get reasonEnded => '이미 끝났어요';
+
+  @override
+  String get reasonOther => '기타';
+
+  @override
+  String get feedbackIntro => '불편한 점이나 바라는 점을 자유롭게 적어 주세요. 운영자에게 바로 전달돼요';
+
+  @override
+  String get feedbackHint => '예: 지도에서 길찾기가 바로 열렸으면 좋겠어요';
+
+  @override
+  String get feedbackFailed => '보내지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요';
+
+  @override
+  String get send => '보내기';
+
+  @override
+  String get pushChannelName => '소식·공지';
+
+  @override
+  String get pushChannelDescription => '관심 지역 새 행사 소식과 오프아워 공지';
+
+  @override
+  String get view => '보기';
+
+  @override
+  String get newBadgeSemantics => '새로 열림';
 }

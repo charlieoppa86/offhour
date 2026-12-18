@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../shared/widgets/event_list_tile.dart';
 import '../../theme/offhour_theme.dart';
 import 'saves_sync.dart';
+import '../../l10n/l10n.dart';
 
 /// SCR-006 내 캘린더.
 ///
@@ -34,7 +35,7 @@ class _MyCalendarScreenState extends ConsumerState<MyCalendarScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('내 캘린더')),
+      appBar: AppBar(title: Text(context.l10n.savedTitle)),
       body: RefreshIndicator.adaptive(
         onRefresh: () => ref.read(savesSyncProvider).run(force: true),
         child: const CustomScrollView(
@@ -60,7 +61,7 @@ class _SavedSections extends ConsumerWidget {
       final s => SliverMainAxisGroup(
         slivers: [
           if (s.upcoming.isNotEmpty) ...[
-            const _SectionTitle('가볼 곳'),
+            _SectionTitle(context.l10n.toVisit),
             SliverFixedExtentList(
               itemExtent: EventListTile.extentOf(context),
               delegate: SliverChildBuilderDelegate(
@@ -111,8 +112,8 @@ class _SavedTile extends StatelessWidget {
   Widget build(BuildContext context) => EventListTile(
     event: saved.summary,
     note: switch (saved.change) {
-      SaveChange.period => '기간이 바뀌었어요',
-      SaveChange.removed => '정보가 내려간 행사예요',
+      SaveChange.period => context.l10n.periodChanged,
+      SaveChange.removed => context.l10n.eventRemoved,
       null => null,
     },
   );
@@ -130,7 +131,7 @@ class _EndedSection extends StatelessWidget {
     data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
     child: ExpansionTile(
       title: Text(
-        '끝난 행사 ${ended.length}',
+        context.l10n.endedCount(ended.length),
         style: Theme.of(context).textTheme.titleSmall,
       ),
       tilePadding: const EdgeInsets.symmetric(horizontal: 20),
@@ -163,17 +164,17 @@ class _Empty extends StatelessWidget {
         children: [
           Icon(Symbols.favorite, size: 64, color: colors.text3),
           const SizedBox(height: 16),
-          Text('아직 찜한 곳이 없어요', style: textTheme.titleSmall),
+          Text(context.l10n.noSavedYet, style: textTheme.titleSmall),
           const SizedBox(height: 4),
           Text(
-            '캘린더에서 가고 싶은 곳을 찜해 보세요',
+            context.l10n.noSavedHint,
             textAlign: TextAlign.center,
             style: textTheme.bodyMedium?.copyWith(color: colors.text2),
           ),
           const SizedBox(height: 20),
           FilledButton(
             onPressed: () => context.go('/home'),
-            child: const Text('캘린더 보러 가기'),
+            child: Text(context.l10n.goToCalendar),
           ),
         ],
       ),

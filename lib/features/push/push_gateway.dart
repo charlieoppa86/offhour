@@ -7,6 +7,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'push_inbox_store.dart';
 import 'push_message.dart';
+import '../../core/app_language.dart';
+import '../../l10n/app_localizations.dart';
 
 /// Android 소식·공지 채널 (functions/src/admin/push.ts `NEWS_CHANNEL`과 같음).
 /// AndroidManifest의 기본 채널로도 지정해, 앱이 꺼져 있을 때 온 푸시도 이 채널로 뜹니다.
@@ -86,10 +88,10 @@ class FcmPushGateway implements PushGateway {
             AndroidFlutterLocalNotificationsPlugin
           >()
           ?.createNotificationChannel(
-            const AndroidNotificationChannel(
+            AndroidNotificationChannel(
               pushNewsChannelId,
-              '소식·공지',
-              description: '관심 지역 새 행사 소식과 오프아워 공지',
+              _channelL10n.pushChannelName,
+              description: _channelL10n.pushChannelDescription,
               importance: Importance.high,
             ),
           );
@@ -127,3 +129,8 @@ Future<void> pushBackgroundHandler(RemoteMessage message) async {
     debugPrint('백그라운드 푸시 기록 실패: $e');
   }
 }
+
+/// 푸시 알림 채널 이름 (휴대폰 설정에 보임): 앱 시작 때 한 번 만들므로 기기 언어로 (다국어, 2026-12-18)
+AppLocalizations get _channelL10n => lookupAppLocalizations(
+  AppLanguage.resolve(PlatformDispatcher.instance.locales).locale,
+);

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../theme/offhour_theme.dart';
 import 'feedback_gateway.dart';
+import '../../l10n/l10n.dart';
 
 /// 설정 > 피드백 보내기 모달. 보냈으면 true로 닫힙니다.
 Future<bool> showFeedbackSheet(BuildContext context) async {
@@ -67,10 +68,10 @@ class _FeedbackSheetState extends ConsumerState<FeedbackSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('피드백 보내기', style: textTheme.titleLarge),
+            Text(context.l10n.sendFeedback, style: textTheme.titleLarge),
             const SizedBox(height: 8),
             Text(
-              '불편한 점이나 바라는 점을 자유롭게 적어 주세요. 운영자에게 바로 전달돼요',
+              context.l10n.feedbackIntro,
               style: textTheme.bodyMedium?.copyWith(color: colors.text2),
             ),
             const SizedBox(height: 16),
@@ -87,8 +88,8 @@ class _FeedbackSheetState extends ConsumerState<FeedbackSheet> {
                 if (_failed) setState(() => _failed = false);
               },
               decoration: InputDecoration(
-                hintText: '예: 지도에서 길찾기가 바로 열렸으면 좋겠어요',
-                errorText: _failed ? '보내지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요' : null,
+                hintText: context.l10n.feedbackHint,
+                errorText: _failed ? context.l10n.feedbackFailed : null,
               ),
             ),
             const SizedBox(height: 12),
@@ -105,7 +106,7 @@ class _FeedbackSheetState extends ConsumerState<FeedbackSheet> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Symbols.send),
-                  label: const Text('보내기'),
+                  label: Text(context.l10n.send),
                 ),
               ),
             ),

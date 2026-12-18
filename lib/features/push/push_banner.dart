@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'push_message.dart';
+import '../../l10n/l10n.dart';
 
 /// 앱을 보고 있을 때 온 푸시를 앱 아래쪽 배너로 보여 줍니다 (휴대폰 알림 대신).
 /// 열 화면이 있으면 "보기" 버튼.
@@ -18,7 +19,10 @@ void showPushBanner(
         duration: const Duration(seconds: 5),
         action: onOpen == null
             ? null
-            : SnackBarAction(label: '보기', onPressed: onOpen),
+            : SnackBarAction(
+                label: messenger.context.l10n.view,
+                onPressed: onOpen,
+              ),
       ),
     );
 }

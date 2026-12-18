@@ -7,14 +7,15 @@ import '../../theme/offhour_theme.dart';
 import 'push_message.dart';
 import 'push_open.dart';
 import 'push_providers.dart';
+import '../../l10n/l10n.dart';
 
 /// 받은 시각 글자: 방금 / n분 전 / n시간 전 / 어제 / 12.14
-String pushTimeLabel(DateTime at, DateTime now) {
+String pushTimeLabel(AppLocalizations l, DateTime at, DateTime now) {
   final diff = now.difference(at);
-  if (diff.inMinutes < 1) return '방금';
-  if (diff.inHours < 1) return '${diff.inMinutes}분 전';
-  if (diff.inDays < 1) return '${diff.inHours}시간 전';
-  if (diff.inDays < 2) return '어제';
+  if (diff.inMinutes < 1) return l.justNow;
+  if (diff.inHours < 1) return l.minutesAgo(diff.inMinutes);
+  if (diff.inDays < 1) return l.hoursAgo(diff.inHours);
+  if (diff.inDays < 2) return l.yesterday;
   final local = at.toLocal();
   return '${local.month}.${local.day}';
 }
@@ -27,7 +28,7 @@ class PushInboxScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('받은 알림'),
+        title: Text(context.l10n.inbox),
         actions: const [_ReadAllButton()],
       ),
       body: const _InboxList(),
@@ -45,7 +46,7 @@ class _ReadAllButton extends ConsumerWidget {
     if (unread == 0) return const SizedBox.shrink();
     return TextButton(
       onPressed: () => ref.read(pushInboxProvider.notifier).markAllRead(),
-      child: const Text('모두 읽음'),
+      child: Text(context.l10n.markAllRead),
     );
   }
 }
@@ -106,7 +107,7 @@ class PushInboxTile extends ConsumerWidget {
           ? null
           : Text(message.body, maxLines: 3, overflow: TextOverflow.ellipsis),
       trailing: Text(
-        pushTimeLabel(message.receivedAt, now),
+        pushTimeLabel(context.l10n, message.receivedAt, now),
         style: textTheme.bodySmall?.copyWith(color: colors.text3),
       ),
       onTap: () {
@@ -132,7 +133,7 @@ class _Empty extends StatelessWidget {
           Icon(Symbols.notifications, size: 48, color: colors.text3),
           const SizedBox(height: 12),
           Text(
-            '받은 알림이 없어요',
+            context.l10n.noInbox,
             style: Theme.of(context).textTheme.bodyMedium
                 ?.copyWith(color: colors.text2),
           ),

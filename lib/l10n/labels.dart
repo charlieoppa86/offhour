@@ -1,6 +1,7 @@
 import '../data/event_summary.dart';
 import '../data/regions.dart';
 import '../features/home/home_providers.dart';
+import '../features/report/report_gateway.dart';
 import 'app_localizations.dart';
 
 /// 데이터 값(enum·지역 코드) → 화면 이름 (다국어, 2026-12-18).
@@ -79,5 +80,15 @@ String regionsSummary(AppLocalizations l, Iterable<String> codes) {
     1 => regionName(l, sorted[0]),
     2 => l.regionsTwo(regionName(l, sorted[0]), regionName(l, sorted[1])),
     _ => l.regionsMore(regionName(l, sorted[0]), sorted.length - 1),
+  };
+}
+
+extension ReportReasonLabel on ReportReason {
+  String label(AppLocalizations l) => switch (this) {
+    ReportReason.period => l.reasonPeriod,
+    ReportReason.place => l.reasonPlace,
+    ReportReason.hours => l.reasonHours,
+    ReportReason.ended => l.reasonEnded,
+    ReportReason.other => l.reasonOther,
   };
 }

@@ -29,9 +29,12 @@ import 'package:offhour/features/submit/submission_gateway.dart';
 /// 테스트 기준일: 2026-12-16 (수)
 final testToday = DateTime.utc(2026, 12, 16);
 
-class KoreanDevice extends DeviceLocalesNotifier {
+/// 테스트 기기 언어 (기본 한국어)
+class FixedDevice extends DeviceLocalesNotifier {
+  FixedDevice(this.locales);
+  final List<Locale> locales;
   @override
-  List<Locale> build() => const [Locale('ko', 'KR')];
+  List<Locale> build() => locales;
 }
 
 class FixedToday extends TodayNotifier {
@@ -73,6 +76,7 @@ List<Override> fakeBackend({
   FakePush? push,
   Stream<IList<EventSummary>> Function(String month)? monthStream,
   FakeAnalytics? analytics,
+  List<Locale> deviceLocales = const [Locale('ko', 'KR')],
 }) => [
   analyticsProvider.overrideWithValue(analytics ?? FakeAnalytics()),
   pushGatewayProvider.overrideWithValue(push ?? FakePush()),
@@ -103,7 +107,7 @@ List<Override> fakeBackend({
   savedEndingsProvider.overrideWith((ref) => Stream.value(savedEndings.lock)),
   todayProvider.overrideWith(FixedToday.new),
   // 테스트는 한국어 기기로 (기존 테스트가 한국어 문구로 화면을 찾음)
-  deviceLocalesProvider.overrideWith(KoreanDevice.new),
+  deviceLocalesProvider.overrideWith(() => FixedDevice(deviceLocales)),
   uidProvider.overrideWith((ref) => Stream.value('test-uid')),
   // 스플래시의 서버 새로 받기: 테스트에서는 Firestore 없이 바로 끝냄
   calendarServerRefreshProvider.overrideWithValue((_) async {}),

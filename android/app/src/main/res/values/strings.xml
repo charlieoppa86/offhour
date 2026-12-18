@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 홈 화면 앱 이름 (다국어, 2026-12-18). 기본(영어·일본어·중국어 등)은 OFFHOUR, 한국어는 values-ko -->
+<resources>
+    <string name="app_name">OFFHOUR</string>
+</resources>

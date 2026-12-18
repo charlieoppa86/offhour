@@ -51,6 +51,8 @@ class _RegionSelectSheetState extends ConsumerState<RegionSelectSheet> {
                   header: true,
                   child: Text(
                     context.l10n.whichRegions,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                     style: textTheme.titleLarge,
                   ),
                 ),

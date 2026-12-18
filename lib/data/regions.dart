@@ -15,17 +15,7 @@ abstract final class Regions {
     'gangnam': '강남',
   };
 
+  /// 한국어 지역 이름 (화면에는 l10n/labels.dart의 regionName·regionsSummary를 씀.
+  /// 외국어 화면에서 현지 표기를 함께 보여 줄 때 이 이름을 씀)
   static String name(String code) => names[code] ?? code;
-
-  /// 고른 지역 요약 (SCR-003 C-04): 없음 → "전체 지역", 1곳 → "성수",
-  /// 2곳 → "성수, 용산", 3곳 이상 → "성수 외 2곳". 순서는 [names] 순서로 고정.
-  static String summary(Iterable<String> codes) {
-    final sorted = names.keys.where(codes.contains).toList();
-    return switch (sorted.length) {
-      0 => '전체 지역',
-      1 => names[sorted[0]]!,
-      2 => '${names[sorted[0]]}, ${names[sorted[1]]}',
-      _ => '${names[sorted[0]]} 외 ${sorted.length - 1}곳',
-    };
-  }
 }

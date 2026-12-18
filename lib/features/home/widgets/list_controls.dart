@@ -22,9 +22,10 @@ class ListControls extends StatelessWidget {
       padding: EdgeInsets.fromLTRB(20, 4, 12, 4),
       child: Row(
         children: [
-          Expanded(child: ListHeading()),
+          Expanded(flex: 3, child: ListHeading()),
           SizedBox(width: 8),
-          ListSortButton(),
+          // 정렬·조건 이름이 긴 언어에서도 제목을 밀어내지 않게 (다국어, 2026-12-18)
+          Flexible(flex: 2, child: ListSortButton()),
         ],
       ),
     );
@@ -167,18 +168,22 @@ class _StripCell extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(top, style: text.labelSmall?.copyWith(color: sub)),
-                Text(
-                  main,
-                  maxLines: 1,
-                  style: text.titleMedium?.copyWith(
-                    color: fg,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+                _Fit(Text(top, style: text.labelSmall?.copyWith(color: sub))),
+                _Fit(
+                  Text(
+                    main,
+                    maxLines: 1,
+                    style: text.titleMedium?.copyWith(
+                      color: fg,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
                   ),
                 ),
-                Text(
-                  count == null ? ' ' : context.l10n.countPlaces(count!),
-                  style: text.labelSmall?.copyWith(color: sub),
+                _Fit(
+                  Text(
+                    count == null ? ' ' : context.l10n.countPlaces(count!),
+                    style: text.labelSmall?.copyWith(color: sub),
+                  ),
                 ),
               ],
             ),
@@ -187,6 +192,18 @@ class _StripCell extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 날짜 칸 글자: 칸 폭(56)을 넘으면 줄여서 한 줄로 ("Weekend", "Sat–Sun" 등 긴 언어)
+class _Fit extends StatelessWidget {
+  const _Fit(this.child);
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 4),
+    child: FittedBox(fit: BoxFit.scaleDown, child: child),
+  );
 }
 
 /// 목록 제목: "오늘(12월 16일) 열려 있는 팝업 8곳", "이번 주말(12.19~20) 열려 있는 전시 3곳".

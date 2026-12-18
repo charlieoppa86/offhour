@@ -458,7 +458,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get whichRegions => 'Which areas do you want to see?';
+  String get whichRegions => 'Which areas?';
 
   @override
   String get showAllRegions => 'Show all areas';
@@ -607,4 +607,195 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get regionNewsOptInSub =>
       'May include promotional content. Turn off anytime in Settings > Notifications';
+
+  @override
+  String get linkInvalid => 'Please check the link format';
+
+  @override
+  String get submitThanks => 'Thanks for the tip! We\'ll check and add it';
+
+  @override
+  String get submitFailed =>
+      'Couldn\'t send. Please check your internet connection';
+
+  @override
+  String get submitTitle => 'Suggest an event';
+
+  @override
+  String get close => 'Close';
+
+  @override
+  String get submitIntro =>
+      'Tell us about pop-ups, exhibitions or fairs missing from OFFHOUR. We\'ll check, add them and let you know';
+
+  @override
+  String get eventName => 'Event name';
+
+  @override
+  String get eventNameHint => 'e.g. ○○ brand pop-up in Seongsu';
+
+  @override
+  String get link => 'Link';
+
+  @override
+  String get linkHint => 'Instagram or website URL';
+
+  @override
+  String get regionOptional => 'Area (optional)';
+
+  @override
+  String get notSure => 'Not sure';
+
+  @override
+  String get submitButton => 'Send';
+
+  @override
+  String get discardTitle => 'Your draft will be lost';
+
+  @override
+  String get keepWriting => 'Keep writing';
+
+  @override
+  String get leave => 'Leave';
+
+  @override
+  String get docOpenFailed =>
+      'Couldn\'t open the document. Please check your internet connection';
+
+  @override
+  String get version => 'Version';
+
+  @override
+  String get terms => 'Terms of service';
+
+  @override
+  String get privacyPolicy => 'Privacy policy';
+
+  @override
+  String get dataSources => 'Data sources';
+
+  @override
+  String get openSourceLicenses => 'Open source licenses';
+
+  @override
+  String get contactUs => 'Contact us';
+
+  @override
+  String get contactSubject => '[OFFHOUR inquiry]';
+
+  @override
+  String contactBodyVersion(String version) {
+    return 'App version: $version';
+  }
+
+  @override
+  String get emailCopied => 'Email address copied';
+
+  @override
+  String get savedTitle => 'My calendar';
+
+  @override
+  String get toVisit => 'To visit';
+
+  @override
+  String get periodChanged => 'Dates changed';
+
+  @override
+  String get eventRemoved => 'This event was removed';
+
+  @override
+  String endedCount(int count) {
+    return 'Ended ($count)';
+  }
+
+  @override
+  String get noSavedYet => 'Nothing saved yet';
+
+  @override
+  String get noSavedHint => 'Save places you want to visit from the calendar';
+
+  @override
+  String get goToCalendar => 'Go to calendar';
+
+  @override
+  String get justNow => 'Just now';
+
+  @override
+  String minutesAgo(int minutes) {
+    return '${minutes}m ago';
+  }
+
+  @override
+  String hoursAgo(int hours) {
+    return '${hours}h ago';
+  }
+
+  @override
+  String get yesterday => 'Yesterday';
+
+  @override
+  String get markAllRead => 'Mark all as read';
+
+  @override
+  String get noInbox => 'No notifications yet';
+
+  @override
+  String get reportThanks =>
+      'Thanks for letting us know. We\'ll fix it within 24 hours';
+
+  @override
+  String get reportTitle => 'What\'s wrong?';
+
+  @override
+  String get reportHint => 'Tell us what\'s different';
+
+  @override
+  String get reportSend => 'Send';
+
+  @override
+  String get reportDuplicate =>
+      'You already reported this today. We\'re checking it';
+
+  @override
+  String get reasonPeriod => 'Wrong dates';
+
+  @override
+  String get reasonPlace => 'Wrong location';
+
+  @override
+  String get reasonHours => 'Wrong hours';
+
+  @override
+  String get reasonEnded => 'Already ended';
+
+  @override
+  String get reasonOther => 'Other';
+
+  @override
+  String get feedbackIntro =>
+      'Tell us anything that bugs you or you\'d like to see. It goes straight to our team';
+
+  @override
+  String get feedbackHint =>
+      'e.g. I\'d like directions to open right away in the map';
+
+  @override
+  String get feedbackFailed =>
+      'Couldn\'t send. Check your connection and try again';
+
+  @override
+  String get send => 'Send';
+
+  @override
+  String get pushChannelName => 'News & announcements';
+
+  @override
+  String get pushChannelDescription =>
+      'New events in your areas and OFFHOUR announcements';
+
+  @override
+  String get view => 'View';
+
+  @override
+  String get newBadgeSemantics => 'Newly opened';
 }

@@ -97,9 +97,16 @@ class EventListTile extends StatelessWidget {
                     Row(
                       children: [
                         NewBadge(event: event),
-                        DnBadge(
-                          startDate: event.startDate,
-                          endDate: event.endDate,
+                        // 긴 언어("Starts in 10d")·큰 글자에서는 배지 글자를 줄여 한 줄에 맞춤
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: DnBadge(
+                              startDate: event.startDate,
+                              endDate: event.endDate,
+                            ),
+                          ),
                         ),
                         if (tags != null && note == null) ...[
                           const SizedBox(width: 8),

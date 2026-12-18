@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/providers.dart';
 import '../../theme/offhour_theme.dart';
 import 'report_gateway.dart';
+import '../../l10n/l10n.dart';
+import '../../l10n/labels.dart';
 
 /// SCR-015 정보 오류 신고 바텀시트 (`/event/:eventId/report`).
 ///
@@ -62,6 +64,7 @@ class _ReportSheetState extends ConsumerState<ReportSheet> {
   Future<void> _submit() async {
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
+    final thanks = context.l10n.reportThanks;
     setState(() {
       _sending = true;
       _failed = false;
@@ -85,9 +88,9 @@ class _ReportSheetState extends ConsumerState<ReportSheet> {
         messenger
           ..hideCurrentSnackBar()
           ..showSnackBar(
-            const SnackBar(
-              content: Text('알려주셔서 고마워요. 확인 후 24시간 안에 고칠게요'),
-              duration: Duration(seconds: 3),
+            SnackBar(
+              content: Text(thanks),
+              duration: const Duration(seconds: 3),
             ),
           );
       case ReportResult.duplicate:
@@ -122,7 +125,10 @@ class _ReportSheetState extends ConsumerState<ReportSheet> {
                   children: [
                     Padding(
                       padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-                      child: Text('어떤 정보가 다른가요?', style: textTheme.titleMedium),
+                      child: Text(
+                        context.l10n.reportTitle,
+                        style: textTheme.titleMedium,
+                      ),
                     ),
                     RadioGroup<ReportReason>(
                       groupValue: _reason,
@@ -132,7 +138,7 @@ class _ReportSheetState extends ConsumerState<ReportSheet> {
                           for (final r in ReportReason.values)
                             RadioListTile<ReportReason>(
                               value: r,
-                              title: Text(r.label),
+                              title: Text(r.label(context.l10n)),
                               enabled: !_sending,
                               contentPadding: const EdgeInsets.symmetric(
                                 horizontal: 12,
@@ -153,8 +159,8 @@ class _ReportSheetState extends ConsumerState<ReportSheet> {
                           minLines: 2,
                           maxLines: 4,
                           textInputAction: TextInputAction.done,
-                          decoration: const InputDecoration(
-                            hintText: '어떤 점이 다른지 알려주세요',
+                          decoration: InputDecoration(
+                            hintText: context.l10n.reportHint,
                           ),
                         ),
                       ),
@@ -162,7 +168,7 @@ class _ReportSheetState extends ConsumerState<ReportSheet> {
                       Padding(
                         padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
                         child: Text(
-                          '연결이 불안정해요. 다시 시도해 주세요',
+                          context.l10n.connectionUnstable,
                           style: textTheme.bodyMedium?.copyWith(
                             color: context.colors.urgent,
                           ),
@@ -184,7 +190,7 @@ class _ReportSheetState extends ConsumerState<ReportSheet> {
                                       strokeWidth: 2,
                                     ),
                                   )
-                                : const Text('알려주기'),
+                                : Text(context.l10n.reportSend),
                           ),
                         ),
                       ),
@@ -212,7 +218,7 @@ class _AlreadyReported extends StatelessWidget {
           Icon(Symbols.task_alt, size: 48, color: colors.text3),
           const SizedBox(height: 12),
           Text(
-            '오늘 이미 알려주셨어요. 확인하고 있어요',
+            context.l10n.reportDuplicate,
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodyMedium,
           ),

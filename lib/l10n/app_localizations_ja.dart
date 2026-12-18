@@ -593,4 +593,186 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get regionNewsOptInSub => '広告を含む場合があります。設定 > 通知からいつでもオフにできます';
+
+  @override
+  String get linkInvalid => 'リンクの形式を確認してください';
+
+  @override
+  String get submitThanks => '情報提供ありがとうございます。確認後に登録します';
+
+  @override
+  String get submitFailed => '送信できませんでした。インターネット接続を確認してください';
+
+  @override
+  String get submitTitle => 'イベントの情報提供';
+
+  @override
+  String get close => '閉じる';
+
+  @override
+  String get submitIntro => 'OFFHOURにないポップアップ・展示・見本市を教えてください。確認して登録したらお知らせします';
+
+  @override
+  String get eventName => 'イベント名';
+
+  @override
+  String get eventNameHint => '例:○○ブランド ソンス ポップアップ';
+
+  @override
+  String get link => 'リンク';
+
+  @override
+  String get linkHint => 'InstagramやWebサイトのURL';
+
+  @override
+  String get regionOptional => 'エリア(任意)';
+
+  @override
+  String get notSure => 'わからない';
+
+  @override
+  String get submitButton => '送信する';
+
+  @override
+  String get discardTitle => '入力中の内容は失われます';
+
+  @override
+  String get keepWriting => '続ける';
+
+  @override
+  String get leave => '終了する';
+
+  @override
+  String get docOpenFailed => 'ドキュメントを開けませんでした。インターネット接続を確認してください';
+
+  @override
+  String get version => 'バージョン';
+
+  @override
+  String get terms => '利用規約';
+
+  @override
+  String get privacyPolicy => 'プライバシーポリシー';
+
+  @override
+  String get dataSources => 'データ出典';
+
+  @override
+  String get openSourceLicenses => 'オープンソースライセンス';
+
+  @override
+  String get contactUs => 'お問い合わせ';
+
+  @override
+  String get contactSubject => '[OFFHOUR お問い合わせ]';
+
+  @override
+  String contactBodyVersion(String version) {
+    return 'アプリのバージョン: $version';
+  }
+
+  @override
+  String get emailCopied => 'メールアドレスをコピーしました';
+
+  @override
+  String get savedTitle => 'マイカレンダー';
+
+  @override
+  String get toVisit => '行く予定';
+
+  @override
+  String get periodChanged => '期間が変更されました';
+
+  @override
+  String get eventRemoved => '情報が削除されたイベントです';
+
+  @override
+  String endedCount(int count) {
+    return '終了したイベント $count';
+  }
+
+  @override
+  String get noSavedYet => 'まだお気に入りがありません';
+
+  @override
+  String get noSavedHint => 'カレンダーから行きたい場所をお気に入りに追加しましょう';
+
+  @override
+  String get goToCalendar => 'カレンダーを見る';
+
+  @override
+  String get justNow => 'たった今';
+
+  @override
+  String minutesAgo(int minutes) {
+    return '$minutes分前';
+  }
+
+  @override
+  String hoursAgo(int hours) {
+    return '$hours時間前';
+  }
+
+  @override
+  String get yesterday => '昨日';
+
+  @override
+  String get markAllRead => 'すべて既読';
+
+  @override
+  String get noInbox => '通知はありません';
+
+  @override
+  String get reportThanks => 'お知らせありがとうございます。確認して24時間以内に修正します';
+
+  @override
+  String get reportTitle => 'どの情報が違いますか?';
+
+  @override
+  String get reportHint => 'どこが違うか教えてください';
+
+  @override
+  String get reportSend => '送信';
+
+  @override
+  String get reportDuplicate => '本日すでにお知らせいただきました。確認中です';
+
+  @override
+  String get reasonPeriod => '期間が違う';
+
+  @override
+  String get reasonPlace => '場所が違う';
+
+  @override
+  String get reasonHours => '営業時間が違う';
+
+  @override
+  String get reasonEnded => 'すでに終了している';
+
+  @override
+  String get reasonOther => 'その他';
+
+  @override
+  String get feedbackIntro => '不便な点やご要望を自由に書いてください。運営者に直接届きます';
+
+  @override
+  String get feedbackHint => '例:地図ですぐに経路が開くといいです';
+
+  @override
+  String get feedbackFailed => '送信できませんでした。接続を確認してもう一度お試しください';
+
+  @override
+  String get send => '送信';
+
+  @override
+  String get pushChannelName => 'お知らせ';
+
+  @override
+  String get pushChannelDescription => 'よく行くエリアの新着イベントとOFFHOURのお知らせ';
+
+  @override
+  String get view => '見る';
+
+  @override
+  String get newBadgeSemantics => '新着オープン';
 }

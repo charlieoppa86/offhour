@@ -8,17 +8,8 @@ import '../../core/local_keys.dart';
 import '../../core/providers.dart';
 import '../../core/seoul_time.dart';
 
-/// C-02 신고 사유 (db.md 2-6 `reason`)
-enum ReportReason {
-  period('기간이 달라요'),
-  place('장소가 달라요'),
-  hours('운영 시간이 달라요'),
-  ended('이미 끝났어요'),
-  other('기타');
-
-  const ReportReason(this.label);
-  final String label;
-}
+/// C-02 신고 사유 (db.md 2-6 `reason`). 화면 이름은 l10n/labels.dart (다국어).
+enum ReportReason { period, place, hours, ended, other }
 
 enum ReportResult { created, duplicate, failed }
 

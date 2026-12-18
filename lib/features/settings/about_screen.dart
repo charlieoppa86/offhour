@@ -6,6 +6,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import '../../core/app_links.dart';
 import '../event_detail/external_actions.dart';
+import '../../l10n/l10n.dart';
 
 /// "1.0.0 (12)" — 버전과 빌드 번호. 읽지 못하면 오류(화면엔 "-").
 final appBuildProvider = FutureProvider<String>((ref) async {
@@ -31,14 +32,15 @@ class AboutScreen extends ConsumerWidget {
 
     Future<void> openDoc(Uri uri) async {
       final messenger = ScaffoldMessenger.of(context);
+      final failed = context.l10n.docOpenFailed;
       final ok = await ref.read(externalActionsProvider).openInApp(uri);
       if (!ok) {
         messenger
           ..hideCurrentSnackBar()
           ..showSnackBar(
-            const SnackBar(
-              content: Text('문서를 열지 못했어요. 인터넷 연결을 확인해 주세요'),
-              duration: Duration(seconds: 2),
+            SnackBar(
+              content: Text(failed),
+              duration: const Duration(seconds: 2),
             ),
           );
       }
@@ -51,20 +53,20 @@ class AboutScreen extends ConsumerWidget {
     );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('앱 정보')),
+      appBar: AppBar(title: Text(context.l10n.aboutApp)),
       body: ListView(
         children: [
-          ListTile(title: const Text('버전'), trailing: Text(version)),
+          ListTile(title: Text(context.l10n.version), trailing: Text(version)),
           const Divider(height: 1),
-          doc('이용약관', AppLinks.terms),
-          doc('개인정보 처리방침', AppLinks.privacy),
-          doc('데이터 출처', AppLinks.sources),
+          doc(context.l10n.terms, AppLinks.terms),
+          doc(context.l10n.privacyPolicy, AppLinks.privacy),
+          doc(context.l10n.dataSources, AppLinks.sources),
           ListTile(
-            title: const Text('오픈소스 라이선스'),
+            title: Text(context.l10n.openSourceLicenses),
             trailing: const Icon(Symbols.chevron_right),
             onTap: () => showLicensePage(
               context: context,
-              applicationName: '오프아워',
+              applicationName: context.l10n.appName,
               applicationVersion: build.value,
             ),
           ),
@@ -87,26 +89,27 @@ class _ContactTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return ListTile(
-      title: const Text('문의하기'),
+      title: Text(context.l10n.contactUs),
       subtitle: Text(email),
       onTap: () async {
         final messenger = ScaffoldMessenger.of(context);
         final version = ref.read(appBuildProvider).value ?? '-';
+        final copied = context.l10n.emailCopied;
         final mail = Uri(
           scheme: 'mailto',
           path: email,
           query:
-              'subject=${Uri.encodeComponent('[오프아워 문의]')}'
-              '&body=${Uri.encodeComponent('\n\n---\n앱 버전: $version')}',
+              'subject=${Uri.encodeComponent(context.l10n.contactSubject)}'
+              '&body=${Uri.encodeComponent('\n\n---\n${context.l10n.contactBodyVersion(version)}')}',
         );
         if (await ref.read(externalActionsProvider).open(mail)) return;
         await Clipboard.setData(ClipboardData(text: email));
         messenger
           ..hideCurrentSnackBar()
           ..showSnackBar(
-            const SnackBar(
-              content: Text('메일 주소를 복사했어요'),
-              duration: Duration(seconds: 2),
+            SnackBar(
+              content: Text(copied),
+              duration: const Duration(seconds: 2),
             ),
           );
       },

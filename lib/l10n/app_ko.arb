@@ -369,5 +369,91 @@
   "reasonOpening": "찜한 팝업이 열리기 전날 오전 10시",
   "reasonNews": "제보한 행사가 등록됐을 때, 오프아워 공지",
   "regionNewsOptIn": "(선택) 관심 지역에 새 행사가 열리면 알려 주세요",
-  "regionNewsOptInSub": "광고성 정보가 포함될 수 있어요. 설정 > 알림에서 언제든 끌 수 있어요"
+  "regionNewsOptInSub": "광고성 정보가 포함될 수 있어요. 설정 > 알림에서 언제든 끌 수 있어요",
+  "linkInvalid": "링크 형식을 확인해 주세요",
+  "submitThanks": "제보 고마워요. 확인 후 등록할게요",
+  "submitFailed": "제보를 보내지 못했어요. 인터넷 연결을 확인해 주세요",
+  "submitTitle": "행사 제보",
+  "close": "닫기",
+  "submitIntro": "오프아워에 없는 팝업·전시·박람회를 알려주세요. 확인 후 등록하고 알려드릴게요",
+  "eventName": "행사 이름",
+  "eventNameHint": "예: ○○ 브랜드 성수 팝업",
+  "link": "링크",
+  "linkHint": "인스타그램이나 홈페이지 주소",
+  "regionOptional": "지역 (선택)",
+  "notSure": "잘 모르겠어요",
+  "submitButton": "제보하기",
+  "discardTitle": "작성 중인 내용이 사라져요",
+  "keepWriting": "계속 쓰기",
+  "leave": "나가기",
+  "docOpenFailed": "문서를 열지 못했어요. 인터넷 연결을 확인해 주세요",
+  "version": "버전",
+  "terms": "이용약관",
+  "privacyPolicy": "개인정보 처리방침",
+  "dataSources": "데이터 출처",
+  "openSourceLicenses": "오픈소스 라이선스",
+  "contactUs": "문의하기",
+  "contactSubject": "[오프아워 문의]",
+  "contactBodyVersion": "앱 버전: {version}",
+  "@contactBodyVersion": {
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "emailCopied": "메일 주소를 복사했어요",
+  "savedTitle": "내 캘린더",
+  "toVisit": "가볼 곳",
+  "periodChanged": "기간이 바뀌었어요",
+  "eventRemoved": "정보가 내려간 행사예요",
+  "endedCount": "끝난 행사 {count}",
+  "@endedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "noSavedYet": "아직 찜한 곳이 없어요",
+  "noSavedHint": "캘린더에서 가고 싶은 곳을 찜해 보세요",
+  "goToCalendar": "캘린더 보러 가기",
+  "justNow": "방금",
+  "minutesAgo": "{minutes}분 전",
+  "@minutesAgo": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "hoursAgo": "{hours}시간 전",
+  "@hoursAgo": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      }
+    }
+  },
+  "yesterday": "어제",
+  "markAllRead": "모두 읽음",
+  "noInbox": "받은 알림이 없어요",
+  "reportThanks": "알려주셔서 고마워요. 확인 후 24시간 안에 고칠게요",
+  "reportTitle": "어떤 정보가 다른가요?",
+  "reportHint": "어떤 점이 다른지 알려주세요",
+  "reportSend": "알려주기",
+  "reportDuplicate": "오늘 이미 알려주셨어요. 확인하고 있어요",
+  "reasonPeriod": "기간이 달라요",
+  "reasonPlace": "장소가 달라요",
+  "reasonHours": "운영 시간이 달라요",
+  "reasonEnded": "이미 끝났어요",
+  "reasonOther": "기타",
+  "feedbackIntro": "불편한 점이나 바라는 점을 자유롭게 적어 주세요. 운영자에게 바로 전달돼요",
+  "feedbackHint": "예: 지도에서 길찾기가 바로 열렸으면 좋겠어요",
+  "feedbackFailed": "보내지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요",
+  "send": "보내기",
+  "pushChannelName": "소식·공지",
+  "pushChannelDescription": "관심 지역 새 행사 소식과 오프아워 공지",
+  "view": "보기",
+  "newBadgeSemantics": "새로 열림"
 }

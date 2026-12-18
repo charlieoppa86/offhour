@@ -26,7 +26,7 @@ class NewBadge extends ConsumerWidget {
     return Padding(
       padding: EdgeInsets.only(right: trailingGap),
       child: Semantics(
-        label: '새로 열림',
+        label: context.l10n.newBadgeSemantics,
         excludeSemantics: true,
         child: Container(
           height: DnBadge.heightFor(MediaQuery.textScalerOf(context)),

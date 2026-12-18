@@ -1110,6 +1110,354 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'광고성 정보가 포함될 수 있어요. 설정 > 알림에서 언제든 끌 수 있어요'**
   String get regionNewsOptInSub;
+
+  /// No description provided for @linkInvalid.
+  ///
+  /// In ko, this message translates to:
+  /// **'링크 형식을 확인해 주세요'**
+  String get linkInvalid;
+
+  /// No description provided for @submitThanks.
+  ///
+  /// In ko, this message translates to:
+  /// **'제보 고마워요. 확인 후 등록할게요'**
+  String get submitThanks;
+
+  /// No description provided for @submitFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'제보를 보내지 못했어요. 인터넷 연결을 확인해 주세요'**
+  String get submitFailed;
+
+  /// No description provided for @submitTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'행사 제보'**
+  String get submitTitle;
+
+  /// No description provided for @close.
+  ///
+  /// In ko, this message translates to:
+  /// **'닫기'**
+  String get close;
+
+  /// No description provided for @submitIntro.
+  ///
+  /// In ko, this message translates to:
+  /// **'오프아워에 없는 팝업·전시·박람회를 알려주세요. 확인 후 등록하고 알려드릴게요'**
+  String get submitIntro;
+
+  /// No description provided for @eventName.
+  ///
+  /// In ko, this message translates to:
+  /// **'행사 이름'**
+  String get eventName;
+
+  /// No description provided for @eventNameHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'예: ○○ 브랜드 성수 팝업'**
+  String get eventNameHint;
+
+  /// No description provided for @link.
+  ///
+  /// In ko, this message translates to:
+  /// **'링크'**
+  String get link;
+
+  /// No description provided for @linkHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'인스타그램이나 홈페이지 주소'**
+  String get linkHint;
+
+  /// No description provided for @regionOptional.
+  ///
+  /// In ko, this message translates to:
+  /// **'지역 (선택)'**
+  String get regionOptional;
+
+  /// No description provided for @notSure.
+  ///
+  /// In ko, this message translates to:
+  /// **'잘 모르겠어요'**
+  String get notSure;
+
+  /// No description provided for @submitButton.
+  ///
+  /// In ko, this message translates to:
+  /// **'제보하기'**
+  String get submitButton;
+
+  /// No description provided for @discardTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'작성 중인 내용이 사라져요'**
+  String get discardTitle;
+
+  /// No description provided for @keepWriting.
+  ///
+  /// In ko, this message translates to:
+  /// **'계속 쓰기'**
+  String get keepWriting;
+
+  /// No description provided for @leave.
+  ///
+  /// In ko, this message translates to:
+  /// **'나가기'**
+  String get leave;
+
+  /// No description provided for @docOpenFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'문서를 열지 못했어요. 인터넷 연결을 확인해 주세요'**
+  String get docOpenFailed;
+
+  /// No description provided for @version.
+  ///
+  /// In ko, this message translates to:
+  /// **'버전'**
+  String get version;
+
+  /// No description provided for @terms.
+  ///
+  /// In ko, this message translates to:
+  /// **'이용약관'**
+  String get terms;
+
+  /// No description provided for @privacyPolicy.
+  ///
+  /// In ko, this message translates to:
+  /// **'개인정보 처리방침'**
+  String get privacyPolicy;
+
+  /// No description provided for @dataSources.
+  ///
+  /// In ko, this message translates to:
+  /// **'데이터 출처'**
+  String get dataSources;
+
+  /// No description provided for @openSourceLicenses.
+  ///
+  /// In ko, this message translates to:
+  /// **'오픈소스 라이선스'**
+  String get openSourceLicenses;
+
+  /// No description provided for @contactUs.
+  ///
+  /// In ko, this message translates to:
+  /// **'문의하기'**
+  String get contactUs;
+
+  /// No description provided for @contactSubject.
+  ///
+  /// In ko, this message translates to:
+  /// **'[오프아워 문의]'**
+  String get contactSubject;
+
+  /// No description provided for @contactBodyVersion.
+  ///
+  /// In ko, this message translates to:
+  /// **'앱 버전: {version}'**
+  String contactBodyVersion(String version);
+
+  /// No description provided for @emailCopied.
+  ///
+  /// In ko, this message translates to:
+  /// **'메일 주소를 복사했어요'**
+  String get emailCopied;
+
+  /// No description provided for @savedTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'내 캘린더'**
+  String get savedTitle;
+
+  /// No description provided for @toVisit.
+  ///
+  /// In ko, this message translates to:
+  /// **'가볼 곳'**
+  String get toVisit;
+
+  /// No description provided for @periodChanged.
+  ///
+  /// In ko, this message translates to:
+  /// **'기간이 바뀌었어요'**
+  String get periodChanged;
+
+  /// No description provided for @eventRemoved.
+  ///
+  /// In ko, this message translates to:
+  /// **'정보가 내려간 행사예요'**
+  String get eventRemoved;
+
+  /// No description provided for @endedCount.
+  ///
+  /// In ko, this message translates to:
+  /// **'끝난 행사 {count}'**
+  String endedCount(int count);
+
+  /// No description provided for @noSavedYet.
+  ///
+  /// In ko, this message translates to:
+  /// **'아직 찜한 곳이 없어요'**
+  String get noSavedYet;
+
+  /// No description provided for @noSavedHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'캘린더에서 가고 싶은 곳을 찜해 보세요'**
+  String get noSavedHint;
+
+  /// No description provided for @goToCalendar.
+  ///
+  /// In ko, this message translates to:
+  /// **'캘린더 보러 가기'**
+  String get goToCalendar;
+
+  /// No description provided for @justNow.
+  ///
+  /// In ko, this message translates to:
+  /// **'방금'**
+  String get justNow;
+
+  /// No description provided for @minutesAgo.
+  ///
+  /// In ko, this message translates to:
+  /// **'{minutes}분 전'**
+  String minutesAgo(int minutes);
+
+  /// No description provided for @hoursAgo.
+  ///
+  /// In ko, this message translates to:
+  /// **'{hours}시간 전'**
+  String hoursAgo(int hours);
+
+  /// No description provided for @yesterday.
+  ///
+  /// In ko, this message translates to:
+  /// **'어제'**
+  String get yesterday;
+
+  /// No description provided for @markAllRead.
+  ///
+  /// In ko, this message translates to:
+  /// **'모두 읽음'**
+  String get markAllRead;
+
+  /// No description provided for @noInbox.
+  ///
+  /// In ko, this message translates to:
+  /// **'받은 알림이 없어요'**
+  String get noInbox;
+
+  /// No description provided for @reportThanks.
+  ///
+  /// In ko, this message translates to:
+  /// **'알려주셔서 고마워요. 확인 후 24시간 안에 고칠게요'**
+  String get reportThanks;
+
+  /// No description provided for @reportTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'어떤 정보가 다른가요?'**
+  String get reportTitle;
+
+  /// No description provided for @reportHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'어떤 점이 다른지 알려주세요'**
+  String get reportHint;
+
+  /// No description provided for @reportSend.
+  ///
+  /// In ko, this message translates to:
+  /// **'알려주기'**
+  String get reportSend;
+
+  /// No description provided for @reportDuplicate.
+  ///
+  /// In ko, this message translates to:
+  /// **'오늘 이미 알려주셨어요. 확인하고 있어요'**
+  String get reportDuplicate;
+
+  /// No description provided for @reasonPeriod.
+  ///
+  /// In ko, this message translates to:
+  /// **'기간이 달라요'**
+  String get reasonPeriod;
+
+  /// No description provided for @reasonPlace.
+  ///
+  /// In ko, this message translates to:
+  /// **'장소가 달라요'**
+  String get reasonPlace;
+
+  /// No description provided for @reasonHours.
+  ///
+  /// In ko, this message translates to:
+  /// **'운영 시간이 달라요'**
+  String get reasonHours;
+
+  /// No description provided for @reasonEnded.
+  ///
+  /// In ko, this message translates to:
+  /// **'이미 끝났어요'**
+  String get reasonEnded;
+
+  /// No description provided for @reasonOther.
+  ///
+  /// In ko, this message translates to:
+  /// **'기타'**
+  String get reasonOther;
+
+  /// No description provided for @feedbackIntro.
+  ///
+  /// In ko, this message translates to:
+  /// **'불편한 점이나 바라는 점을 자유롭게 적어 주세요. 운영자에게 바로 전달돼요'**
+  String get feedbackIntro;
+
+  /// No description provided for @feedbackHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'예: 지도에서 길찾기가 바로 열렸으면 좋겠어요'**
+  String get feedbackHint;
+
+  /// No description provided for @feedbackFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'보내지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요'**
+  String get feedbackFailed;
+
+  /// No description provided for @send.
+  ///
+  /// In ko, this message translates to:
+  /// **'보내기'**
+  String get send;
+
+  /// No description provided for @pushChannelName.
+  ///
+  /// In ko, this message translates to:
+  /// **'소식·공지'**
+  String get pushChannelName;
+
+  /// No description provided for @pushChannelDescription.
+  ///
+  /// In ko, this message translates to:
+  /// **'관심 지역 새 행사 소식과 오프아워 공지'**
+  String get pushChannelDescription;
+
+  /// No description provided for @view.
+  ///
+  /// In ko, this message translates to:
+  /// **'보기'**
+  String get view;
+
+  /// No description provided for @newBadgeSemantics.
+  ///
+  /// In ko, this message translates to:
+  /// **'새로 열림'**
+  String get newBadgeSemantics;
 }
 
 class _AppLocalizationsDelegate
