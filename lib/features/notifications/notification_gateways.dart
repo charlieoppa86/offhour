@@ -72,16 +72,18 @@ class LocalReminderScheduler implements ReminderScheduler {
   /// 작업을 하나씩 순서대로 처리합니다 (찜을 빠르게 여러 번 눌러도 섞이지 않게).
   Future<void> _queue = Future.value();
 
-  static const _details = NotificationDetails(
-    android: AndroidNotificationDetails(
-      'ending_reminder',
-      '종료 알림',
-      channelDescription: '찜한 행사가 열리기 전날과 끝나기 3일 전에 알려드려요',
-      importance: Importance.high,
-      priority: Priority.high,
-    ),
-    iOS: DarwinNotificationDetails(),
-  );
+  /// 안드로이드 알림 채널(휴대폰 설정에 보이는 이름)은 예약할 때의 앱 언어로 (다국어, 2026-12-18)
+  NotificationDetails _details(IList<EndingReminder> plan) =>
+      NotificationDetails(
+        android: AndroidNotificationDetails(
+          'ending_reminder',
+          plan.firstOrNull?.channelName ?? 'OFFHOUR',
+          channelDescription: plan.firstOrNull?.channelDescription,
+          importance: Importance.high,
+          priority: Priority.high,
+        ),
+        iOS: const DarwinNotificationDetails(),
+      );
 
   @override
   Future<void> init({required void Function(String eventId) onOpen}) =>
@@ -132,7 +134,7 @@ class LocalReminderScheduler implements ReminderScheduler {
         body: r.body,
         payload: r.eventId,
         scheduledDate: tz.TZDateTime.from(r.at, _seoul!),
-        notificationDetails: _details,
+        notificationDetails: _details(plan),
         // 정확한 시각 권한(SCHEDULE_EXACT_ALARM) 없이 예약. 몇 분 늦을 수 있음.
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       );

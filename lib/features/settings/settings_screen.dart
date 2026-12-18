@@ -4,12 +4,15 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
-import '../../data/regions.dart';
 import '../../theme/offhour_theme.dart';
 import '../feedback/feedback_sheet.dart';
 import '../home/home_providers.dart';
 import '../notifications/notification_providers.dart';
 import '../push/push_providers.dart';
+import '../../core/app_language.dart';
+import '../../l10n/l10n.dart';
+import '../../l10n/labels.dart';
+import 'language_sheet.dart';
 
 /// 앱 버전 (SCR-007 C-06). 한 번만 읽습니다.
 final appVersionProvider = FutureProvider<String>(
@@ -23,9 +26,10 @@ class SettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('설정')),
+      appBar: AppBar(title: Text(context.l10n.tabSettings)),
       body: ListView(
         children: const [
+          LanguageTile(),
           _NotificationTile(),
           _InboxTile(),
           InterestRegionTile(),
@@ -34,6 +38,24 @@ class SettingsScreen extends StatelessWidget {
           _AboutTile(),
         ],
       ),
+    );
+  }
+}
+
+/// 언어 (2026-12-18): 지금 언어 이름(그 언어로) 또는 "기기 설정 따르기". 누르면 언어 선택 시트.
+class LanguageTile extends ConsumerWidget {
+  const LanguageTile({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final chosen = ref.watch(languagePreferenceProvider);
+    return ListTile(
+      leading: const Icon(Symbols.language),
+      title: Text(languageItemTitle(context.l10n)),
+      trailing: _Trailing(
+        text: chosen?.nativeName ?? context.l10n.languageSystem,
+      ),
+      onTap: () => showLanguageSheet(context),
     );
   }
 }
@@ -77,11 +99,11 @@ class _NotificationTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final active = ref.watch(notificationsActiveProvider);
     return ListTile(
-      title: const Text('알림'),
+      title: Text(context.l10n.notifications),
       trailing: _Trailing(
         text: switch (active) {
-          true => '켜짐',
-          false => '꺼짐',
+          true => context.l10n.on,
+          false => context.l10n.off,
           null => null,
         },
       ),
@@ -98,8 +120,10 @@ class _InboxTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final unread = ref.watch(pushUnreadCountProvider);
     return ListTile(
-      title: const Text('받은 알림'),
-      trailing: _Trailing(text: unread == 0 ? null : '새 알림 $unread'),
+      title: Text(context.l10n.inbox),
+      trailing: _Trailing(
+        text: unread == 0 ? null : context.l10n.newNotifications(unread),
+      ),
       onTap: () => context.go('/settings/inbox'),
     );
   }
@@ -112,9 +136,12 @@ class InterestRegionTile extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final summary = Regions.summary(ref.watch(selectedRegionsProvider));
+    final summary = regionsSummary(
+      context.l10n,
+      ref.watch(selectedRegionsProvider),
+    );
     return ListTile(
-      title: const Text('관심 지역'),
+      title: Text(context.l10n.interestRegions),
       trailing: _Trailing(text: summary),
       onTap: () => context.push('/region-select'),
     );
@@ -128,7 +155,7 @@ class _SubmitTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      title: const Text('행사 제보하기'),
+      title: Text(context.l10n.submitEvent),
       trailing: const _Trailing(),
       onTap: () => context.push('/submit'),
     );
@@ -142,14 +169,13 @@ class _FeedbackTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListTile(
-      title: const Text('피드백 보내기'),
+      title: Text(context.l10n.sendFeedback),
       trailing: const _Trailing(),
       onTap: () async {
         final messenger = ScaffoldMessenger.of(context);
+        final sent = context.l10n.feedbackSent;
         if (await showFeedbackSheet(context)) {
-          messenger.showSnackBar(
-            const SnackBar(content: Text('피드백을 보냈어요. 고마워요')),
-          );
+          messenger.showSnackBar(SnackBar(content: Text(sent)));
         }
       },
     );
@@ -164,7 +190,7 @@ class _AboutTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final version = ref.watch(appVersionProvider).value;
     return ListTile(
-      title: const Text('앱 정보'),
+      title: Text(context.l10n.aboutApp),
       trailing: _Trailing(text: version == null ? null : 'v$version'),
       onTap: () => context.go('/settings/about'),
     );

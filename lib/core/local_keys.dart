@@ -19,4 +19,6 @@ abstract final class LocalKeys {
   static const pushFidDay = 'push_fid_day'; // LS-18 푸시 주소를 마지막으로 저장한 날 (하루 1번)
   static const openingNotifyEnabled =
       'opening_notify_enabled'; // LS-19 오픈 전날 알림 (기본 켬, 2026-12-18)
+  static const appLanguage =
+      'app_language'; // LS-20 앱 언어 (없으면 기기 설정 따르기, 2026-12-18)
 }

@@ -3,8 +3,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../data/regions.dart';
 import '../home_providers.dart';
+import '../../../l10n/l10n.dart';
+import '../../../l10n/labels.dart';
 
 /// 홈 상단(C-01): 지역 선택 · 검색 · 보기 전환.
 /// 지금 어느 지역을 보는지가 맨 위에서 바로 보이게 로고 자리에 지역을 둡니다 (배달 앱 주소 선택처럼).
@@ -25,7 +26,7 @@ class HomeTopBar extends StatelessWidget {
             ),
           ),
           IconButton(
-            tooltip: '검색',
+            tooltip: context.l10n.search,
             onPressed: () => context.go('/home/search'),
             icon: const Icon(Symbols.search),
           ),
@@ -42,10 +43,13 @@ class RegionSelector extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final label = Regions.summary(ref.watch(selectedRegionsProvider));
+    final label = regionsSummary(
+      context.l10n,
+      ref.watch(selectedRegionsProvider),
+    );
     return Semantics(
       button: true,
-      label: '지역 바꾸기, 지금 $label',
+      label: context.l10n.changeRegionSemantics(label),
       excludeSemantics: true,
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
@@ -84,7 +88,9 @@ class ViewModeToggle extends ConsumerWidget {
     final view = ref.watch(homeViewProvider);
     final isCalendar = view == HomeView.calendar;
     return IconButton(
-      tooltip: isCalendar ? '리스트로 보기' : '캘린더로 보기',
+      tooltip: isCalendar
+          ? context.l10n.viewAsList
+          : context.l10n.viewAsCalendar,
       onPressed: () => ref
           .read(homeViewProvider.notifier)
           .set(isCalendar ? HomeView.list : HomeView.calendar),

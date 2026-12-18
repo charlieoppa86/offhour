@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../theme/offhour_theme.dart';
 import '../home_providers.dart';
+import '../../../l10n/l10n.dart';
+import '../../../l10n/labels.dart';
 
 /// C-03 종류 탭: 팝업 | 전시 | 박람회. 팝업이 기본이고, 나머지는 원할 때 눌러서 봅니다.
 /// categoryFilterProvider만 구독합니다. 두 보기(캘린더·리스트)에 함께 적용됩니다.
@@ -28,7 +30,7 @@ class CategoryTabs extends ConsumerWidget {
           children: [
             for (final c in CategoryFilter.values)
               _Tab(
-                label: c.label,
+                label: c.label(context.l10n),
                 selected: c == selected,
                 onTap: () {
                   if (c == selected) return;

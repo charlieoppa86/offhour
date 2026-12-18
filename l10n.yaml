@@ -1,0 +1,8 @@
+# 앱 화면 문구 다국어 (2026-12-18). 원본은 한국어 app_ko.arb, 번역은 같은 폴더의 언어별 파일.
+# 새 문구는 app_ko.arb에 넣고 다른 언어 파일에도 같은 키를 넣습니다 (빠지면 untranslated.json에 표시).
+arb-dir: lib/l10n
+template-arb-file: app_ko.arb
+output-localization-file: app_localizations.dart
+output-class: AppLocalizations
+nullable-getter: false
+untranslated-messages-file: build/l10n_untranslated.json

@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/providers.dart';
 import '../../data/event_summary.dart';
 import 'dn_badge.dart';
+import '../../l10n/l10n.dart';
+import '../../l10n/labels.dart';
 
 /// NEW 배지 (2026-12-18): 시작한 지 [EventSummary.newDays]일 안인 행사.
 /// 오늘 날짜만 구독해 하루 한 번만 다시 그려지고, NEW가 아니면 아무것도 그리지 않습니다.
@@ -48,7 +50,7 @@ class NewBadge extends ConsumerWidget {
 }
 
 /// 입장료·입장 방식 짧은 표시 ("무료 · 예약 필수"). 모르면 null.
-String? entryTags(EventSummary e) {
-  final parts = [?e.admission?.label, ?e.entry?.label];
+String? entryTags(AppLocalizations l, EventSummary e) {
+  final parts = [?e.admission?.label(l), ?e.entry?.label(l)];
   return parts.isEmpty ? null : parts.join(' · ');
 }

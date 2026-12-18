@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../features/home/calendar_providers.dart';
 import '../features/saves/saves_sync.dart';
+import '../l10n/l10n.dart';
 
 /// 하단 탭 바 (CMP-06). 탭마다 화면 기록을 따로 유지합니다.
 class MainShell extends ConsumerWidget {
@@ -12,14 +13,14 @@ class MainShell extends ConsumerWidget {
 
   final StatefulNavigationShell navigationShell;
 
-  static const _tabs = [
-    (icon: Symbols.home, label: '홈'),
-    (icon: Symbols.favorite, label: '찜한 곳'),
-    (icon: Symbols.settings, label: '설정'),
-  ];
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final tabs = [
+      (icon: Symbols.home, label: l10n.tabHome),
+      (icon: Symbols.favorite, label: l10n.tabSaved),
+      (icon: Symbols.settings, label: l10n.tabSettings),
+    ];
     return Scaffold(
       body: navigationShell,
       bottomNavigationBar: DecoratedBox(
@@ -43,7 +44,7 @@ class MainShell extends ConsumerWidget {
             navigationShell.goBranch(i, initialLocation: again);
           },
           destinations: [
-            for (final t in _tabs)
+            for (final t in tabs)
               NavigationDestination(
                 icon: Icon(t.icon),
                 selectedIcon: Icon(t.icon, fill: 1),

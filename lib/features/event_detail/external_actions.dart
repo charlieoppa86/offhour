@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/app_links.dart';
 import '../../data/event_detail.dart';
+import '../../l10n/l10n.dart';
 
 /// 앱 밖으로 나가는 동작(지도·브라우저·공유창)을 감쌉니다.
 /// 위젯은 이것만 부르고, 테스트는 가짜로 바꿔 무엇을 열었는지 확인합니다 (architecture.md 2-10).
@@ -51,14 +52,19 @@ final externalActionsProvider = Provider<ExternalActions>(
 );
 
 /// C-11 길찾기 선택지. 앱 주소가 없거나 앱이 없으면 웹 주소로 엽니다 (UC-05).
+/// 화면 이름은 [label] (다국어).
 enum MapApp {
-  naver('네이버 지도'),
-  kakao('카카오맵'),
-  apple('Apple 지도'),
-  google('Google 지도');
+  naver,
+  kakao,
+  apple,
+  google;
 
-  const MapApp(this.label);
-  final String label;
+  String label(AppLocalizations l) => switch (this) {
+    MapApp.naver => l.mapNaver,
+    MapApp.kakao => l.mapKakao,
+    MapApp.apple => l.mapApple,
+    MapApp.google => l.mapGoogle,
+  };
 
   /// iOS는 Apple 지도, 안드로이드는 Google 지도를 함께 보여 줍니다.
   static List<MapApp> forPlatform(TargetPlatform platform) => [
@@ -102,17 +108,17 @@ Future<void> openMap(
   await actions.open(app.webUri(address));
 }
 
-/// 공유 메시지 (SCR-014 카피 덱). 받는 사람이 앱 없이도 이해하도록 정보 + 웹 링크.
-String shareMessage(EventDetail d) {
+/// 공유 메시지 (SCR-014 카피 덱). 받는 사람이 앱 없이도 이해하도록 정보 + 웹 링크. 보내는 사람의 앱 언어로.
+String shareMessage(AppLocalizations l, EventDetail d) {
   // 해를 넘기는 장기 전시는 연도를 붙임 (공유 페이지 period()와 같은 규칙)
   final years = d.summary.startDate.year != d.summary.endDate.year;
   String md(DateTime x) => '${years ? '${x.year}.' : ''}${x.month}.${x.day}';
   final e = d.summary;
   return [
-    '[오프아워] ${e.title}',
+    l.shareHeader(e.title),
     '📅 ${md(e.startDate)} ~ ${md(e.endDate)}',
     if (d.address.isNotEmpty) '📍 ${d.address}',
     '',
-    '자세히 보기 👉 ${AppLinks.eventShare(e.id)}',
+    l.shareMore(AppLinks.eventShare(e.id).toString()),
   ].join('\n');
 }

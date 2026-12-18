@@ -11,6 +11,7 @@ import '../../data/event_summary.dart';
 import '../../features/notifications/notification_prompt.dart';
 import '../../features/notifications/notification_providers.dart';
 import '../../features/saves/saves_providers.dart';
+import '../../l10n/l10n.dart';
 
 /// CMP-02 찜 하트. 이 위젯만 isSavedProvider(id)를 구독하므로,
 /// 찜을 누르면 리스트 아이템 전체가 아니라 **이 하트만** 다시 그려집니다.
@@ -24,7 +25,7 @@ class SaveButton extends ConsumerWidget {
     final saved = ref.watch(isSavedProvider(event.id));
     final scheme = Theme.of(context).colorScheme;
     return IconButton(
-      tooltip: saved ? '찜 취소' : '찜하기',
+      tooltip: saved ? context.l10n.unsave : context.l10n.save,
       onPressed: () => toggleSaveWithFeedback(context, ref, event),
       icon: Icon(
         Symbols.favorite,
@@ -59,7 +60,7 @@ void toggleSaveWithFeedback(
 
   switch (result) {
     case null:
-      show('연결이 불안정해요. 다시 시도해 주세요');
+      show(context.l10n.connectionUnstable);
     case SaveToggle.saved:
       ref.read(analyticsProvider).eventSave(event.id, event.category.name);
       final daysLeft = SeoulTime.daysUntil(
@@ -76,12 +77,12 @@ void toggleSaveWithFeedback(
               2 &&
           ref.read(openingNotifyEnabledProvider);
       show(switch (endsSoon) {
-        true => '찜했어요. 곧 끝나니 서둘러 주세요',
+        true => context.l10n.savedEndingSoon,
         _ when (ref.read(notificationsActiveProvider) ?? false) && opensLater =>
-          '찜했어요. 열리기 전날 알려드릴게요',
+          context.l10n.savedRemindOpening,
         _ when ref.read(notificationsActiveProvider) ?? false =>
-          '찜했어요. 끝나기 3일 전에 알려드릴게요',
-        _ => '찜했어요',
+          context.l10n.savedRemindEnding,
+        _ => context.l10n.savedToast,
       });
       // SCR-018: 첫 찜이면 알림 허용 안내 (찜 토스트와 함께, 한 번만)
       unawaited(
@@ -95,9 +96,9 @@ void toggleSaveWithFeedback(
       );
     case SaveToggle.removed:
       show(
-        '찜을 취소했어요',
+        context.l10n.unsavedToast,
         action: SnackBarAction(
-          label: '되돌리기',
+          label: context.l10n.undo,
           onPressed: () => controller.toggle(event),
         ),
       );

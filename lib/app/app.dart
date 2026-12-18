@@ -7,7 +7,9 @@ import '../features/push/push_open.dart';
 import '../features/push/push_providers.dart';
 import '../features/splash/startup_providers.dart';
 import '../core/analytics.dart';
+import '../core/app_language.dart';
 import '../core/providers.dart';
+import '../l10n/l10n.dart';
 import '../theme/offhour_theme.dart';
 import 'router.dart';
 
@@ -21,10 +23,20 @@ class OffhourApp extends ConsumerStatefulWidget {
   ConsumerState<OffhourApp> createState() => _OffhourAppState();
 }
 
-class _OffhourAppState extends ConsumerState<OffhourApp> {
+class _OffhourAppState extends ConsumerState<OffhourApp>
+    with WidgetsBindingObserver {
+  /// 휴대폰 설정에서 언어를 바꾸면 "기기 설정 따르기"인 앱도 바로 따라감
+  @override
+  void didChangeLocales(List<Locale>? locales) {
+    if (locales != null) {
+      ref.read(deviceLocalesProvider.notifier).update(locales);
+    }
+  }
+
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     // 스플래시(SCR-001): 홈 첫 화면 데이터가 준비되면(최대 startupTimeout) 다음 화면으로.
     ref.listenManual(startupProvider, (_, next) {
       if (next.isLoading || _started) return;
@@ -91,6 +103,7 @@ class _OffhourAppState extends ConsumerState<OffhourApp> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _untrackScreens?.call();
     _pushResume?.dispose();
     super.dispose();
@@ -137,14 +150,18 @@ class _OffhourAppState extends ConsumerState<OffhourApp> {
   Widget build(BuildContext context) {
     return MaterialApp.router(
       scaffoldMessengerKey: rootMessengerKey,
-      title: '오프아워',
+      onGenerateTitle: (context) => context.l10n.appName,
       debugShowCheckedModeBanner: false,
       theme: buildOffhourDarkTheme(),
       darkTheme: buildOffhourDarkTheme(),
       themeMode: ThemeMode.dark, // MVP는 다크 전용 (DESIGN.md)
-      locale: const Locale('ko', 'KR'),
-      supportedLocales: const [Locale('ko', 'KR')],
-      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      // 앱 언어 (2026-12-18): 앱 안에서 고른 언어 → 없으면 기기 언어 (core/app_language.dart)
+      locale: ref.watch(appLanguageProvider).locale,
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
       routerConfig: ref.watch(routerProvider),
       // 글자 크기는 휴대폰 설정을 따르되 최대 200% (DESIGN.md 2-2)
       builder: (context, child) =>

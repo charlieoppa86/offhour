@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
+
 /// SCR-001 스플래시. 네이티브 스플래시와 같은 `bg` 배경 위에 스트리트 그래픽 배경을 펼치고,
 /// 가운데에 앱 아이콘 로고, 그 아래 한 줄 소개와 작은 로딩 표시를 둡니다 (DESIGN.md 11절).
 ///
@@ -11,7 +13,6 @@ class SplashScreen extends StatelessWidget {
   static const background = 'assets/brand/splash-bg.jpg';
   static const logo = 'assets/brand/app-icon.png';
   static const logoSize = 144.0;
-  static const tagline = '심심할 땐 여기로, 오프아워';
 
   @override
   Widget build(BuildContext context) {
@@ -43,7 +44,7 @@ class SplashScreen extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Semantics(
-                  label: '오프아워',
+                  label: context.l10n.appName,
                   image: true,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
@@ -70,7 +71,7 @@ class SplashScreen extends StatelessWidget {
                 const SizedBox(height: 20),
                 // 로고 아래 한 줄 소개. 배경 가운데가 어두워 text1(흰색)로 대비 확보
                 Text(
-                  tagline,
+                  context.l10n.tagline,
                   textAlign: TextAlign.center,
                   style: theme.textTheme.titleMedium?.copyWith(
                     color: theme.colorScheme.onSurface,
@@ -78,11 +79,11 @@ class SplashScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 32),
-                const SizedBox.square(
+                SizedBox.square(
                   dimension: 20,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    semanticsLabel: '불러오는 중',
+                    semanticsLabel: context.l10n.loading,
                   ),
                 ),
               ],

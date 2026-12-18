@@ -4,6 +4,9 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/providers.dart';
+import '../../../l10n/dates.dart';
+import '../../../l10n/l10n.dart';
+import '../../../l10n/labels.dart';
 import '../../../theme/offhour_theme.dart';
 import '../calendar_providers.dart';
 import '../home_providers.dart';
@@ -27,8 +30,6 @@ class ListControls extends StatelessWidget {
     );
   }
 }
-
-const _weekdays = ['월', '화', '수', '목', '금', '토', '일'];
 
 /// C-11 날짜 띠: [주말] [오늘] [내일] … 2주. "언제 갈지"를 날짜로 바로 고릅니다.
 /// 칸마다 그날 열려 있는 곳 수를 보여 줘서 고르기 전에 결과를 알 수 있습니다.
@@ -66,12 +67,16 @@ class WeekendCell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final selected = ref.watch(listDayProvider.select((d) => d.isWeekend));
     final count = ref.watch(weekendCountProvider);
+    final l10n = context.l10n;
     return _StripCell(
-      top: '주말',
-      main: '토·일',
+      top: l10n.weekendTop,
+      main: l10n.weekendMain,
       count: count,
       selected: selected,
-      semantics: '이번 주말${count == null ? '' : ', $count곳'}',
+      semantics: [
+        l10n.thisWeekend,
+        if (count != null) l10n.countPlaces(count),
+      ].join(', '),
       onTap: () =>
           ref.read(listDayProvider.notifier).set(const ListDay.weekend()),
     );
@@ -89,15 +94,20 @@ class DayStripCell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final selected = ref.watch(listDayProvider.select((d) => d.date == day));
     final count = ref.watch(dayCountProvider(day));
-    final weekday = _weekdays[day.weekday - 1];
+    final l10n = context.l10n;
     return _StripCell(
-      top: isToday ? '오늘' : weekday,
+      top: isToday ? l10n.today : weekdayShort(l10n, day),
       main: '${day.day}',
       count: count,
       selected: selected,
-      semantics:
-          '${isToday ? '오늘 ' : ''}${day.month}월 ${day.day}일 $weekday요일'
-          '${count == null ? '' : ', $count곳'}',
+      semantics: [
+        [
+          if (isToday) l10n.today,
+          monthDay(l10n, day),
+          weekdayLong(l10n, day),
+        ].join(' '),
+        if (count != null) l10n.countPlaces(count),
+      ].join(', '),
       onTap: () => ref.read(listDayProvider.notifier).set(ListDay.on(day)),
     );
   }
@@ -167,7 +177,7 @@ class _StripCell extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  count == null ? ' ' : '$count곳',
+                  count == null ? ' ' : context.l10n.countPlaces(count!),
                   style: text.labelSmall?.copyWith(color: sub),
                 ),
               ],
@@ -192,30 +202,37 @@ class ListHeading extends ConsumerWidget {
     final count = ref.watch(
       listViewEventsProvider.select((a) => a.value?.length),
     );
+    final l10n = context.l10n;
+    final when = headingWhen(l10n, day, today);
+    final name = category.label(l10n);
     return Semantics(
       header: true,
       child: Text(
-        '${headingWhen(day, today)} 열려 있는 ${category.label}'
-        '${count == null ? '' : ' $count곳'}',
+        count == null
+            ? l10n.listHeadingNoCount(when, name)
+            : l10n.listHeading(when, name, count),
         style: Theme.of(context).textTheme.titleSmall,
       ),
     );
   }
 
-  /// 고른 날을 문장 앞부분으로
-  static String headingWhen(ListDay day, DateTime today) {
+  /// 고른 날을 문장 앞부분으로: "오늘(12월 16일)", "이번 주말(12.19~20)", "12월 17일(목)"
+  static String headingWhen(
+    AppLocalizations l10n,
+    ListDay day,
+    DateTime today,
+  ) {
     if (day.isWeekend) {
       final r = weekendRange(today);
-      final to = r.to.month == r.from.month
-          ? '${r.to.day}'
-          : '${r.to.month}.${r.to.day}';
-      return r.from == r.to
-          ? '이번 주말(${r.from.month}.${r.from.day})'
-          : '이번 주말(${r.from.month}.${r.from.day}~$to)';
+      final to = r.to.month == r.from.month ? '${r.to.day}' : shortMd(r.to);
+      return l10n.headingWeekend(
+        r.from == r.to ? shortMd(r.from) : '${shortMd(r.from)}~$to',
+      );
     }
     final d = day.date!;
-    final date = '${d.month}월 ${d.day}일';
-    return d == today ? '오늘($date)' : '$date(${_weekdays[d.weekday - 1]})';
+    return d == today
+        ? l10n.headingToday(monthDay(l10n, d))
+        : l10n.headingDate(monthDay(l10n, d), weekdayShort(l10n, d));
   }
 }
 
@@ -227,10 +244,11 @@ class ListSortButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final sort = ref.watch(listSortProvider);
     final filters = ref.watch(listFiltersProvider);
+    final l10n = context.l10n;
     final label = [
-      sort.label,
+      sort.label(l10n),
       for (final f in ListFilter.values)
-        if (filters.contains(f)) f.label,
+        if (filters.contains(f)) f.label(l10n),
     ].join(' · ');
     return MenuAnchor(
       menuChildren: [
@@ -240,7 +258,7 @@ class ListSortButton extends ConsumerWidget {
             trailingIcon: s == sort
                 ? const Icon(Symbols.check, size: 18)
                 : null,
-            child: Text(s.label),
+            child: Text(s.label(l10n)),
           ),
         const Divider(height: 1),
         for (final f in ListFilter.values)
@@ -248,7 +266,7 @@ class ListSortButton extends ConsumerWidget {
             value: filters.contains(f),
             closeOnActivate: false,
             onChanged: (_) => ref.read(listFiltersProvider.notifier).toggle(f),
-            child: Text(f.label),
+            child: Text(f.label(l10n)),
           ),
       ],
       builder: (context, controller, _) => TextButton(

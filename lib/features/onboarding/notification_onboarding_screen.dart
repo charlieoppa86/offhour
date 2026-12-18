@@ -9,6 +9,7 @@ import '../../theme/offhour_theme.dart';
 import '../notifications/notification_gateways.dart';
 import '../notifications/notification_providers.dart';
 import '../push/push_providers.dart';
+import '../../l10n/l10n.dart';
 
 /// 첫 실행 마무리: 온보딩 완료(LS-01) 저장 → 홈.
 void finishOnboarding(WidgetRef ref, BuildContext context) {
@@ -58,9 +59,9 @@ class _NotificationOnboardingScreenState
       messenger
         ..hideCurrentSnackBar()
         ..showSnackBar(
-          const SnackBar(
-            content: Text('설정에서 언제든 켤 수 있어요'),
-            duration: Duration(seconds: 2),
+          SnackBar(
+            content: Text(context.l10n.canTurnOnLater),
+            duration: const Duration(seconds: 2),
           ),
         );
     }
@@ -102,29 +103,29 @@ class _NotificationOnboardingScreenState
                       Semantics(
                         header: true,
                         child: Text(
-                          '놓치지 않게 알려드릴까요?',
+                          context.l10n.onboardingNotiTitle,
                           style: textTheme.headlineSmall,
                         ),
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        '꼭 필요한 때만 보내요',
+                        context.l10n.onboardingNotiSub,
                         style: textTheme.bodyMedium?.copyWith(
                           color: colors.text2,
                         ),
                       ),
                       const SizedBox(height: 24),
-                      const _Reason(
+                      _Reason(
                         icon: Symbols.event_busy,
-                        text: '찜한 전시·팝업이 끝나기 3일 전 오전 10시',
+                        text: context.l10n.reasonEnding,
                       ),
-                      const _Reason(
+                      _Reason(
                         icon: Symbols.storefront,
-                        text: '찜한 팝업이 열리기 전날 오전 10시',
+                        text: context.l10n.reasonOpening,
                       ),
-                      const _Reason(
+                      _Reason(
                         icon: Symbols.campaign,
-                        text: '제보한 행사가 등록됐을 때, 오프아워 공지',
+                        text: context.l10n.reasonNews,
                       ),
                       const SizedBox(height: 16),
                       _RegionNewsCheck(value: _regionNews),
@@ -136,12 +137,15 @@ class _NotificationOnboardingScreenState
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
                 child: FilledButton(
                   onPressed: _allow,
-                  child: const Text('알림 받기'),
+                  child: Text(context.l10n.getNotifications),
                 ),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-                child: TextButton(onPressed: _later, child: const Text('나중에')),
+                child: TextButton(
+                  onPressed: _later,
+                  child: Text(context.l10n.later),
+                ),
               ),
             ],
           ),
@@ -189,8 +193,8 @@ class _RegionNewsCheck extends StatelessWidget {
         onChanged: (v) => value.value = v ?? false,
         contentPadding: EdgeInsets.zero,
         controlAffinity: ListTileControlAffinity.leading,
-        title: const Text('(선택) 관심 지역에 새 행사가 열리면 알려 주세요'),
-        subtitle: const Text('광고성 정보가 포함될 수 있어요. 설정 > 알림에서 언제든 끌 수 있어요'),
+        title: Text(context.l10n.regionNewsOptIn),
+        subtitle: Text(context.l10n.regionNewsOptInSub),
       ),
     );
   }

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../theme/offhour_theme.dart';
 import 'event_list_tile.dart';
+import '../../l10n/l10n.dart';
 
 /// CMP-08 스켈레톤 (DESIGN 8-9): surface1 ↔ surface2를 1.2초마다 오갑니다.
 /// 아래 위젯 전체가 컨트롤러 하나를 함께 씁니다 (아이템마다 애니메이션을 만들지 않음).
@@ -115,7 +116,7 @@ class EventListSkeletonSliver extends StatelessWidget {
   Widget build(BuildContext context) {
     return SliverToBoxAdapter(
       child: Semantics(
-        label: '불러오는 중',
+        label: context.l10n.loading,
         excludeSemantics: true,
         child: SkeletonPulse(
           child: Column(

@@ -2,11 +2,12 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/event_summary.dart';
-import '../../data/regions.dart';
 import 'dn_badge.dart';
 import 'event_tags.dart';
 import 'event_thumbnail.dart';
 import 'save_button.dart';
+import '../../l10n/l10n.dart';
+import '../../l10n/labels.dart';
 
 /// CMP-01 행사 리스트 아이템 (DESIGN.md 8-4).
 ///
@@ -57,9 +58,10 @@ class EventListTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final tags = entryTags(event);
+    final l10n = context.l10n;
+    final tags = entryTags(l10n, event);
     final subtitle =
-        '${event.category.label} · ${Regions.name(event.region)} · '
+        '${event.category.label(l10n)} · ${regionName(l10n, event.region)} · '
         '${_md(event.startDate)}~${_md(event.endDate)}';
 
     return MediaQuery.withClampedTextScaling(

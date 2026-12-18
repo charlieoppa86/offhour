@@ -4,13 +4,15 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/providers.dart';
 import '../../../core/seoul_time.dart';
 import '../../../data/calendar_repository.dart';
-import '../../../data/regions.dart';
 import '../../../shared/widgets/event_list_tile.dart';
 import '../../../shared/widgets/skeleton.dart';
 import '../../../shared/widgets/status_view.dart';
 import '../../../theme/offhour_theme.dart';
 import '../calendar_providers.dart';
 import '../home_providers.dart';
+import '../../../l10n/dates.dart';
+import '../../../l10n/l10n.dart';
+import '../../../l10n/labels.dart';
 
 /// SCR-004 날짜별 행사 목록 (바텀시트, 처음 60% · 최대 90%, 끌어내리면 닫힘).
 /// 홈이 받아 둔 월 묶음으로 계산하므로 서버를 다시 부르지 않습니다.
@@ -52,8 +54,6 @@ class DaySheetHeader extends ConsumerWidget {
 
   final DateTime day;
 
-  static const _weekdays = ['월', '화', '수', '목', '금', '토', '일'];
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isPast = ref.watch(todayProvider.select((t) => day.isBefore(t)));
@@ -63,9 +63,10 @@ class DaySheetHeader extends ConsumerWidget {
     final category = ref.watch(categoryFilterProvider);
     final regions = ref.watch(selectedRegionsProvider);
 
+    final l10n = context.l10n;
     final filters = [
-      category.label,
-      if (regions.isNotEmpty) Regions.summary(regions),
+      category.label(l10n),
+      if (regions.isNotEmpty) regionsSummary(l10n, regions),
     ];
     final textTheme = Theme.of(context).textTheme;
     return Padding(
@@ -76,8 +77,10 @@ class DaySheetHeader extends ConsumerWidget {
           Semantics(
             header: true,
             child: Text(
-              '${day.month}월 ${day.day}일 (${_weekdays[day.weekday - 1]})'
-              '${count == null ? '' : ' · $count곳'}',
+              [
+                monthDayWeekday(l10n, day),
+                if (count != null) l10n.countPlaces(count),
+              ].join(' · '),
               style: textTheme.titleLarge?.copyWith(
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
@@ -108,15 +111,19 @@ class DaySheetList extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isPast = ref.watch(todayProvider.select((t) => day.isBefore(t)));
     if (isPast) {
-      return const SliverToBoxAdapter(
-        child: StatusView(title: '지난 날짜예요. 오늘 이후 날짜를 골라 주세요'),
+      return SliverToBoxAdapter(
+        child: StatusView(title: context.l10n.pastDate),
       );
     }
 
     final events = ref.watch(dayEventsProvider(day));
     return switch (events) {
       AsyncData(:final value) when value.isEmpty => SliverToBoxAdapter(
-        child: StatusView(title: emptyText(ref.watch(categoryFilterProvider))),
+        child: StatusView(
+          title: context.l10n.daySheetEmpty(
+            ref.watch(categoryFilterProvider).category.name,
+          ),
+        ),
       ),
       AsyncData(:final value) => SliverFixedExtentList(
         itemExtent: EventListTile.extentOf(context),
@@ -141,11 +148,4 @@ class DaySheetList extends ConsumerWidget {
       _ => const EventListSkeletonSliver(count: 3),
     };
   }
-
-  /// "이 날은 열린 {종류}가 없어요" — 받침에 따라 이/가.
-  static String emptyText(CategoryFilter c) => switch (c) {
-    CategoryFilter.exhibition => '이 날은 열린 전시가 없어요',
-    CategoryFilter.popup => '이 날은 열린 팝업이 없어요',
-    CategoryFilter.fair => '이 날은 열린 박람회가 없어요',
-  };
 }

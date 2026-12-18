@@ -1,6 +1,7 @@
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../shared/widgets/region_chips.dart';
@@ -9,6 +10,9 @@ import '../home/home_providers.dart';
 import '../notifications/notification_gateways.dart';
 import '../notifications/notification_providers.dart';
 import 'notification_onboarding_screen.dart';
+import '../../core/app_language.dart';
+import '../../l10n/l10n.dart';
+import '../settings/language_sheet.dart';
 
 /// SCR-002 온보딩 지역 선택. 첫 실행 때만 보이고, 건너뛸 수 있습니다.
 /// 칩 그룹은 SCR-017 지역 선택 시트와 같은 [RegionChips].
@@ -60,7 +64,9 @@ class _RegionOnboardingScreenState
         appBar: AppBar(
           automaticallyImplyLeading: false,
           actions: [
-            TextButton(onPressed: _finish, child: const Text('건너뛰기')),
+            // 언어가 맞지 않는 사람이 첫 화면에서 바로 바꿀 수 있게 (2026-12-18)
+            const OnboardingLanguageButton(),
+            TextButton(onPressed: _finish, child: Text(context.l10n.skip)),
             const SizedBox(width: 8),
           ],
         ),
@@ -78,15 +84,15 @@ class _RegionOnboardingScreenState
                       Semantics(
                         header: true,
                         child: Text(
-                          '주로 어디에서 놀아요?',
+                          context.l10n.onboardingRegionTitle,
                           style: textTheme.headlineSmall,
                         ),
                       ),
                       const SizedBox(height: 8),
                       Text(
                         n >= 4
-                            ? '많이 고를수록 볼 곳도 많아져요'
-                            : '고른 지역의 전시와 팝업을 먼저 보여드릴게요. 나중에 바꿀 수 있어요',
+                            ? context.l10n.onboardingRegionAllHint
+                            : context.l10n.onboardingRegionHint,
                         style: textTheme.bodyMedium?.copyWith(
                           color: context.colors.text2,
                         ),
@@ -108,13 +114,32 @@ class _RegionOnboardingScreenState
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
                 child: FilledButton(
                   onPressed: () => _finish(regions: _selected),
-                  child: Text(n == 0 ? '전체 지역으로 시작하기' : '$n개 지역으로 시작하기'),
+                  child: Text(
+                    n == 0
+                        ? context.l10n.startAllRegions
+                        : context.l10n.startNRegions(n),
+                  ),
                 ),
               ),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+/// 첫 화면 오른쪽 위 언어 버튼: "🌐 English ▾". 누르면 언어 선택 시트.
+class OnboardingLanguageButton extends ConsumerWidget {
+  const OnboardingLanguageButton({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final lang = ref.watch(appLanguageProvider);
+    return TextButton.icon(
+      onPressed: () => showLanguageSheet(context),
+      icon: const Icon(Symbols.language, size: 18),
+      label: Text('${lang.nativeName} ▾'),
     );
   }
 }

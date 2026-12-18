@@ -26,7 +26,7 @@ Future<void> main() async {
   final (_, prefs, _) = await (
     Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform),
     SharedPreferences.getInstance(),
-    initializeDateFormatting('ko_KR'),
+    initializeDateFormatting(), // 모든 언어의 날짜 형식 (다국어, 2026-12-18)
   ).wait;
 
   // 앱 오류 자동 수집. 디버그 빌드에서는 보내지 않음.

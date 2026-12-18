@@ -7,6 +7,7 @@ import '../../core/local_keys.dart';
 import '../../core/providers.dart';
 import 'notification_gateways.dart';
 import 'notification_providers.dart';
+import '../../l10n/l10n.dart';
 
 /// SCR-018 알림 허용 안내.
 ///
@@ -24,6 +25,8 @@ Future<void> maybePromptNotifications(
 }) async {
   final prefs = ref.read(sharedPreferencesProvider);
   if (prefs.getBool(LocalKeys.notifyPromptShown) ?? false) return;
+  // 다이얼로그·권한 창을 기다리는 동안 화면이 사라져도 문구를 쓸 수 있게 미리 잡아 둠
+  final l10n = context.l10n;
 
   final permission = ref.read(notificationPermissionProvider).value;
   final userTurnedOff = !ref.read(notifyEnabledProvider);
@@ -49,7 +52,7 @@ Future<void> maybePromptNotifications(
     );
 
   if (accepted != true) {
-    toast('설정에서 언제든 켤 수 있어요');
+    toast(l10n.canTurnOnLater);
     return;
   }
 
@@ -59,9 +62,9 @@ Future<void> maybePromptNotifications(
   if (before == NotiPermission.blocked) {
     // 재설치 등으로 이미 거부된 상태: 시스템 창이 뜨지 않으므로 휴대폰 설정으로 안내 (UC-04)
     toast(
-      '휴대폰 설정에서 알림을 켜 주세요',
+      l10n.turnOnInPhoneSettings,
       action: SnackBarAction(
-        label: '설정 열기',
+        label: l10n.openSettings,
         onPressed: () => ref.read(permissionGatewayProvider).openSettings(),
       ),
     );
@@ -74,13 +77,13 @@ Future<void> maybePromptNotifications(
     // 예약은 reminderPlanProvider가 찜 목록 기준으로 알아서 합니다 (NOTI-01)
     toast(
       endsWithin3Days
-          ? '찜했어요. 곧 끝나니 서둘러 주세요'
+          ? l10n.savedEndingSoon
           : opensLater
-          ? '열리기 전날 알려드릴게요'
-          : '끝나기 3일 전에 알려드릴게요',
+          ? l10n.remindOpening
+          : l10n.remindEnding,
     );
   } else {
-    toast('설정에서 언제든 켤 수 있어요'); // 찜은 그대로 (UC-02)
+    toast(l10n.canTurnOnLater); // 찜은 그대로 (UC-02)
   }
 }
 
@@ -117,13 +120,11 @@ class NotificationPromptDialog extends StatelessWidget {
 
     return AlertDialog.adaptive(
       icon: const Icon(Symbols.notifications_active, size: 32),
-      title: const Text('끝나기 전에 알려드릴까요?'),
-      content: const Text(
-        '찜한 전시·팝업이 끝나기 3일 전, 아직 시작 전이면 열리기 전날 오전 10시에 알려드려요. 그 밖에는 제보 등록과 공지처럼 꼭 필요한 알림만 보내요',
-      ),
+      title: Text(context.l10n.promptTitle),
+      content: Text(context.l10n.promptBody),
       actions: [
-        action('나중에', value: false),
-        action('알림 받기', value: true, primary: true),
+        action(context.l10n.later, value: false),
+        action(context.l10n.getNotifications, value: true, primary: true),
       ],
     );
   }

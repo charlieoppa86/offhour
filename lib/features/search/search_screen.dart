@@ -7,13 +7,14 @@ import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/event_summary.dart';
-import '../../data/regions.dart';
 import '../../shared/widgets/event_list_tile.dart';
 import '../../shared/widgets/event_thumbnail.dart';
 import '../../shared/widgets/status_view.dart';
 import '../../theme/offhour_theme.dart';
 import 'popular_providers.dart';
 import 'search_providers.dart';
+import '../../l10n/l10n.dart';
+import '../../l10n/labels.dart';
 
 /// SCR-005 검색. 입력 후 300ms 멈추면 찾고, 키보드 검색 버튼은 바로 찾습니다.
 /// 입력칸이 비어 있으면 "지금 많이 찜한 곳" 순위(C-05)를 보이고, 한 글자라도 치면 바로 감춥니다.
@@ -72,8 +73,8 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
           textInputAction: TextInputAction.search,
           onChanged: _changed,
           onSubmitted: _submitted,
-          decoration: const InputDecoration(
-            hintText: '팝업, 전시, 박람회, 브랜드 검색',
+          decoration: InputDecoration(
+            hintText: context.l10n.searchHint,
             border: InputBorder.none,
             enabledBorder: InputBorder.none,
             focusedBorder: InputBorder.none,
@@ -108,7 +109,7 @@ class _ClearButton extends StatelessWidget {
     builder: (_, value, _) => value.text.isEmpty
         ? const SizedBox.shrink()
         : IconButton(
-            tooltip: '검색어 지우기',
+            tooltip: context.l10n.clearSearch,
             onPressed: onClear,
             icon: const Icon(Symbols.close),
           ),
@@ -161,7 +162,7 @@ class _SearchBody extends ConsumerWidget {
     return switch (view) {
       // 글자를 쳤지만 아직 찾기 전(300ms 대기)
       _View.idle => const SizedBox.shrink(),
-      _View.tooShort => const _Hint('두 글자 이상 입력해 주세요'),
+      _View.tooShort => _Hint(context.l10n.searchTooShort),
       _View.error => StatusView.error(onRetry: onRetry),
       _View.firstLoading => const SizedBox.shrink(),
       _View.empty => _NoResult(query: query!),
@@ -174,12 +175,12 @@ class _SearchBody extends ConsumerWidget {
 class _IdleBody extends ConsumerWidget {
   const _IdleBody();
 
-  static const hint = '행사 이름이나 브랜드를 입력해 주세요';
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final popular = ref.watch(popularEventsProvider).value;
-    if (popular == null || popular.isEmpty) return const _Hint(hint);
+    if (popular == null || popular.isEmpty) {
+      return _Hint(context.l10n.searchIdleHint);
+    }
     return ListView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.only(bottom: 24),
@@ -187,7 +188,7 @@ class _IdleBody extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
           child: Text(
-            '지금 많이 찜한 곳',
+            context.l10n.popularNow,
             style: Theme.of(context).textTheme.titleSmall,
           ),
         ),
@@ -220,7 +221,7 @@ class PopularRow extends StatelessWidget {
                 width: 28,
                 child: Text(
                   '$rank',
-                  semanticsLabel: '$rank위',
+                  semanticsLabel: context.l10n.rankSemantics(rank),
                   style: textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
                     fontFeatures: const [FontFeature.tabularFigures()],
@@ -247,7 +248,8 @@ class PopularRow extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '${event.category.label} · ${Regions.name(event.region)}'
+                      '${event.category.label(context.l10n)} · '
+                      '${regionName(context.l10n, event.region)}'
                       ' · ${_md(event.startDate)}~${_md(event.endDate)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -298,13 +300,13 @@ class _NoResult extends StatelessWidget {
           Icon(Symbols.search_off, size: 48, color: context.colors.text3),
           const SizedBox(height: 12),
           Text(
-            "'$query' 행사가 아직 없어요",
+            context.l10n.searchNoResult(query),
             textAlign: TextAlign.center,
             style: textTheme.titleSmall,
           ),
           const SizedBox(height: 4),
           Text(
-            '알려주시면 확인하고 등록할게요',
+            context.l10n.searchNoResultBody,
             textAlign: TextAlign.center,
             style: textTheme.bodyMedium?.copyWith(color: context.colors.text2),
           ),
@@ -316,7 +318,7 @@ class _NoResult extends StatelessWidget {
                 queryParameters: {'title': query},
               ).toString(),
             ),
-            child: const Text('알려주세요'),
+            child: Text(context.l10n.tellUs),
           ),
         ],
       ),
@@ -387,9 +389,9 @@ class _ResultList extends ConsumerWidget {
       child: CustomScrollView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         slivers: [
-          ...section('진행 중', sections.ongoing),
-          ...section('열릴 예정', sections.upcoming),
-          ...section('끝났어요', sections.ended, ended: true),
+          ...section(context.l10n.sectionOngoing, sections.ongoing),
+          ...section(context.l10n.sectionUpcoming, sections.upcoming),
+          ...section(context.l10n.sectionEnded, sections.ended, ended: true),
           const SliverToBoxAdapter(child: _LoadingMore()),
         ],
       ),

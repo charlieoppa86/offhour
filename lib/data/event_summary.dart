@@ -2,16 +2,14 @@ import 'package:flutter/foundation.dart';
 
 import '../core/seoul_time.dart';
 
+/// 화면 이름은 l10n/labels.dart (다국어).
 enum EventCategory {
-  exhibition('전시'),
-  popup('팝업'),
+  exhibition,
+  popup,
 
   /// 소비자용 박람회 (2026-12-16 추가). 일러스트페어·리빙디자인페어처럼 누구나 표를 사서 들어가는 행사만.
   /// 기업용(B2B) 산업 전시는 넣지 않습니다.
-  fair('박람회');
-
-  const EventCategory(this.label);
-  final String label;
+  fair;
 
   /// 모르는 값은 팝업으로 (예전 앱이 새 종류를 받아도 깨지지 않게 서버는 정해진 값만 씀)
   static EventCategory parse(String? v) => switch (v) {
@@ -23,17 +21,9 @@ enum EventCategory {
 
 /// 입장 방식 (2026-12-18, db.md 2-1 `entry`). 모르면 null.
 enum EntryType {
-  walkIn('현장 입장', '현장 입장'),
-  reservation('예약 필수', '예약 필수'),
-  reservationPreferred('예약 우선', '예약 우선 (현장 입장 가능)');
-
-  const EntryType(this.label, this.detail);
-
-  /// 목록 카드의 짧은 표시
-  final String label;
-
-  /// 상세 화면 문장
-  final String detail;
+  walkIn,
+  reservation,
+  reservationPreferred;
 
   /// 예약 없이 들어갈 수 있는지 (필터 "예약 없이")
   bool get allowsWalkIn => this != EntryType.reservation;
@@ -48,11 +38,8 @@ enum EntryType {
 
 /// 입장료 (2026-12-18, db.md 2-1 `admission`). 모르면 null.
 enum Admission {
-  free('무료'),
-  paid('유료');
-
-  const Admission(this.label);
-  final String label;
+  free,
+  paid;
 
   static Admission? parse(Object? v) => switch (v) {
     'free' => Admission.free,

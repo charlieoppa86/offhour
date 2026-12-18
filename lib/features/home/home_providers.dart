@@ -15,22 +15,20 @@ import '../../data/event_summary.dart';
 enum HomeView { calendar, list }
 
 /// 종류 탭 (C-03). 팝업이 앱의 중심이라 팝업이 먼저, "전체"는 없음 (찜한 곳이 모두 함께 보여 줌).
+/// 화면 이름은 l10n/labels.dart (다국어).
 enum CategoryFilter {
-  popup('팝업', '팝업이'),
-  exhibition('전시', '전시가'),
-  fair('박람회', '박람회가');
+  popup,
+  exhibition,
+  fair;
 
-  const CategoryFilter(this.label, this.subject);
-  final String label;
-
-  /// 주격 조사를 붙인 이름 ("팝업이", "전시가")
-  final String subject;
-
-  bool matches(EventCategory c) => switch (this) {
-    CategoryFilter.exhibition => c == EventCategory.exhibition,
-    CategoryFilter.popup => c == EventCategory.popup,
-    CategoryFilter.fair => c == EventCategory.fair,
+  /// 이 탭이 보여 주는 행사 종류
+  EventCategory get category => switch (this) {
+    CategoryFilter.popup => EventCategory.popup,
+    CategoryFilter.exhibition => EventCategory.exhibition,
+    CategoryFilter.fair => EventCategory.fair,
   };
+
+  bool matches(EventCategory c) => c == category;
 }
 
 /// 리스트 보기에서 고른 날 (C-11 날짜 띠): 하루, 또는 이번 주말(토·일).
@@ -50,21 +48,12 @@ class ListDay {
   int get hashCode => date.hashCode;
 }
 
-enum ListSort {
-  ending('종료 임박순'),
-  newest('새로 열린 순');
-
-  const ListSort(this.label);
-  final String label;
-}
+enum ListSort { ending, newest }
 
 /// 리스트 보기 조건 (2026-12-18). 입장료·입장 방식을 모르는 행사는 조건을 켜면 빠집니다.
 enum ListFilter {
-  free('무료만'),
-  walkIn('예약 없이 가능');
-
-  const ListFilter(this.label);
-  final String label;
+  free,
+  walkIn;
 
   bool matches(EventSummary e) => switch (this) {
     ListFilter.free => e.admission == Admission.free,

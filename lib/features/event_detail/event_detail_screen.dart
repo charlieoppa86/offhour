@@ -16,7 +16,6 @@ import '../../core/seoul_time.dart';
 import '../../data/event_detail.dart';
 import '../../data/event_summary.dart';
 import '../../shared/widgets/event_thumbnail.dart';
-import '../../data/regions.dart';
 import '../../shared/widgets/dn_badge.dart';
 import '../../shared/widgets/event_tags.dart';
 import '../../shared/widgets/save_button.dart';
@@ -25,6 +24,9 @@ import '../../shared/widgets/status_view.dart';
 import '../../theme/offhour_theme.dart';
 import '../saves/saves_providers.dart';
 import 'external_actions.dart';
+import '../../l10n/dates.dart';
+import '../../l10n/l10n.dart';
+import '../../l10n/labels.dart';
 
 /// SCR-014 행사 상세.
 ///
@@ -121,7 +123,7 @@ class _ImageHeader extends ConsumerWidget {
       actions: [
         Builder(
           builder: (button) => IconButton(
-            tooltip: '공유하기',
+            tooltip: context.l10n.share,
             icon: const Icon(Symbols.ios_share),
             onPressed: detail == null
                 ? null
@@ -131,7 +133,7 @@ class _ImageHeader extends ConsumerWidget {
                     ref
                         .read(externalActionsProvider)
                         .share(
-                          shareMessage(detail!),
+                          shareMessage(context.l10n, detail!),
                           origin: box == null
                               ? null
                               : box.localToGlobal(Offset.zero) & box.size,
@@ -218,7 +220,10 @@ class _EndedBanner extends StatelessWidget {
             children: [
               Icon(Symbols.event_busy, color: colors.text2),
               const SizedBox(width: 12),
-              Text('끝난 행사예요', style: Theme.of(context).textTheme.bodyMedium),
+              Text(
+                context.l10n.endedEvent,
+                style: Theme.of(context).textTheme.bodyMedium,
+              ),
             ],
           ),
         ),
@@ -234,9 +239,8 @@ class _Headline extends ConsumerWidget {
   final EventSummary summary;
   final String? brand;
 
-  static const _weekdays = ['월', '화', '수', '목', '금', '토', '일'];
-  static String _day(DateTime d) =>
-      '${d.month}.${d.day} (${_weekdays[d.weekday - 1]})';
+  static String _day(AppLocalizations l, DateTime d) =>
+      '${shortMd(d)} (${weekdayShort(l, d)})';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -256,9 +260,9 @@ class _Headline extends ConsumerWidget {
           Wrap(
             spacing: 8,
             children: [
-              _InfoChip(summary.category.label),
+              _InfoChip(summary.category.label(context.l10n)),
               if (summary.region.isNotEmpty)
-                _InfoChip(Regions.name(summary.region)),
+                _InfoChip(regionName(context.l10n, summary.region)),
             ],
           ),
           const SizedBox(height: 12),
@@ -271,7 +275,7 @@ class _Headline extends ConsumerWidget {
             onLongPress: () {
               Clipboard.setData(ClipboardData(text: summary.title));
               HapticFeedback.selectionClick();
-              _toast(context, '행사명을 복사했어요');
+              _toast(context, context.l10n.titleCopied);
             },
             child: Text(
               summary.title,
@@ -287,14 +291,15 @@ class _Headline extends ConsumerWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
-                '${_day(summary.startDate)} ~ ${_day(summary.endDate)}',
+                '${_day(context.l10n, summary.startDate)} ~ '
+                '${_day(context.l10n, summary.endDate)}',
                 style: textTheme.bodyMedium?.copyWith(color: colors.text2),
               ),
               NewBadge(event: summary, trailingGap: 0),
               DnBadge(startDate: summary.startDate, endDate: summary.endDate),
               if (started && daysLeft >= 1 && daysLeft <= 7)
                 Text(
-                  '곧 종료',
+                  context.l10n.endingSoon,
                   style: textTheme.labelMedium?.copyWith(color: colors.urgent),
                 ),
             ],
@@ -356,25 +361,33 @@ class _DetailBody extends ConsumerWidget {
         if (detail.address.isNotEmpty)
           info(
             Symbols.location_on,
-            '주소',
+            context.l10n.address,
             detail.address,
             onLongPress: () {
               Clipboard.setData(ClipboardData(text: detail.address));
               HapticFeedback.selectionClick();
-              _toast(context, '주소를 복사했어요');
+              _toast(context, context.l10n.addressCopied);
             },
           ),
         info(
           Symbols.schedule,
-          '운영 시간',
-          detail.openingHours ?? '운영 시간은 공식 페이지에서 확인해 주세요',
+          context.l10n.openingHours,
+          detail.openingHours ?? context.l10n.openingHoursUnknown,
         ),
         if (detail.summary.entry case final entry?)
-          info(Symbols.how_to_reg, '입장', entry.detail),
+          info(
+            Symbols.how_to_reg,
+            context.l10n.entry,
+            entry.detail(context.l10n),
+          ),
         if (detail.summary.admission case final admission?)
-          info(Symbols.confirmation_number, '입장료', admission.label),
+          info(
+            Symbols.confirmation_number,
+            context.l10n.admission,
+            admission.label(context.l10n),
+          ),
         if (detail.sourceName.isNotEmpty)
-          info(Symbols.info, '정보 출처', detail.sourceName),
+          info(Symbols.info, context.l10n.source, detail.sourceName),
         if (showDirections || url != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
@@ -385,7 +398,7 @@ class _DetailBody extends ConsumerWidget {
                     child: OutlinedButton.icon(
                       onPressed: () => _directions(context, ref),
                       icon: const Icon(Symbols.directions),
-                      label: const Text('길찾기'),
+                      label: Text(context.l10n.directions),
                     ),
                   ),
                 if (showDirections && url != null) const SizedBox(width: 8),
@@ -395,7 +408,7 @@ class _DetailBody extends ConsumerWidget {
                       onPressed: () =>
                           ref.read(externalActionsProvider).open(url),
                       icon: const Icon(Symbols.open_in_new),
-                      label: const Text('공식 페이지'),
+                      label: Text(context.l10n.officialPage),
                     ),
                   ),
               ],
@@ -406,7 +419,7 @@ class _DetailBody extends ConsumerWidget {
           child: TextButton(
             onPressed: () => context.push('/event/${detail.summary.id}/report'),
             style: TextButton.styleFrom(foregroundColor: colors.text3),
-            child: const Text('정보가 달라요'),
+            child: Text(context.l10n.reportWrongInfo),
           ),
         ),
       ],
@@ -417,7 +430,8 @@ class _DetailBody extends ConsumerWidget {
   Future<void> _directions(BuildContext context, WidgetRef ref) async {
     final platform = Theme.of(context).platform;
     final apps = MapApp.forPlatform(platform);
-    const title = Text('어떤 지도로 열까요?');
+    final l10n = context.l10n;
+    final title = Text(l10n.whichMap);
 
     final cupertino =
         platform == TargetPlatform.iOS || platform == TargetPlatform.macOS;
@@ -430,12 +444,12 @@ class _DetailBody extends ConsumerWidget {
                 for (final app in apps)
                   CupertinoActionSheetAction(
                     onPressed: () => Navigator.pop(sheet, app),
-                    child: Text(app.label),
+                    child: Text(app.label(l10n)),
                   ),
               ],
               cancelButton: CupertinoActionSheetAction(
                 onPressed: () => Navigator.pop(sheet),
-                child: const Text('취소'),
+                child: Text(l10n.cancel),
               ),
             ),
           )
@@ -456,7 +470,7 @@ class _DetailBody extends ConsumerWidget {
                   ),
                   for (final app in apps)
                     ListTile(
-                      title: Text(app.label),
+                      title: Text(app.label(l10n)),
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 20,
                       ),
@@ -540,12 +554,12 @@ class _SaveBar extends ConsumerWidget {
               ? FilledButton.tonalIcon(
                   onPressed: toggle,
                   icon: const Icon(Symbols.heart_minus),
-                  label: const Text('찜 취소'),
+                  label: Text(context.l10n.unsave),
                 )
               : FilledButton.icon(
                   onPressed: ended ? null : toggle,
                   icon: const Icon(Symbols.favorite),
-                  label: const Text('찜하기'),
+                  label: Text(context.l10n.save),
                 ),
         ),
       ),
@@ -576,7 +590,10 @@ class EventNotFound extends ConsumerWidget {
               color: context.colors.text3,
             ),
           ),
-          const StatusView(title: '찾을 수 없는 행사예요', body: '운영이 끝났거나 정보가 내려갔어요'),
+          StatusView(
+            title: context.l10n.eventNotFound,
+            body: context.l10n.eventNotFoundBody,
+          ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Column(
@@ -586,15 +603,15 @@ class EventNotFound extends ConsumerWidget {
                   FilledButton.tonal(
                     onPressed: () {
                       ref.read(savesControllerProvider).remove(eventId);
-                      _toast(context, '찜 목록에서 지웠어요');
+                      _toast(context, context.l10n.removedFromSaved);
                     },
-                    child: const Text('찜 목록에서 지우기'),
+                    child: Text(context.l10n.removeFromSaved),
                   ),
                   const SizedBox(height: 8),
                 ],
                 OutlinedButton(
                   onPressed: () => context.go('/home'),
-                  child: const Text('홈으로'),
+                  child: Text(context.l10n.goHome),
                 ),
               ],
             ),

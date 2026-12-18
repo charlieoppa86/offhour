@@ -5,6 +5,8 @@ import '../../../shared/widgets/event_list_tile.dart';
 import '../../../shared/widgets/skeleton.dart';
 import '../../../shared/widgets/status_view.dart';
 import '../home_providers.dart';
+import '../../../l10n/l10n.dart';
+import '../../../l10n/labels.dart';
 
 /// C-13 행사 리스트. 결과(IList)만 구독합니다.
 ///
@@ -19,7 +21,7 @@ class EventListSliver extends ConsumerWidget {
     final events = ref.watch(listViewEventsProvider);
     return switch (events) {
       AsyncData(:final value) when value.isEmpty => const SliverToBoxAdapter(
-        child: EmptyCategoryView(when: '이 날'),
+        child: EmptyCategoryView(span: EmptySpan.day),
       ),
       AsyncData(:final value) => SliverFixedExtentList(
         itemExtent: EventListTile.extentOf(context),
@@ -43,23 +45,29 @@ class EventListSliver extends ConsumerWidget {
   }
 }
 
+/// 빈 목록이 가리키는 기간: 고른 날(리스트) / 이번 달(캘린더)
+enum EmptySpan { day, month }
+
 /// 빈 상태: "이 날 열린 팝업이 없어요" + 팝업이면 "전시 보기", 박람회면 "팝업 보기".
 /// 등록 초기에 팝업·박람회가 비어 있어도 다른 탭으로 바로 넘어갈 수 있게 합니다.
 class EmptyCategoryView extends ConsumerWidget {
-  const EmptyCategoryView({super.key, required this.when});
+  const EmptyCategoryView({super.key, required this.span});
 
-  /// "이 날", "이번 달"
-  final String when;
+  final EmptySpan span;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final category = ref.watch(categoryFilterProvider);
     final filters = ref.watch(listFiltersProvider);
+    final l10n = context.l10n;
+    final code = category.category.name;
     // 조건(무료만·예약 없이)을 켜서 비었으면 조건 끄기를 먼저 권함
     if (filters.isNotEmpty) {
       return StatusView(
-        title: '$when 조건에 맞는 ${category.subject} 없어요',
-        actionLabel: '조건 끄기',
+        title: span == EmptySpan.day
+            ? l10n.emptyFilteredDay(code)
+            : l10n.emptyFilteredMonth(code),
+        actionLabel: l10n.clearFilters,
         onAction: () => ref.read(listFiltersProvider.notifier).clear(),
       );
     }
@@ -69,8 +77,10 @@ class EmptyCategoryView extends ConsumerWidget {
       CategoryFilter.exhibition => null,
     };
     return StatusView(
-      title: '$when 열린 ${category.subject} 없어요',
-      actionLabel: next == null ? null : '${next.label} 보기',
+      title: span == EmptySpan.day
+          ? l10n.emptyOpenDay(code)
+          : l10n.emptyOpenMonth(code),
+      actionLabel: next == null ? null : l10n.seeCategory(next.label(l10n)),
       onAction: next == null
           ? null
           : () => ref.read(categoryFilterProvider.notifier).set(next),

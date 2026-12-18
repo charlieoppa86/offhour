@@ -10,6 +10,8 @@ import '../../../shared/widgets/status_view.dart';
 import '../../../theme/offhour_theme.dart';
 import '../calendar_providers.dart';
 import 'event_list_sliver.dart';
+import '../../../l10n/dates.dart';
+import '../../../l10n/l10n.dart';
 
 /// SCR-003 캘린더 보기: 월 헤더 + 월간 캘린더 + (빈 상태·에러) 안내.
 class CalendarViewSlivers extends StatelessWidget {
@@ -51,20 +53,23 @@ class MonthHeader extends ConsumerWidget {
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
               child: Text(
-                '${month.year}년 ${month.month}월',
+                yearMonth(context.l10n, month),
                 style: Theme.of(context).textTheme.titleLarge,
               ),
             ),
           ),
           if (!isThisMonth)
-            TextButton(onPressed: notifier.goToday, child: const Text('오늘')),
+            TextButton(
+              onPressed: notifier.goToday,
+              child: Text(context.l10n.today),
+            ),
           IconButton(
-            tooltip: '이전 달',
+            tooltip: context.l10n.prevMonth,
             onPressed: notifier.previous,
             icon: const Icon(Symbols.chevron_left),
           ),
           IconButton(
-            tooltip: '다음 달',
+            tooltip: context.l10n.nextMonth,
             onPressed: notifier.next,
             icon: const Icon(Symbols.chevron_right),
           ),
@@ -151,8 +156,6 @@ class MonthGrid extends StatelessWidget {
 
   final DateTime month;
 
-  static const _weekdays = ['일', '월', '화', '수', '목', '금', '토'];
-
   @override
   Widget build(BuildContext context) {
     final daysInMonth = DateTime.utc(month.year, month.month + 1, 0).day;
@@ -168,9 +171,18 @@ class MonthGrid extends StatelessWidget {
             height: 20,
             child: Row(
               children: [
-                for (final w in _weekdays)
+                // 2023-01-01은 일요일: 일~토 요일 이름을 언어에 맞게
+                for (var i = 0; i < 7; i++)
                   Expanded(
-                    child: Center(child: Text(w, style: caption)),
+                    child: Center(
+                      child: Text(
+                        weekdayShort(
+                          context.l10n,
+                          DateTime.utc(2023, 1, 1 + i),
+                        ),
+                        style: caption,
+                      ),
+                    ),
                   ),
               ],
             ),
@@ -239,7 +251,10 @@ class DayCell extends ConsumerWidget {
 
     return Semantics(
       button: true,
-      label: '${day.month}월 ${day.day}일, 행사 ${count ?? 0}곳',
+      label: context.l10n.calendarDaySemantics(
+        monthDay(context.l10n, day),
+        count ?? 0,
+      ),
       excludeSemantics: true,
       child: InkWell(
         borderRadius: const BorderRadius.all(Radius.circular(12)),
@@ -310,6 +325,6 @@ class CalendarStatus extends ConsumerWidget {
       );
     }
     if (!isEmpty) return const SizedBox.shrink();
-    return const EmptyCategoryView(when: '이번 달');
+    return const EmptyCategoryView(span: EmptySpan.month);
   }
 }

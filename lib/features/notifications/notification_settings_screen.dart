@@ -2,12 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../data/regions.dart';
 import '../../theme/offhour_theme.dart';
 import '../home/home_providers.dart';
 import '../push/push_providers.dart';
 import 'notification_gateways.dart';
 import 'notification_providers.dart';
+import '../../l10n/l10n.dart';
+import '../../l10n/labels.dart';
 
 /// SCR-008 알림 설정. 화면은 배치만 하고, 배너·토글이 각자 필요한 값만 구독합니다.
 class NotificationSettingsScreen extends StatelessWidget {
@@ -16,7 +17,7 @@ class NotificationSettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('알림')),
+      appBar: AppBar(title: Text(context.l10n.notifications)),
       body: ListView(
         children: const [
           PermissionBanner(),
@@ -64,7 +65,7 @@ class PermissionBanner extends ConsumerWidget {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      '휴대폰 설정에서 오프아워 알림이 꺼져 있어요',
+                      context.l10n.phoneNotificationsOff,
                       style: textTheme.bodyMedium,
                     ),
                   ),
@@ -75,7 +76,7 @@ class PermissionBanner extends ConsumerWidget {
                 child: TextButton(
                   onPressed: () =>
                       ref.read(permissionGatewayProvider).openSettings(),
-                  child: const Text('휴대폰 설정 열기'),
+                  child: Text(context.l10n.openPhoneSettings),
                 ),
               ),
             ],
@@ -98,8 +99,8 @@ class EndingReminderSwitch extends ConsumerWidget {
     final usable = permission != null && permission != NotiPermission.blocked;
 
     return SwitchListTile.adaptive(
-      title: const Text('끝나기 3일 전 알림'),
-      subtitle: const Text('찜한 행사가 끝나기 3일 전 오전 10시에 알려드려요'),
+      title: Text(context.l10n.endingReminderTitle),
+      subtitle: Text(context.l10n.endingReminderSubtitle),
       value: enabled && permission == NotiPermission.granted,
       onChanged: usable ? (on) => _change(context, ref, on) : null,
     );
@@ -107,6 +108,7 @@ class EndingReminderSwitch extends ConsumerWidget {
 
   Future<void> _change(BuildContext context, WidgetRef ref, bool on) async {
     final messenger = ScaffoldMessenger.of(context);
+    final turnedOnText = context.l10n.notificationsTurnedOn;
     void toast(String text) => messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -115,7 +117,7 @@ class EndingReminderSwitch extends ConsumerWidget {
 
     if (!on) {
       ref.read(notifyEnabledProvider.notifier).set(false); // → 예약 전부 취소
-      toast('알림을 껐어요');
+      toast(context.l10n.notificationsTurnedOff);
       return;
     }
     // 켜기: 저장값을 먼저 켜 두면, 나중에 휴대폰 설정에서 허용하고 돌아와도 바로 켜집니다 (UC-03).
@@ -123,7 +125,7 @@ class EndingReminderSwitch extends ConsumerWidget {
     final result = await ref
         .read(notificationPermissionProvider.notifier)
         .request();
-    if (result == NotiPermission.granted) toast('알림을 켰어요'); // → 찜 목록 기준 재예약
+    if (result == NotiPermission.granted) toast(turnedOnText); // → 찜 목록 기준 재예약
   }
 }
 
@@ -137,8 +139,8 @@ class OpeningReminderSwitch extends ConsumerWidget {
     final active = ref.watch(notificationsActiveProvider) ?? false;
 
     return SwitchListTile.adaptive(
-      title: const Text('오픈 전날 알림'),
-      subtitle: const Text('찜한 행사가 시작 전이면 열리기 전날 오전 10시에 알려드려요'),
+      title: Text(context.l10n.openingReminderTitle),
+      subtitle: Text(context.l10n.openingReminderSubtitle),
       value: opening && active,
       onChanged: active
           ? (on) {
@@ -147,7 +149,11 @@ class OpeningReminderSwitch extends ConsumerWidget {
                 ..hideCurrentSnackBar()
                 ..showSnackBar(
                   SnackBar(
-                    content: Text(on ? '오픈 전날 알림을 켰어요' : '오픈 전날 알림을 껐어요'),
+                    content: Text(
+                      on
+                          ? context.l10n.openingReminderOn
+                          : context.l10n.openingReminderOff,
+                    ),
                     duration: const Duration(seconds: 2),
                   ),
                 );
@@ -167,11 +173,14 @@ class RegionNewsSwitch extends ConsumerWidget {
     final enabled = ref.watch(regionNewsEnabledProvider);
     final permission = ref.watch(notificationPermissionProvider).value;
     final usable = permission != null && permission != NotiPermission.blocked;
-    final regions = Regions.summary(ref.watch(selectedRegionsProvider));
+    final regions = regionsSummary(
+      context.l10n,
+      ref.watch(selectedRegionsProvider),
+    );
 
     return SwitchListTile.adaptive(
-      title: const Text('관심 지역 새 행사 알림'),
-      subtitle: Text('$regions에 새 행사가 열리면 알려드려요. 광고성 정보가 포함될 수 있어요'),
+      title: Text(context.l10n.regionNewsTitle),
+      subtitle: Text(context.l10n.regionNewsSubtitle(regions)),
       value: enabled && permission == NotiPermission.granted,
       onChanged: usable ? (on) => _change(context, ref, on) : null,
     );
@@ -185,14 +194,15 @@ class RegionNewsSwitch extends ConsumerWidget {
         SnackBar(content: Text(text), duration: const Duration(seconds: 2)),
       );
 
+    final turnedOn = context.l10n.regionNewsOn;
     ref.read(regionNewsEnabledProvider.notifier).set(on);
     if (!on) {
-      toast('관심 지역 알림을 껐어요');
+      toast(context.l10n.regionNewsOff);
       return;
     }
     final result = await ref
         .read(notificationPermissionProvider.notifier)
         .request();
-    if (result == NotiPermission.granted) toast('관심 지역 알림을 켰어요');
+    if (result == NotiPermission.granted) toast(turnedOn);
   }
 }

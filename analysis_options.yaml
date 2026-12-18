@@ -5,6 +5,7 @@ analyzer:
     - build/**
     - android/**
     - ios/**
+    - lib/l10n/app_localizations*.dart # flutter gen-l10n 생성 파일
   # 리빌드 비용을 줄이는 규칙은 경고로 올려 놓칠 수 없게 합니다 (docs/architecture.md 3절).
   errors:
     prefer_const_constructors: warning

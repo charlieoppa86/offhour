@@ -8,6 +8,7 @@ import '../../core/seoul_time.dart';
 import '../saves/saves_providers.dart';
 import 'ending_reminders.dart';
 import 'notification_gateways.dart';
+import '../../core/app_language.dart';
 
 /// 구독 단위 (docs/architecture.md 3절)
 ///   설정 "알림" 줄 ........ notificationsActiveProvider
@@ -120,6 +121,7 @@ final reminderPlanProvider = Provider<IList<EndingReminder>?>((ref) {
   return endingReminders(
     saved,
     now: SeoulTime.clock().toUtc(),
+    l10n: ref.watch(l10nProvider),
     opening: ref.watch(openingNotifyEnabledProvider),
   );
 });

@@ -1,6 +1,8 @@
 import 'package:fast_immutable_collections/fast_immutable_collections.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/app_localizations.dart';
+
 /// 찜한 행사 중 알림 계산에 필요한 값 (users/{uid}/saves 문서의 요약).
 @immutable
 class SavedEnding {
@@ -41,6 +43,8 @@ class EndingReminder {
     required this.title,
     required this.body,
     required this.at,
+    this.channelName,
+    this.channelDescription,
   });
 
   /// 알림 ID (행사 ID에서 만든 정수)
@@ -51,6 +55,10 @@ class EndingReminder {
 
   /// 울릴 시각 (UTC)
   final DateTime at;
+
+  /// 안드로이드 알림 채널 이름·설명 (앱 언어)
+  final String? channelName;
+  final String? channelDescription;
 
   @override
   bool operator ==(Object other) =>
@@ -85,9 +93,11 @@ int openingReminderIdFor(String eventId) => reminderIdFor('open:$eventId');
 /// 찜 목록 → 예약할 알림 (prd.md 0-2). 둘 다 **서울 오전 10:00**(= UTC 01:00)이고 이미 지난 시각은 뺍니다.
 /// - NOTI-01 종료일 3일 전
 /// - NOTI-02 오픈 전날 (2026-12-18, [opening]이 켜져 있고 아직 시작 전인 행사). 팝업은 첫날 오픈런·한정 굿즈가 중요해서
+/// 알림 문구는 [l10n](앱 언어)로 만듭니다. 언어를 바꾸면 다시 계산되어 새 언어로 다시 예약됩니다.
 IList<EndingReminder> endingReminders(
   Iterable<SavedEnding> saved, {
   required DateTime now,
+  required AppLocalizations l10n,
   bool opening = true,
 }) {
   final list = <EndingReminder>[
@@ -98,8 +108,10 @@ IList<EndingReminder> endingReminders(
           id: reminderIdFor(s.eventId),
           eventId: s.eventId,
           title: s.title,
-          body: '3일 뒤 끝나요. 놓치기 전에 다녀오세요',
+          body: l10n.reminderEndingBody,
           at: at,
+          channelName: l10n.notiChannelName,
+          channelDescription: l10n.notiChannelDescription,
         ),
       if (opening && s.startDate != null)
         if (DateTime.utc(
@@ -113,8 +125,10 @@ IList<EndingReminder> endingReminders(
             id: openingReminderIdFor(s.eventId),
             eventId: s.eventId,
             title: s.title,
-            body: '내일 열려요. 첫날 놓치지 마세요',
+            body: l10n.reminderOpeningBody,
             at: at,
+            channelName: l10n.notiChannelName,
+            channelDescription: l10n.notiChannelDescription,
           ),
     ],
   ]..sort((a, b) => a.at.compareTo(b.at));

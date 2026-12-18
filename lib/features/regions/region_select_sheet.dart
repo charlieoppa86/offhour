@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../shared/widgets/region_chips.dart';
 import '../home/home_providers.dart';
+import '../../l10n/l10n.dart';
 
 /// SCR-017 지역 선택 (바텀시트, /region-select).
 ///
@@ -48,14 +49,17 @@ class _RegionSelectSheetState extends ConsumerState<RegionSelectSheet> {
               Expanded(
                 child: Semantics(
                   header: true,
-                  child: Text('어느 지역을 볼까요?', style: textTheme.titleLarge),
+                  child: Text(
+                    context.l10n.whichRegions,
+                    style: textTheme.titleLarge,
+                  ),
                 ),
               ),
               TextButton(
                 onPressed: _draft.isEmpty
                     ? null
                     : () => setState(() => _draft = const ISetConst({})),
-                child: const Text('전체 지역'),
+                child: Text(context.l10n.regionsAll),
               ),
             ],
           ),
@@ -69,7 +73,11 @@ class _RegionSelectSheetState extends ConsumerState<RegionSelectSheet> {
           const SizedBox(height: 24),
           FilledButton(
             onPressed: _apply,
-            child: Text(count == 0 ? '전체 지역 보기' : '$count개 지역 보기'),
+            child: Text(
+              count == 0
+                  ? context.l10n.showAllRegions
+                  : context.l10n.showNRegions(count),
+            ),
           ),
         ],
       ),
