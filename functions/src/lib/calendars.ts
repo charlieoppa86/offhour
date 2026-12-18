@@ -25,6 +25,9 @@ export async function rebuildCalendars(months: Iterable<string>): Promise<void> 
           startDate: d.startDate,
           endDate: d.endDate,
           imageUrl: d.imageUrl ?? "",
+          // 목록 카드 표시·필터용 (2026-12-18). 없으면 넣지 않음
+          ...(d.entry ? { entry: d.entry } : {}),
+          ...(d.admission ? { admission: d.admission } : {}),
         };
       })
       .sort((a, b) => a.startDate.localeCompare(b.startDate) || a.title.localeCompare(b.title));

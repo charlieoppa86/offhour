@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/event_summary.dart';
 import '../../data/regions.dart';
 import 'dn_badge.dart';
+import 'event_tags.dart';
 import 'event_thumbnail.dart';
 import 'save_button.dart';
 
@@ -56,6 +57,7 @@ class EventListTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final tags = entryTags(event);
     final subtitle =
         '${event.category.label} · ${Regions.name(event.region)} · '
         '${_md(event.startDate)}~${_md(event.endDate)}';
@@ -92,10 +94,26 @@ class EventListTile extends StatelessWidget {
                     const Spacer(),
                     Row(
                       children: [
+                        NewBadge(event: event),
                         DnBadge(
                           startDate: event.startDate,
                           endDate: event.endDate,
                         ),
+                        if (tags != null && note == null) ...[
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Text(
+                              tags,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: textTheme.labelMedium?.copyWith(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ],
                         if (note != null) ...[
                           const SizedBox(width: 8),
                           Flexible(

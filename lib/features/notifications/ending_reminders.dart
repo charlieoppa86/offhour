@@ -8,6 +8,7 @@ class SavedEnding {
     required this.eventId,
     required this.title,
     required this.endDate,
+    this.startDate,
   });
 
   final String eventId;
@@ -16,18 +17,22 @@ class SavedEnding {
   /// 종료일 (UTC 자정 = 서울 날짜)
   final DateTime endDate;
 
+  /// 시작일 (오픈 전날 알림용, 2026-12-18). 찜 문서에 없으면 null
+  final DateTime? startDate;
+
   @override
   bool operator ==(Object other) =>
       other is SavedEnding &&
       other.eventId == eventId &&
       other.title == title &&
-      other.endDate == endDate;
+      other.endDate == endDate &&
+      other.startDate == startDate;
 
   @override
-  int get hashCode => Object.hash(eventId, title, endDate);
+  int get hashCode => Object.hash(eventId, title, endDate, startDate);
 }
 
-/// 예약할 종료 알림 하나 (NOTI-01).
+/// 예약할 알림 하나: 종료 3일 전(NOTI-01) 또는 오픈 전날(NOTI-02).
 @immutable
 class EndingReminder {
   const EndingReminder({
@@ -74,14 +79,19 @@ int reminderIdFor(String eventId) {
 /// iOS는 앱당 예약 알림을 64개까지만 보관합니다. 여유를 두고 가까운 순으로 60개.
 const maxScheduledReminders = 60;
 
-/// 찜 목록 → 예약할 알림 (NOTI-01, prd.md 0-2).
-/// 종료일 3일 전 **서울 오전 10:00**(= UTC 01:00)에 1건. 이미 지난 시각은 뺍니다.
+/// 오픈 전날 알림의 ID: 종료 알림과 겹치지 않게 다른 열쇠로 만듭니다.
+int openingReminderIdFor(String eventId) => reminderIdFor('open:$eventId');
+
+/// 찜 목록 → 예약할 알림 (prd.md 0-2). 둘 다 **서울 오전 10:00**(= UTC 01:00)이고 이미 지난 시각은 뺍니다.
+/// - NOTI-01 종료일 3일 전
+/// - NOTI-02 오픈 전날 (2026-12-18, [opening]이 켜져 있고 아직 시작 전인 행사). 팝업은 첫날 오픈런·한정 굿즈가 중요해서
 IList<EndingReminder> endingReminders(
   Iterable<SavedEnding> saved, {
   required DateTime now,
+  bool opening = true,
 }) {
   final list = <EndingReminder>[
-    for (final s in saved)
+    for (final s in saved) ...[
       if (DateTime.utc(s.endDate.year, s.endDate.month, s.endDate.day - 3, 1)
           case final at when at.isAfter(now))
         EndingReminder(
@@ -91,6 +101,22 @@ IList<EndingReminder> endingReminders(
           body: '3일 뒤 끝나요. 놓치기 전에 다녀오세요',
           at: at,
         ),
+      if (opening && s.startDate != null)
+        if (DateTime.utc(
+              s.startDate!.year,
+              s.startDate!.month,
+              s.startDate!.day - 1,
+              1,
+            )
+            case final at when at.isAfter(now))
+          EndingReminder(
+            id: openingReminderIdFor(s.eventId),
+            eventId: s.eventId,
+            title: s.title,
+            body: '내일 열려요. 첫날 놓치지 마세요',
+            at: at,
+          ),
+    ],
   ]..sort((a, b) => a.at.compareTo(b.at));
   return list.take(maxScheduledReminders).toIList();
 }

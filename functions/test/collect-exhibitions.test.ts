@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { GeoPoint } from "firebase-admin/firestore";
 import { eventFields, hasChanges, resolvePlace, type Kakao } from "../src/jobs/collect-exhibitions";
-import { cultcode, fetchSeoulExhibitions, seoulToday, toExhibition, type Exhibition, type SeoulRow } from "../src/jobs/seoul-events";
+import { admissionOf, cultcode, fetchSeoulExhibitions, seoulToday, toExhibition, type Exhibition, type SeoulRow } from "../src/jobs/seoul-events";
 
 // 실제 응답(2026-12-13, sample 키) 모양
 const row: SeoulRow = {
@@ -20,6 +20,7 @@ const row: SeoulRow = {
   LOT: "127.0118",
   HMPG_ADDR: "https://culture.seoul.go.kr/culture/culture/cultureEvent/view.do?cultcode=160198&menuNo=200008",
   PRO_TIME: "10:00~19:00 (월 휴관)",
+  IS_FREE: "유료",
 };
 
 test("toExhibition: 제목의 HTML 엔티티 풀기", () => {
@@ -41,6 +42,7 @@ test("toExhibition: 필드 변환", () => {
     startDate: "2026-12-18",
     endDate: "2027-04-04",
     openingHours: "10:00~19:00 (월 휴관)",
+    admission: "paid",
     imageUrl: row.MAIN_IMG,
     officialUrl: "https://www.sac.or.kr/",
     gu: "서초구",
@@ -160,4 +162,12 @@ test("hasChanges: 같으면 false, 기간·좌표가 바뀌면 true, 없던 선�
   assert.equal(hasChanges(eventFields({ ...ex, point: { lat: 37.5, lng: 127 } }, place), stored), true);
   const { openingHours: _omit, ...withoutHours } = stored;
   assert.equal(hasChanges(eventFields({ ...ex, openingHours: undefined }, place), withoutHours), false);
+});
+
+test("admissionOf: 서울시 IS_FREE 무료·유료만, 그 밖은 모름", () => {
+  assert.equal(admissionOf("무료"), "free");
+  assert.equal(admissionOf(" 유료 "), "paid");
+  assert.equal(admissionOf(""), undefined);
+  assert.equal(admissionOf("기타"), undefined);
+  assert.equal(admissionOf(undefined), undefined);
 });

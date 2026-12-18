@@ -18,6 +18,7 @@ import '../../data/event_summary.dart';
 import '../../shared/widgets/event_thumbnail.dart';
 import '../../data/regions.dart';
 import '../../shared/widgets/dn_badge.dart';
+import '../../shared/widgets/event_tags.dart';
 import '../../shared/widgets/save_button.dart';
 import '../../shared/widgets/skeleton.dart';
 import '../../shared/widgets/status_view.dart';
@@ -289,6 +290,7 @@ class _Headline extends ConsumerWidget {
                 '${_day(summary.startDate)} ~ ${_day(summary.endDate)}',
                 style: textTheme.bodyMedium?.copyWith(color: colors.text2),
               ),
+              NewBadge(event: summary, trailingGap: 0),
               DnBadge(startDate: summary.startDate, endDate: summary.endDate),
               if (started && daysLeft >= 1 && daysLeft <= 7)
                 Text(
@@ -367,6 +369,10 @@ class _DetailBody extends ConsumerWidget {
           '운영 시간',
           detail.openingHours ?? '운영 시간은 공식 페이지에서 확인해 주세요',
         ),
+        if (detail.summary.entry case final entry?)
+          info(Symbols.how_to_reg, '입장', entry.detail),
+        if (detail.summary.admission case final admission?)
+          info(Symbols.confirmation_number, '입장료', admission.label),
         if (detail.sourceName.isNotEmpty)
           info(Symbols.info, '정보 출처', detail.sourceName),
         if (showDirections || url != null)

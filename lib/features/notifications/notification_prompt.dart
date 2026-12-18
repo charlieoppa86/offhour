@@ -20,6 +20,7 @@ Future<void> maybePromptNotifications(
   WidgetRef ref, {
   required ScaffoldMessengerState? messenger,
   required bool endsWithin3Days,
+  bool opensLater = false,
 }) async {
   final prefs = ref.read(sharedPreferencesProvider);
   if (prefs.getBool(LocalKeys.notifyPromptShown) ?? false) return;
@@ -71,7 +72,13 @@ Future<void> maybePromptNotifications(
   final result = await notifier.request();
   if (result == NotiPermission.granted) {
     // 예약은 reminderPlanProvider가 찜 목록 기준으로 알아서 합니다 (NOTI-01)
-    toast(endsWithin3Days ? '찜했어요. 곧 끝나니 서둘러 주세요' : '끝나기 3일 전에 알려드릴게요');
+    toast(
+      endsWithin3Days
+          ? '찜했어요. 곧 끝나니 서둘러 주세요'
+          : opensLater
+          ? '열리기 전날 알려드릴게요'
+          : '끝나기 3일 전에 알려드릴게요',
+    );
   } else {
     toast('설정에서 언제든 켤 수 있어요'); // 찜은 그대로 (UC-02)
   }
@@ -112,7 +119,7 @@ class NotificationPromptDialog extends StatelessWidget {
       icon: const Icon(Symbols.notifications_active, size: 32),
       title: const Text('끝나기 전에 알려드릴까요?'),
       content: const Text(
-        '찜한 전시·팝업이 끝나기 3일 전 오전 10시에 한 번만 알려드려요. 그 밖에는 제보 등록과 공지처럼 꼭 필요한 알림만 보내요',
+        '찜한 전시·팝업이 끝나기 3일 전, 아직 시작 전이면 열리기 전날 오전 10시에 알려드려요. 그 밖에는 제보 등록과 공지처럼 꼭 필요한 알림만 보내요',
       ),
       actions: [
         action('나중에', value: false),

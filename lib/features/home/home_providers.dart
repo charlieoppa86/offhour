@@ -58,6 +58,36 @@ enum ListSort {
   final String label;
 }
 
+/// 리스트 보기 조건 (2026-12-18). 입장료·입장 방식을 모르는 행사는 조건을 켜면 빠집니다.
+enum ListFilter {
+  free('무료만'),
+  walkIn('예약 없이 가능');
+
+  const ListFilter(this.label);
+  final String label;
+
+  bool matches(EventSummary e) => switch (this) {
+    ListFilter.free => e.admission == Admission.free,
+    ListFilter.walkIn => e.entry?.allowsWalkIn ?? false,
+  };
+}
+
+/// 켠 조건. 저장하지 않아 앱을 다시 열면 꺼진 상태로 시작합니다 (조건을 잊고 목록이 적다고 느끼지 않게).
+final listFiltersProvider =
+    NotifierProvider<ListFiltersNotifier, ISet<ListFilter>>(
+      ListFiltersNotifier.new,
+    );
+
+class ListFiltersNotifier extends Notifier<ISet<ListFilter>> {
+  @override
+  ISet<ListFilter> build() => const ISetConst({});
+
+  void toggle(ListFilter f) =>
+      state = state.contains(f) ? state.remove(f) : state.add(f);
+
+  void clear() => state = const ISetConst({});
+}
+
 /// 기기 저장소(LS)에 enum 하나를 저장·복원하는 Notifier.
 class PrefEnumNotifier<T extends Enum> extends Notifier<T> {
   PrefEnumNotifier(this._key, this._values, this._fallback);
@@ -179,6 +209,7 @@ final listViewEventsProvider = Provider<AsyncValue<IList<EventSummary>>>((ref) {
   final sort = ref.watch(listSortProvider);
   final category = ref.watch(categoryFilterProvider);
   final regions = ref.watch(selectedRegionsProvider);
+  final filters = ref.watch(listFiltersProvider);
   final range = listRange(today, day);
 
   final bundles = [
@@ -200,7 +231,8 @@ final listViewEventsProvider = Provider<AsyncValue<IList<EventSummary>>>((ref) {
                 !e.endDate.isBefore(today) &&
                 e.overlaps(range.from, range.to) &&
                 category.matches(e.category) &&
-                (regions.isEmpty || regions.contains(e.region)),
+                (regions.isEmpty || regions.contains(e.region)) &&
+                filters.every((f) => f.matches(e)),
           )
           .toList()
         // 상설 전시는 어떤 정렬에서도 맨 아래

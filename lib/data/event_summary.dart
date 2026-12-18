@@ -21,6 +21,46 @@ enum EventCategory {
   };
 }
 
+/// 입장 방식 (2026-12-18, db.md 2-1 `entry`). 모르면 null.
+enum EntryType {
+  walkIn('현장 입장', '현장 입장'),
+  reservation('예약 필수', '예약 필수'),
+  reservationPreferred('예약 우선', '예약 우선 (현장 입장 가능)');
+
+  const EntryType(this.label, this.detail);
+
+  /// 목록 카드의 짧은 표시
+  final String label;
+
+  /// 상세 화면 문장
+  final String detail;
+
+  /// 예약 없이 들어갈 수 있는지 (필터 "예약 없이")
+  bool get allowsWalkIn => this != EntryType.reservation;
+
+  static EntryType? parse(Object? v) => switch (v) {
+    'walk_in' => EntryType.walkIn,
+    'reservation' => EntryType.reservation,
+    'reservation_preferred' => EntryType.reservationPreferred,
+    _ => null,
+  };
+}
+
+/// 입장료 (2026-12-18, db.md 2-1 `admission`). 모르면 null.
+enum Admission {
+  free('무료'),
+  paid('유료');
+
+  const Admission(this.label);
+  final String label;
+
+  static Admission? parse(Object? v) => switch (v) {
+    'free' => Admission.free,
+    'paid' => Admission.paid,
+    _ => null,
+  };
+}
+
 /// 월 묶음 calendars/{yyyy-mm}.items 의 행사 요약 (db.md 2-2).
 ///
 /// 불변 + 값 비교(==)라서, 내용이 같으면 Riverpod이 알림을 보내지 않고
@@ -35,6 +75,8 @@ class EventSummary {
     required this.startDate,
     required this.endDate,
     this.imageUrl = '',
+    this.entry,
+    this.admission,
   });
 
   factory EventSummary.fromMap(Map<String, dynamic> m) => EventSummary(
@@ -45,6 +87,8 @@ class EventSummary {
     startDate: SeoulTime.parseYmd(m['startDate'] as String),
     endDate: SeoulTime.parseYmd(m['endDate'] as String),
     imageUrl: m['imageUrl'] as String? ?? '',
+    entry: EntryType.parse(m['entry']),
+    admission: Admission.parse(m['admission']),
   );
 
   final String id;
@@ -56,6 +100,19 @@ class EventSummary {
   final DateTime startDate;
   final DateTime endDate;
   final String imageUrl;
+
+  /// 입장 방식·입장료 (모르면 null)
+  final EntryType? entry;
+  final Admission? admission;
+
+  /// 새로 열린 행사로 보는 기간: 시작일 포함 [newDays]일 (오늘 시작 ~ 2일 전 시작)
+  static const newDays = 3;
+
+  /// [today]에 "NEW"인지: 시작했고, 시작한 지 [newDays]일 안이며, 아직 안 끝남
+  bool isNewOn(DateTime today) {
+    final since = today.difference(startDate).inDays;
+    return since >= 0 && since < newDays && !endDate.isBefore(today);
+  }
 
   /// 그날 운영 중인지 (startDate ≤ day ≤ endDate)
   bool isOpenOn(DateTime day) =>
@@ -88,9 +145,20 @@ class EventSummary {
       other.region == region &&
       other.startDate == startDate &&
       other.endDate == endDate &&
-      other.imageUrl == imageUrl;
+      other.imageUrl == imageUrl &&
+      other.entry == entry &&
+      other.admission == admission;
 
   @override
-  int get hashCode =>
-      Object.hash(id, title, category, region, startDate, endDate, imageUrl);
+  int get hashCode => Object.hash(
+    id,
+    title,
+    category,
+    region,
+    startDate,
+    endDate,
+    imageUrl,
+    entry,
+    admission,
+  );
 }

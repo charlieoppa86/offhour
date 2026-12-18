@@ -17,4 +17,6 @@ abstract final class LocalKeys {
       'region_news_enabled'; // LS-16 관심 지역 새 행사 알림 (기본 꺼짐)
   static const pushTopics = 'push_topics'; // LS-17 지금 구독 중인 토픽 (바뀐 것만 구독·해지)
   static const pushFidDay = 'push_fid_day'; // LS-18 푸시 주소를 마지막으로 저장한 날 (하루 1번)
+  static const openingNotifyEnabled =
+      'opening_notify_enabled'; // LS-19 오픈 전날 알림 (기본 켬, 2026-12-18)
 }

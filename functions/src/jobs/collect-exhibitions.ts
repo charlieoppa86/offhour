@@ -103,6 +103,7 @@ export function eventFields(ex: Exhibition, place: { region: string; address: st
     endDate: ex.endDate,
     months: monthsBetween(ex.startDate, ex.endDate),
     openingHours: ex.openingHours ?? null,
+    admission: ex.admission ?? null,
     address: place.address,
     geo: ex.point ? new GeoPoint(ex.point.lat, ex.point.lng) : null,
     imageUrl: ex.imageUrl ?? null,

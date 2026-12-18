@@ -34,6 +34,8 @@ class EventDetail {
         startDate: SeoulTime.parseYmd(m['startDate'] as String),
         endDate: SeoulTime.parseYmd(m['endDate'] as String),
         imageUrl: m['imageUrl'] as String? ?? '',
+        entry: EntryType.parse(m['entry']),
+        admission: Admission.parse(m['admission']),
       ),
       address: m['address'] as String? ?? '',
       sourceName: m['sourceName'] as String? ?? '',

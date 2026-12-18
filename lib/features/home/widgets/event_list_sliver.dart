@@ -54,6 +54,15 @@ class EmptyCategoryView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final category = ref.watch(categoryFilterProvider);
+    final filters = ref.watch(listFiltersProvider);
+    // 조건(무료만·예약 없이)을 켜서 비었으면 조건 끄기를 먼저 권함
+    if (filters.isNotEmpty) {
+      return StatusView(
+        title: '$when 조건에 맞는 ${category.subject} 없어요',
+        actionLabel: '조건 끄기',
+        onAction: () => ref.read(listFiltersProvider.notifier).clear(),
+      );
+    }
     final next = switch (category) {
       CategoryFilter.popup => CategoryFilter.exhibition,
       CategoryFilter.fair => CategoryFilter.popup,

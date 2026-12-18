@@ -34,6 +34,37 @@ void main() {
   setUp(() => SeoulTime.clock = () => _now);
   tearDown(() => SeoulTime.clock = DateTime.now);
 
+  group('오픈 전날 알림 계산 (NOTI-02)', () {
+    SavedEnding withStart(String id, String start, String end) => SavedEnding(
+      eventId: id,
+      title: '행사 $id',
+      startDate: SeoulTime.parseYmd(start),
+      endDate: SeoulTime.parseYmd(end),
+    );
+
+    test('시작 전날 서울 오전 10시, 종료 알림과 다른 ID, 이미 지난 오픈 알림은 빠짐', () {
+      final plan = endingReminders([
+        withStart('open', '2026-12-20', '2027-01-10'), // 오픈 12-19 10시, 종료 01-07 10시
+        withStart('today', '2026-12-16', '2026-12-31'), // 오픈 알림 12-15 → 지남
+      ], now: _now);
+      final open = plan.where((r) => r.eventId == 'open').toList();
+      expect(open.map((r) => r.at), [
+        DateTime.utc(2026, 12, 19, 1),
+        DateTime.utc(2027, 1, 7, 1),
+      ]);
+      expect(open.first.body, '내일 열려요. 첫날 놓치지 마세요');
+      expect(open.first.id, openingReminderIdFor('open'));
+      expect(open.first.id, isNot(reminderIdFor('open')));
+      expect(plan.where((r) => r.eventId == 'today').length, 1); // 종료 알림만
+    });
+
+    test('오픈 전날 알림을 끄면 종료 알림만, 시작일을 모르면 종료 알림만', () {
+      final saved = [withStart('open', '2026-12-20', '2027-01-10')];
+      expect(endingReminders(saved, now: _now, opening: false).length, 1);
+      expect(endingReminders([_saved('x', '2027-01-10')], now: _now).length, 1);
+    });
+  });
+
   group('종료 알림 계산 (NOTI-01)', () {
     test('종료 3일 전 서울 오전 10시(UTC 01시), 지난 시각은 빼고 가까운 순', () {
       final plan = endingReminders(_saves, now: _now);
@@ -192,10 +223,7 @@ void main() {
       await openNotificationScreen(tester);
 
       expect(find.text('휴대폰 설정에서 오프아워 알림이 꺼져 있어요'), findsOneWidget);
-      expect(
-        tester.widget<SwitchListTile>(_endingSwitch).onChanged,
-        isNull,
-      );
+      expect(tester.widget<SwitchListTile>(_endingSwitch).onChanged, isNull);
 
       await tester.tap(find.text('휴대폰 설정 열기'));
       expect(permission.settingsOpened, 1);

@@ -79,6 +79,8 @@ Firestore
 | `endDate` | string | 필수 | 종료일 `YYYY-MM-DD` | "2026-12-20" |
 | `months` | array\<string\> | 필수 | 걸쳐 있는 달 목록 (서버가 계산) | ["2026-12"] |
 | `openingHours` | string | 선택 | 운영 시간 자유 텍스트 | "11:00~20:00 (월 휴무)" |
+| `entry` | string | 선택 | 입장 방식 (2026-12-18): `walk_in` 현장 입장 / `reservation` 예약 필수 / `reservation_preferred` 예약 우선(현장 가능). 관리자 입력, 모르면 없음 | "reservation" |
+| `admission` | string | 선택 | 입장료 (2026-12-18): `free` / `paid`. 전시(서울시 API)는 `IS_FREE`로 자동, 박람회는 관리자 웹이 전시장 입장료 글로 초안, 팝업은 관리자 입력 | "free" |
 | `address` | string | 필수 | 도로명 주소 | "서울 성동구 연무장길 ..." |
 | `geo` | geopoint | 선택 | 위도·경도 (카카오 로컬 API로 변환) | (37.54, 127.05) |
 | `imageUrl` | string | 선택 | 대표 이미지 URL (4:5 권장) | "https://..." |
@@ -121,6 +123,7 @@ Firestore
 | `region` | string | 지역 코드 |
 | `startDate` / `endDate` | string | 기간 |
 | `imageUrl` | string | 썸네일 이미지 URL |
+| `entry` / `admission` | string | 입장 방식·입장료 (있을 때만, 2026-12-18). 앱 목록 카드 표시("무료 · 예약 필수")와 리스트 조건(무료만·예약 없이 가능)에 씀 |
 
 **크기 점검**: Firestore 문서 하나는 최대 1MiB입니다. 요약 1개가 약 300바이트라 **약 3,000개까지** 들어갑니다. 목표인 월 100~150건의 20배 이상 여유가 있습니다.
 
@@ -517,7 +520,7 @@ service cloud.firestore {
 
 > PRD v0.1의 LS-04(찜)은 `users/{uid}/saves`로, LS-09(기기 ID)는 Firebase 익명 로그인 UID로 옮겼습니다. 번호는 다른 문서와 맞추기 위해 비워 둡니다.
 
-**로컬 알림 (NOTI-01)**: 종료 3일 전 알림은 서버 푸시가 아니라 휴대폰에서 예약합니다 (`flutter_local_notifications`). 찜 목록(`saves`)을 기준으로 앱 실행·찜·해제·기간 변경 때마다 다시 계산합니다.
+**로컬 알림 (NOTI-01·02)**: 종료 3일 전 알림과 오픈 전날 알림(NOTI-02, 2026-12-18, 찜 문서의 `startDate` 사용)은 서버 푸시가 아니라 휴대폰에서 예약합니다 (`flutter_local_notifications`). 찜 목록(`saves`)을 기준으로 앱 실행·찜·해제·기간 변경 때마다 다시 계산합니다.
 
 ---
 

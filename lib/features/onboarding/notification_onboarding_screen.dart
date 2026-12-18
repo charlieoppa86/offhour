@@ -119,6 +119,10 @@ class _NotificationOnboardingScreenState
                         text: '찜한 전시·팝업이 끝나기 3일 전 오전 10시',
                       ),
                       const _Reason(
+                        icon: Symbols.storefront,
+                        text: '찜한 팝업이 열리기 전날 오전 10시',
+                      ),
+                      const _Reason(
                         icon: Symbols.campaign,
                         text: '제보한 행사가 등록됐을 때, 오프아워 공지',
                       ),

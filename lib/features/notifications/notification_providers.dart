@@ -39,6 +39,28 @@ class NotifyEnabledNotifier extends Notifier<bool> {
   }
 }
 
+/// LS-19 찜한 행사의 오픈 전날 알림 켜기 (기본 true, NOTI-02). 종료 알림(LS-05)이 꺼져 있으면 함께 꺼진 것으로 봅니다.
+final openingNotifyEnabledProvider =
+    NotifierProvider<OpeningNotifyEnabledNotifier, bool>(
+      OpeningNotifyEnabledNotifier.new,
+    );
+
+class OpeningNotifyEnabledNotifier extends Notifier<bool> {
+  @override
+  bool build() =>
+      ref
+          .read(sharedPreferencesProvider)
+          .getBool(LocalKeys.openingNotifyEnabled) ??
+      true;
+
+  void set(bool value) {
+    state = value;
+    ref
+        .read(sharedPreferencesProvider)
+        .setBool(LocalKeys.openingNotifyEnabled, value);
+  }
+}
+
 /// 휴대폰 알림 권한. 앱이 다른 앱(휴대폰 설정 등)에서 돌아올 때마다 다시 확인합니다
 /// (SCR-007 UC-03, SCR-008 UC-03). 확인에 실패하면 에러 → 화면은 상태를 비워 둠.
 final notificationPermissionProvider =
@@ -95,5 +117,9 @@ final reminderPlanProvider = Provider<IList<EndingReminder>?>((ref) {
   final saved = ref.watch(savedEndingsProvider).value;
   if (saved == null) return null;
   ref.watch(todayProvider); // 하루가 지나면 지난 알림을 빼고 다시 계산
-  return endingReminders(saved, now: SeoulTime.clock().toUtc());
+  return endingReminders(
+    saved,
+    now: SeoulTime.clock().toUtc(),
+    opening: ref.watch(openingNotifyEnabledProvider),
+  );
 });

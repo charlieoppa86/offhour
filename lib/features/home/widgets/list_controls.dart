@@ -1,5 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_symbols_icons/symbols.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/providers.dart';
@@ -218,29 +219,42 @@ class ListHeading extends ConsumerWidget {
   }
 }
 
-/// C-12 정렬. listSortProvider만 구독합니다.
+/// C-12 정렬 · 조건(무료만·예약 없이). 정렬과 켠 조건만 구독합니다.
 class ListSortButton extends ConsumerWidget {
   const ListSortButton({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sort = ref.watch(listSortProvider);
+    final filters = ref.watch(listFiltersProvider);
+    final label = [
+      sort.label,
+      for (final f in ListFilter.values)
+        if (filters.contains(f)) f.label,
+    ].join(' · ');
     return MenuAnchor(
       menuChildren: [
         for (final s in ListSort.values)
           MenuItemButton(
             onPressed: () => ref.read(listSortProvider.notifier).set(s),
+            trailingIcon: s == sort
+                ? const Icon(Symbols.check, size: 18)
+                : null,
             child: Text(s.label),
+          ),
+        const Divider(height: 1),
+        for (final f in ListFilter.values)
+          CheckboxMenuButton(
+            value: filters.contains(f),
+            closeOnActivate: false,
+            onChanged: (_) => ref.read(listFiltersProvider.notifier).toggle(f),
+            child: Text(f.label),
           ),
       ],
       builder: (context, controller, _) => TextButton(
         onPressed: () =>
             controller.isOpen ? controller.close() : controller.open(),
-        child: Text(
-          '${sort.label} ▾',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
+        child: Text('$label ▾', maxLines: 1, overflow: TextOverflow.ellipsis),
       ),
     );
   }

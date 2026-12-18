@@ -27,6 +27,8 @@ export type SeoulRow = {
   LOT?: string;
   HMPG_ADDR?: string;
   PRO_TIME?: string;
+  /** "무료" / "유료" */
+  IS_FREE?: string;
 };
 
 export type Source = "seoul_api" | "culture_api";
@@ -40,6 +42,8 @@ export type Exhibition = {
   startDate: string;
   endDate: string;
   openingHours?: string;
+  /** 입장료 (원본이 알려 줄 때만, 2026-12-18) */
+  admission?: "free" | "paid";
   imageUrl?: string;
   officialUrl?: string;
   gu: string;
@@ -125,6 +129,12 @@ export function seoulPoint(lat?: string, lng?: string): { lat: number; lng: numb
   return a > 37.4 && a < 37.72 && b > 126.7 && b < 127.25 ? { lat: a, lng: b } : undefined;
 }
 
+/** 서울시 IS_FREE → 입장료. 모르는 값은 없음 */
+export function admissionOf(isFree?: string): "free" | "paid" | undefined {
+  const t = text(isFree);
+  return t === "무료" ? "free" : t === "유료" ? "paid" : undefined;
+}
+
 /** 원본 한 줄 → 전시. 쓸 수 없으면 건너뛴 이유. today는 서울 기준 YYYY-MM-DD */
 export function toExhibition(row: SeoulRow, today: string): Exhibition | SkipReason {
   const sourceId = cultcode(row.HMPG_ADDR);
@@ -147,6 +157,7 @@ export function toExhibition(row: SeoulRow, today: string): Exhibition | SkipRea
     startDate,
     endDate,
     openingHours: text(row.PRO_TIME),
+    admission: admissionOf(row.IS_FREE),
     imageUrl: httpUrl(row.MAIN_IMG),
     officialUrl: httpUrl(row.ORG_LINK) ?? httpUrl(row.HMPG_ADDR),
     gu: text(row.GUNAME) ?? "",

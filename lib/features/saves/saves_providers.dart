@@ -62,6 +62,10 @@ final savedEndingsProvider = StreamProvider<IList<SavedEnding>>((ref) {
                 eventId: d.id,
                 title: (d.data()['title'] as String?) ?? '찜한 행사',
                 endDate: SeoulTime.parseYmd(d.data()['endDate'] as String),
+                startDate: switch (d.data()['startDate']) {
+                  final String s => SeoulTime.parseYmd(s),
+                  _ => null,
+                },
               ),
             )
             .toIList(),

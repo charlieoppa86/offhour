@@ -138,5 +138,15 @@ export function fairDraft(c: FairCandidate): EventFormValues {
     address: fairAddress(c.venue, c.hall),
     officialUrl: c.detail.homepage ?? c.url,
     sourceName: v.sourceName,
+    admission: admissionFromFee(c.detail.fee),
   };
+}
+
+/** 전시장 상세의 입장료 글 → 무료/유료 (확실할 때만, 아니면 비워 둠) */
+export function admissionFromFee(fee: string | undefined): EventFormValues["admission"] {
+  const t = (fee ?? "").replace(/\s/g, "");
+  if (!t) return "";
+  if (/^(무료|무료입장|free)/i.test(t) || /전원무료|입장무료/.test(t)) return "free";
+  if (/\d[\d,]*원|유료|사전등록시무료/.test(t)) return /사전등록시무료|사전등록무료/.test(t) ? "" : "paid";
+  return "";
 }

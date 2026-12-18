@@ -26,6 +26,27 @@ export const EVENT_CATEGORIES = ["exhibition", "popup", "fair"] as const;
 export type EventCategory = (typeof EVENT_CATEGORIES)[number];
 export type EventStatus = (typeof EVENT_STATUSES)[number];
 
+/**
+ * 입장 방식·입장료 (2026-12-18, db.md 2-1). 팝업을 고를 때 가장 많이 찾는 정보라 목록 카드 표시·필터에 씀.
+ * 모르면 비워 둠("" → 없음). 앱은 값이 없으면 아무것도 보이지 않음.
+ */
+export const EVENT_ENTRIES = ["walk_in", "reservation", "reservation_preferred"] as const;
+export type EventEntry = (typeof EVENT_ENTRIES)[number];
+export const EVENT_ENTRY_LABELS: Record<EventEntry, string> = {
+  walk_in: "현장 입장",
+  reservation: "예약 필수",
+  reservation_preferred: "예약 우선 (현장 입장 가능)",
+};
+export const EVENT_ADMISSIONS = ["free", "paid"] as const;
+export type EventAdmission = (typeof EVENT_ADMISSIONS)[number];
+export const EVENT_ADMISSION_LABELS: Record<EventAdmission, string> = { free: "무료", paid: "유료" };
+
+const optionalEnum = <T extends readonly [string, ...string[]]>(values: T) =>
+  z
+    .union([z.enum(values), z.literal("")])
+    .optional()
+    .transform((v) => (v ? v : undefined));
+
 export const eventInputSchema = z
   .object({
     title: z.string().trim().min(1, "행사명을 입력해 주세요").max(80, "80자 이내로 입력해 주세요"),
@@ -39,6 +60,8 @@ export const eventInputSchema = z
     imageUrl: optionalUrl,
     officialUrl: optionalUrl,
     sourceName: z.string().trim().min(1, "정보 출처를 입력해 주세요"),
+    entry: optionalEnum(EVENT_ENTRIES),
+    admission: optionalEnum(EVENT_ADMISSIONS),
   })
   .refine((v) => v.endDate >= v.startDate, {
     path: ["endDate"],
@@ -62,6 +85,8 @@ export const emptyEventForm: EventFormValues = {
   imageUrl: "",
   officialUrl: "",
   sourceName: "",
+  entry: "",
+  admission: "",
 };
 
 /** db.md 2-7 submissions.status */

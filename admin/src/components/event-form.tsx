@@ -3,6 +3,10 @@
 import { getFunctions, httpsCallable } from "firebase/functions";
 import { useState, type ReactNode } from "react";
 import {
+  EVENT_ADMISSION_LABELS,
+  EVENT_ADMISSIONS,
+  EVENT_ENTRIES,
+  EVENT_ENTRY_LABELS,
   emptyEventForm,
   eventInputSchema,
   type EventFormValues,
@@ -172,6 +176,24 @@ export function EventForm({ eventId, initial = emptyEventForm, onSaved, autoImag
       <Field label="운영 시간" error={errors.openingHours}>
         <input className={inputClass} value={values.openingHours} onChange={set("openingHours")} placeholder="11:00~20:00 (월 휴무)" />
       </Field>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <Field label="입장 방식 (모르면 비워 두기)" error={errors.entry}>
+          <select className={inputClass} value={values.entry ?? ""} onChange={set("entry")}>
+            <option value="">모름</option>
+            {EVENT_ENTRIES.map((e) => (
+              <option key={e} value={e}>{EVENT_ENTRY_LABELS[e]}</option>
+            ))}
+          </select>
+        </Field>
+        <Field label="입장료" error={errors.admission}>
+          <select className={inputClass} value={values.admission ?? ""} onChange={set("admission")}>
+            <option value="">모름</option>
+            {EVENT_ADMISSIONS.map((a) => (
+              <option key={a} value={a}>{EVENT_ADMISSION_LABELS[a]}</option>
+            ))}
+          </select>
+        </Field>
+      </div>
       <Field label="브랜드·주최" error={errors.brand}>
         <input className={inputClass} value={values.brand} onChange={set("brand")} />
       </Field>

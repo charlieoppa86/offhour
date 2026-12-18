@@ -21,6 +21,7 @@ class NotificationSettingsScreen extends StatelessWidget {
         children: const [
           PermissionBanner(),
           EndingReminderSwitch(),
+          OpeningReminderSwitch(),
           RegionNewsSwitch(),
         ],
       ),
@@ -123,6 +124,36 @@ class EndingReminderSwitch extends ConsumerWidget {
         .read(notificationPermissionProvider.notifier)
         .request();
     if (result == NotiPermission.granted) toast('알림을 켰어요'); // → 찜 목록 기준 재예약
+  }
+}
+
+/// "오픈 전날 알림" 토글 (NOTI-02, LS-19). 찜 알림(C-03)이 켜져 있을 때만 바꿀 수 있습니다.
+class OpeningReminderSwitch extends ConsumerWidget {
+  const OpeningReminderSwitch({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final opening = ref.watch(openingNotifyEnabledProvider);
+    final active = ref.watch(notificationsActiveProvider) ?? false;
+
+    return SwitchListTile.adaptive(
+      title: const Text('오픈 전날 알림'),
+      subtitle: const Text('찜한 행사가 시작 전이면 열리기 전날 오전 10시에 알려드려요'),
+      value: opening && active,
+      onChanged: active
+          ? (on) {
+              ref.read(openingNotifyEnabledProvider.notifier).set(on);
+              ScaffoldMessenger.of(context)
+                ..hideCurrentSnackBar()
+                ..showSnackBar(
+                  SnackBar(
+                    content: Text(on ? '오픈 전날 알림을 켰어요' : '오픈 전날 알림을 껐어요'),
+                    duration: const Duration(seconds: 2),
+                  ),
+                );
+            }
+          : null,
+    );
   }
 }
 

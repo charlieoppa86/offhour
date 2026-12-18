@@ -13,7 +13,7 @@ import { geocodeAddress } from "../lib/kakao";
 /** EXT-04 카카오 로컬 API 키. `firebase functions:secrets:set KAKAO_REST_KEY` */
 const KAKAO_REST_KEY = defineSecret("KAKAO_REST_KEY");
 
-const OPTIONAL_FIELDS = ["brand", "openingHours", "imageUrl", "officialUrl"] as const;
+const OPTIONAL_FIELDS = ["brand", "openingHours", "imageUrl", "officialUrl", "entry", "admission"] as const;
 
 /**
  * 관리자 웹의 함수 호출 SDK는 값이 없는 칸(undefined)을 null로 바꿔 보냅니다.

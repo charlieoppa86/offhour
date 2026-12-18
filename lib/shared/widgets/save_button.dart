@@ -67,8 +67,18 @@ void toggleSaveWithFeedback(
         today: ref.read(todayProvider),
       );
       final endsSoon = daysLeft >= 0 && daysLeft <= 3;
+      // 내일 이후 시작이면 오픈 전날 알림도 감 (NOTI-02)
+      final opensLater =
+          SeoulTime.daysUntil(
+                event.startDate,
+                today: ref.read(todayProvider),
+              ) >=
+              2 &&
+          ref.read(openingNotifyEnabledProvider);
       show(switch (endsSoon) {
         true => '찜했어요. 곧 끝나니 서둘러 주세요',
+        _ when (ref.read(notificationsActiveProvider) ?? false) && opensLater =>
+          '찜했어요. 열리기 전날 알려드릴게요',
         _ when ref.read(notificationsActiveProvider) ?? false =>
           '찜했어요. 끝나기 3일 전에 알려드릴게요',
         _ => '찜했어요',
@@ -80,6 +90,7 @@ void toggleSaveWithFeedback(
           ref,
           messenger: messenger,
           endsWithin3Days: endsSoon,
+          opensLater: opensLater,
         ),
       );
     case SaveToggle.removed:

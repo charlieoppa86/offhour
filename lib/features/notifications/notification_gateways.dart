@@ -76,7 +76,7 @@ class LocalReminderScheduler implements ReminderScheduler {
     android: AndroidNotificationDetails(
       'ending_reminder',
       '종료 알림',
-      channelDescription: '찜한 행사가 끝나기 3일 전에 알려드려요',
+      channelDescription: '찜한 행사가 열리기 전날과 끝나기 3일 전에 알려드려요',
       importance: Importance.high,
       priority: Priority.high,
     ),
