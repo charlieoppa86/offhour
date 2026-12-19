@@ -24,7 +24,7 @@ type Loaded = { kind: "loading" } | { kind: "error"; text: string } | { kind: "r
 const EMPTY: FairCandidate[] = [];
 
 /**
- * ADM-11 박람회 후보 목록. 분류 탭(B2C / B2B / 세미나·학회 / 교육 / 취·창업 / 기타)과 전시장으로 거르고,
+ * ADM-11 박람회 후보 목록. 분류 탭(전체 / B2C / B2B / 세미나·학회 / 교육 / 취·창업 / 기타)과 전시장으로 거르고,
  * 후보마다 "등록"(등록 화면 초안) / "이미 있음" / "박람회 아님" / "삭제"로 처리합니다.
  * 분류는 제목 단어로 매긴 첫 판단이라 후보마다 고칠 수 있습니다.
  */
@@ -32,7 +32,7 @@ export function FairCandidateList() {
   const [reload, setReload] = useState(0);
   const [result, setResult] = useState<{ key: number; list: Loaded } | null>(null);
   const list: Loaded = result?.key === reload ? result.list : { kind: "loading" };
-  const [audience, setAudience] = useState<FairAudience>("b2c");
+  const [audience, setAudience] = useState<FairAudience | "">("b2c"); // "" = 전체
   const [venue, setVenue] = useState<FairVenue | "">("");
   const [busy, setBusy] = useState<string | null>(null);
   const router = useRouter();
@@ -75,7 +75,7 @@ export function FairCandidateList() {
     [result, reload],
   );
   const inVenue = useMemo(() => all.filter((c) => !venue || c.venue === venue), [all, venue]);
-  const visible = useMemo(() => inVenue.filter((c) => c.audience === audience), [inVenue, audience]);
+  const visible = useMemo(() => inVenue.filter((c) => !audience || c.audience === audience), [inVenue, audience]);
   const counts = useMemo(
     () => Object.fromEntries(FAIR_AUDIENCES.map((a) => [a, inVenue.filter((c) => c.audience === a).length])),
     [inVenue],
@@ -128,6 +128,16 @@ export function FairCandidateList() {
   return (
     <div>
       <div className="mb-3 flex flex-wrap gap-1" role="tablist" aria-label="분류">
+        <button
+          role="tab"
+          aria-selected={audience === ""}
+          onClick={() => setAudience("")}
+          className={`h-9 rounded-lg px-3 text-[13px] font-semibold ${
+            audience === "" ? "bg-primary text-on-primary" : "border border-line text-text2"
+          }`}
+        >
+          전체 {inVenue.length}
+        </button>
         {FAIR_AUDIENCES.map((a) => (
           <button
             key={a}
@@ -156,11 +166,12 @@ export function FairCandidateList() {
             </option>
           ))}
         </select>
-        <p className="text-sm text-text2">빨리 시작하는 순 · 끝난 행사는 빼고 보여 줘요</p>
+        <p className="text-sm text-text2">박람회 {visible.length}개 · 빨리 시작하는 순 · 끝난 행사는 빼고 보여 줘요</p>
         <button onClick={() => setReload((n) => n + 1)} className="px-2 text-sm text-text3 hover:text-text2">
           새로고침
         </button>
-        {audience !== "b2c" && visible.length > 0 && (
+        {/* 전체·B2C 탭에서는 소비자 박람회가 섞여 있어 한꺼번에 처리하지 않음 */}
+        {audience !== "" && audience !== "b2c" && visible.length > 0 && (
           <button
             onClick={rejectAll}
             disabled={busy !== null}

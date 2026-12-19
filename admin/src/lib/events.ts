@@ -1,5 +1,6 @@
 import {
   collection,
+  getCountFromServer,
   getDocs,
   getFirestore,
   limit,
@@ -65,6 +66,21 @@ function toRow(snap: QueryDocumentSnapshot): EventRow {
 
 export type EventPage = { rows: EventRow[]; cursor: QueryDocumentSnapshot | null };
 
+function filterConstraints(filters: EventFilters): QueryConstraint[] {
+  const constraints: QueryConstraint[] = [where("status", "==", filters.status)];
+  if (filters.category) constraints.push(where("category", "==", filters.category));
+  if (filters.region) constraints.push(where("region", "==", filters.region));
+  return constraints;
+}
+
+/** 상태·종류·지역 조건에 맞는 행사 수 (서버 집계: 문서를 내려받지 않고 1,000건당 읽기 1회) */
+export async function countEvents(filters: EventFilters): Promise<number> {
+  const app = getFirebaseApp();
+  if (!app) return 0;
+  const snap = await getCountFromServer(query(collection(getFirestore(app), "events"), ...filterConstraints(filters)));
+  return snap.data().count;
+}
+
 /**
  * 상태·종류·지역으로 거른 행사를 최근 수정순으로 한 쪽씩 (firestore.indexes.json의 status+…+updatedAt 색인).
  * cursor가 null이면 더 없음.
@@ -75,9 +91,7 @@ export async function fetchEventPage(
 ): Promise<EventPage> {
   const app = getFirebaseApp();
   if (!app) return { rows: [], cursor: null };
-  const constraints: QueryConstraint[] = [where("status", "==", filters.status)];
-  if (filters.category) constraints.push(where("category", "==", filters.category));
-  if (filters.region) constraints.push(where("region", "==", filters.region));
+  const constraints = filterConstraints(filters);
   constraints.push(orderBy("updatedAt", "desc"));
   if (after) constraints.push(startAfter(after));
   constraints.push(limit(PAGE_SIZE));

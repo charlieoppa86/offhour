@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import type { QueryDocumentSnapshot } from "firebase/firestore";
 import { EVENT_CATEGORIES, EVENT_STATUSES, type EventCategory, type EventStatus } from "@shared/event-schema";
 import {
+  countEvents,
   fetchEventPage,
   periodState,
   searchEvents,
@@ -54,6 +55,10 @@ export function EventList() {
   const list: ListState = result?.key === key ? result.list : { kind: "loading" };
   const setList = (fn: (l: Loaded) => Loaded) =>
     setResult((r) => (r ? { ...r, list: fn(r.list) } : r));
+  // 총 행사 수 (상태·종류·지역 조건, 검색어와 무관). 목록과 같은 키로 따로 받음
+  const countKey = `${status}|${category}|${region}|${reload}`;
+  const [counted, setCounted] = useState<{ key: string; count: number | null } | null>(null);
+  const total = counted?.key === countKey ? counted.count : undefined; // undefined = 세는 중, null = 실패
   const [loadingMore, setLoadingMore] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -86,6 +91,16 @@ export function EventList() {
     };
   }, [key, status, category, region, q]);
 
+  useEffect(() => {
+    let cancelled = false;
+    countEvents({ status, category, region })
+      .then((count) => !cancelled && setCounted({ key: countKey, count }))
+      .catch(() => !cancelled && setCounted({ key: countKey, count: null }));
+    return () => {
+      cancelled = true;
+    };
+  }, [countKey, status, category, region]);
+
   async function loadMore() {
     if (list.kind !== "ready" || !list.cursor) return;
     setLoadingMore(true);
@@ -107,6 +122,7 @@ export function EventList() {
       await setEventStatus(row.id, next);
       // 지금 보는 상태 탭에서 빠집니다
       setList((l) => (l.kind === "ready" ? { ...l, rows: l.rows.filter((r) => r.id !== row.id) } : l));
+      setCounted((c) => (c?.key === countKey && c.count ? { ...c, count: c.count - 1 } : c));
       setToast(`"${row.title}" → ${STATUS_LABELS[next]}`);
     } catch (err) {
       setToast(`바꾸지 못했어요: ${(err as Error).message}`);
@@ -122,6 +138,7 @@ export function EventList() {
   }, [toast]);
 
   const today = seoulToday();
+  const scope = [category && CATEGORY_NAMES[category], region && REGION_NAMES[region]].filter(Boolean).join(" · ");
 
   return (
     <div>
@@ -172,6 +189,15 @@ export function EventList() {
           ))}
         </select>
       </div>
+
+      <p className="mb-3 text-sm text-text2" aria-live="polite">
+        {STATUS_LABELS[status]} 행사{scope && ` (${scope})`} 총{" "}
+        <span className="font-semibold tabular-nums text-text1">
+          {total === undefined ? "…" : total === null ? "?" : total.toLocaleString("ko-KR")}
+        </span>
+        개
+        {q && list.kind === "ready" && <> · &ldquo;{q}&rdquo; 검색 결과 {list.rows.length}개</>}
+      </p>
 
       {list.kind === "loading" && <p className="py-10 text-center text-sm text-text3">불러오는 중…</p>}
       {list.kind === "error" && (
