@@ -32,7 +32,7 @@ export function FairCandidateList() {
   const [reload, setReload] = useState(0);
   const [result, setResult] = useState<{ key: number; list: Loaded } | null>(null);
   const list: Loaded = result?.key === reload ? result.list : { kind: "loading" };
-  const [audience, setAudience] = useState<FairAudience | "">("b2c"); // "" = 전체
+  const [audience, setAudience] = useState<FairAudience | "">(""); // "" = 전체
   const [venue, setVenue] = useState<FairVenue | "">("");
   const [busy, setBusy] = useState<string | null>(null);
   const router = useRouter();
