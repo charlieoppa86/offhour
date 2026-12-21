@@ -56,10 +56,11 @@ export function CandidateList() {
   useEffect(() => {
     let cancelled = false;
     fetchNewGroups()
-      .then(
-        ({ items, loaded }) =>
-          !cancelled && setResult({ key: reload, list: { kind: "ready", items: sortGroups(items), loaded } }),
-      )
+      .then(({ items, loaded, purged }) => {
+        if (cancelled) return;
+        setResult({ key: reload, list: { kind: "ready", items: sortGroups(items), loaded } });
+        if (purged > 0) setToast(`끝난 팝업 ${purged}개를 목록에서 삭제했어요`);
+      })
       .catch((err: Error) => !cancelled && setResult({ key: reload, list: { kind: "error", text: err.message } }));
     return () => {
       cancelled = true;
@@ -184,7 +185,7 @@ export function CandidateList() {
           ))}
         </select>
         <p className="text-sm text-text2">
-          팝업 {visible.length}개 · 글 {posts}개 (글 많은 순, 끝난 것 같은 팝업은 빼고 보여 줘요)
+          팝업 {visible.length}개 · 글 {posts}개 (글 많은 순, 끝난 것 같은 팝업은 빼고 보여 주고 확실히 끝난 팝업은 삭제해요)
         </p>
         <button onClick={() => setReload((n) => n + 1)} className="px-2 text-sm text-text3 hover:text-text2">
           새로고침

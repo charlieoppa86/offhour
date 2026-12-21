@@ -101,15 +101,31 @@ function db() {
 /**
  * 처리할 묶음, 최근 글 순 (색인: status + lastPostedAt 내림차순).
  * 글에서 찾은 끝나는 날이 지난 묶음은 빼고 돌려줍니다 (FN-02가 매주 expired로 바꿔 다음부터는 읽지도 않음).
- * 끝난 묶음은 따로 셉니다 (불러온 수가 한도에 닿았는지 알려면 필요).
+ * 그중 확실히 끝난 묶음(certainlyEnded)은 읽을 때마다 "deleted"로 바꿔 목록에서 아예 지웁니다
+ * (2026-12-21 운영자 결정). 지운 수는 purged로 돌려줍니다.
+ * loaded는 끝난 묶음까지 센 수입니다 (불러온 수가 한도에 닿았는지 알려면 필요).
  */
-export async function fetchNewGroups(today = seoulToday()): Promise<{ items: PopupGroup[]; loaded: number }> {
+export async function fetchNewGroups(
+  today = seoulToday(),
+): Promise<{ items: PopupGroup[]; loaded: number; purged: number }> {
   const fs = db();
-  if (!fs) return { items: [], loaded: 0 };
+  if (!fs) return { items: [], loaded: 0, purged: 0 };
   const snap = await getDocs(
     query(collection(fs, "popupGroups"), where("status", "==", "new"), orderBy("lastPostedAt", "desc"), limit(NEW_LIMIT)),
   );
-  return { items: snap.docs.map(toGroup).filter((g) => !looksEnded(g, today)), loaded: snap.size };
+  const ended = snap.docs.filter((d) => certainlyEnded(d.data()?.votes?.end, today)).map((d) => d.id);
+  if (ended.length > 0) await decideGroups(ended, "deleted");
+  const items = snap.docs.filter((d) => !ended.includes(d.id)).map(toGroup).filter((g) => !looksEnded(g, today));
+  return { items, loaded: snap.size, purged: ended.length };
+}
+
+/**
+ * 확실히 끝난 묶음: 글에서 찾은 끝나는 날이 하나 이상 있고, 그 날들이 모두 오늘 전.
+ * 한 글이라도 오늘이나 그 뒤에 끝난다고 하면 지우지 않습니다 (looksEnded처럼 숨기기만 함).
+ */
+export function certainlyEnded(endVotes: Votes | undefined, today = seoulToday()): boolean {
+  const ends = Object.keys(endVotes ?? {});
+  return ends.length > 0 && ends.every((d) => d < today);
 }
 
 export async function fetchGroup(id: string): Promise<PopupGroup | null> {
