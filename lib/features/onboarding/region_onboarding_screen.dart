@@ -26,7 +26,8 @@ class RegionOnboardingScreen extends ConsumerStatefulWidget {
 
 class _RegionOnboardingScreenState
     extends ConsumerState<RegionOnboardingScreen> {
-  ISet<String> _selected = const ISetConst({});
+  // 처음에는 전체 지역 = 칩이 모두 칠해진 상태 (2026-12-26). 눌러서 빼거나 다시 넣음
+  ISet<String> _selected = allRegions;
 
   bool _leaving = false;
 
@@ -54,6 +55,7 @@ class _RegionOnboardingScreenState
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final n = _selected.length;
+    final all = isAllRegions(_selected);
     return PopScope(
       // 안드로이드 뒤로 가기 = 건너뛰기 (앱이 꺼지지 않게, UC-04)
       canPop: false,
@@ -90,7 +92,7 @@ class _RegionOnboardingScreenState
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        n >= 4
+                        n >= 4 && !all
                             ? context.l10n.onboardingRegionAllHint
                             : context.l10n.onboardingRegionHint,
                         style: textTheme.bodyMedium?.copyWith(
@@ -115,7 +117,7 @@ class _RegionOnboardingScreenState
                 child: FilledButton(
                   onPressed: () => _finish(regions: _selected),
                   child: Text(
-                    n == 0
+                    all
                         ? context.l10n.startAllRegions
                         : context.l10n.startNRegions(n),
                   ),

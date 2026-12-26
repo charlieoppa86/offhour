@@ -5,7 +5,7 @@ import { AREA_RULES, regionFromArea, type Area } from "../../shared/region-areas
 
 const seoul = (gu: string, legalDong?: string, adminDong?: string): Area => ({ sido: "서울특별시", gu, legalDong, adminDong });
 
-test("규칙의 지역 코드는 모두 regions.json에 있고, 11개 지역 모두 규칙이 하나 이상 있음", () => {
+test("규칙의 지역 코드는 모두 regions.json에 있고, 모든 지역에 규칙이 하나 이상 있음", () => {
   const codes = regionsData.regions.map((r) => r.code);
   for (const rule of AREA_RULES) assert.ok(codes.includes(rule.region), rule.region);
   for (const code of codes) assert.ok(AREA_RULES.some((r) => r.region === code), code);
@@ -19,6 +19,8 @@ const cases: [string, Area, string | null][] = [
   ["망원 행정동", seoul("마포구", "망원동", "망원1동"), "hapjeong"],
   ["상수동(행정동 서강동)은 홍대", seoul("마포구", "상수동", "서강동"), "hongdae"],
   ["상암동은 밖", seoul("마포구", "상암동", "상암동"), null],
+  ["더현대 서울 여의도동", seoul("영등포구", "여의도동", "여의동"), "yeouido"],
+  ["영등포동은 밖", seoul("영등포구", "영등포동4가", "영등포동"), null],
   ["가로수길 신사동", seoul("강남구", "신사동", "신사동"), "sinsa"],
   ["도산공원: 법정동 신사동 + 행정동 압구정동 → 압구정", seoul("강남구", "신사동", "압구정동"), "apgujeong"],
   ["청담은 압구정", seoul("강남구", "청담동", "청담동"), "apgujeong"],

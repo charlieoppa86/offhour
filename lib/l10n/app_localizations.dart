@@ -181,6 +181,12 @@ abstract class AppLocalizations {
   /// **'합정'**
   String get regionHapjeong;
 
+  /// No description provided for @regionYeouido.
+  ///
+  /// In ko, this message translates to:
+  /// **'여의도'**
+  String get regionYeouido;
+
   /// No description provided for @regionSongpa.
   ///
   /// In ko, this message translates to:

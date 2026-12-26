@@ -4,6 +4,8 @@ export const REGION_ALIASES: Record<string, string[]> = {
   yongsan: ["용산", "이태원", "한남"],
   hongdae: ["홍대", "연남"],
   hapjeong: ["합정", "망원"],
+  // 더현대 서울·IFC몰 글은 "여의도" 없이 건물 이름만 쓰는 일이 많음 ("더현대" 만으로는 대구·광주 점과 섞여 서울을 붙인 이름만)
+  yeouido: ["여의도", "더현대서울", "더현대 서울", "IFC", "ifc"],
   songpa: ["송파", "잠실", "롯데월드"],
   jongno: ["종로", "인사동", "익선동", "삼청동", "북촌"],
   euljiro: ["을지로", "명동", "충무로"],

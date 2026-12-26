@@ -61,6 +61,7 @@ String regionName(AppLocalizations l, String code) => switch (code) {
   'yongsan' => l.regionYongsan,
   'hongdae' => l.regionHongdae,
   'hapjeong' => l.regionHapjeong,
+  'yeouido' => l.regionYeouido,
   'songpa' => l.regionSongpa,
   'jongno' => l.regionJongno,
   'euljiro' => l.regionEuljiro,

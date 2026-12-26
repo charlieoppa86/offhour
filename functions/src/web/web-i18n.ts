@@ -52,23 +52,23 @@ export const CATEGORY_KEYWORD_I18N: Record<WebLang, Record<Category, string>> = 
 
 export const REGION_I18N: Record<WebLang, Record<string, string>> = {
   ko: {
-    seongsu: "성수", yongsan: "용산", hongdae: "홍대", hapjeong: "합정", songpa: "송파", jongno: "종로",
+    seongsu: "성수", yongsan: "용산", hongdae: "홍대", hapjeong: "합정", yeouido: "여의도", songpa: "송파", jongno: "종로",
     euljiro: "을지로", apgujeong: "압구정", sinsa: "신사", samseong: "삼성", gangnam: "강남",
   },
   en: {
-    seongsu: "Seongsu", yongsan: "Yongsan", hongdae: "Hongdae", hapjeong: "Hapjeong", songpa: "Songpa", jongno: "Jongno",
+    seongsu: "Seongsu", yongsan: "Yongsan", hongdae: "Hongdae", hapjeong: "Hapjeong", yeouido: "Yeouido", songpa: "Songpa", jongno: "Jongno",
     euljiro: "Euljiro", apgujeong: "Apgujeong", sinsa: "Sinsa", samseong: "Samseong", gangnam: "Gangnam",
   },
   ja: {
-    seongsu: "ソンス", yongsan: "ヨンサン", hongdae: "ホンデ", hapjeong: "ハプチョン", songpa: "ソンパ", jongno: "チョンノ",
+    seongsu: "ソンス", yongsan: "ヨンサン", hongdae: "ホンデ", hapjeong: "ハプチョン", yeouido: "ヨイド", songpa: "ソンパ", jongno: "チョンノ",
     euljiro: "ウルチロ", apgujeong: "アックジョン", sinsa: "シンサ", samseong: "サムソン", gangnam: "カンナム",
   },
   "zh-hans": {
-    seongsu: "圣水", yongsan: "龙山", hongdae: "弘大", hapjeong: "合井", songpa: "松坡", jongno: "钟路",
+    seongsu: "圣水", yongsan: "龙山", hongdae: "弘大", hapjeong: "合井", yeouido: "汝矣岛", songpa: "松坡", jongno: "钟路",
     euljiro: "乙支路", apgujeong: "狎鸥亭", sinsa: "新沙", samseong: "三成", gangnam: "江南",
   },
   "zh-hant": {
-    seongsu: "聖水", yongsan: "龍山", hongdae: "弘大", hapjeong: "合井", songpa: "松坡", jongno: "鍾路",
+    seongsu: "聖水", yongsan: "龍山", hongdae: "弘大", hapjeong: "合井", yeouido: "汝矣島", songpa: "松坡", jongno: "鍾路",
     euljiro: "乙支路", apgujeong: "狎鷗亭", sinsa: "新沙", samseong: "三成", gangnam: "江南",
   },
 };

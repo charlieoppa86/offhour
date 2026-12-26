@@ -44,15 +44,31 @@ Future<void> pumpApp(
   await tester.pumpAndSettle();
 }
 
+/// 전체 지역(칩이 모두 칠해짐)에서 [keep]만 남기고 나머지 칩을 눌러 뺌
+Future<void> keepOnly(
+  WidgetTester tester,
+  Finder Function(String name) chip,
+  List<String> keep,
+) async {
+  for (final name in Regions.names.values.where((n) => !keep.contains(n))) {
+    await tester.ensureVisible(chip(name));
+    await tester.tap(chip(name));
+  }
+  await tester.pump();
+}
+
 void main() {
-  testWidgets('첫 실행: 지역 2곳 고르고 시작하면 홈 칩이 "성수, 용산"', (tester) async {
+  testWidgets('첫 실행: 처음엔 모든 지역이 칠해져 있고, 2곳만 남기고 시작하면 홈 칩이 "성수, 용산"', (
+    tester,
+  ) async {
     await pumpApp(tester, {});
     expect(find.text('주로 어디에서 놀아요?'), findsOneWidget);
     expect(find.text('전체 지역으로 시작하기'), findsOneWidget);
+    final chips = tester.widgetList<FilterChip>(find.byType(FilterChip));
+    expect(chips, hasLength(Regions.names.length));
+    expect(chips.every((c) => c.selected), isTrue);
 
-    await tester.tap(find.text('용산'));
-    await tester.tap(find.text('성수'));
-    await tester.pump();
+    await keepOnly(tester, find.text, ['성수', '용산']);
     await tester.tap(find.text('2개 지역으로 시작하기'));
     await tester.pumpAndSettle();
     expect(find.byType(HomeScreen), findsOneWidget);
@@ -95,9 +111,14 @@ void main() {
     testWidgets('적용하면 저장하고 홈 칩·캘린더 숫자가 바뀜', (tester) async {
       await openSheet(tester);
       expect(inSheet('전체 지역 보기'), findsOneWidget);
-      await tester.tap(inSheet('을지로'));
-      await tester.tap(inSheet('성수'));
-      await tester.pump();
+      // 전체 지역이면 칩이 모두 칠해진 상태로 열림
+      expect(
+        tester
+            .widgetList<FilterChip>(find.byType(FilterChip))
+            .every((c) => c.selected),
+        isTrue,
+      );
+      await keepOnly(tester, inSheet, ['을지로', '성수']);
       await tester.tap(inSheet('2개 지역 보기'));
       await tester.pumpAndSettle();
 
@@ -144,13 +165,14 @@ void main() {
       );
     });
 
-    testWidgets('11개를 모두 고르면 전체 지역(빈 값)으로 저장', (tester) async {
+    testWidgets('모두 고르면 전체 지역(빈 값)으로 저장', (tester) async {
       await openSheet(tester, ['seongsu']);
       for (final name in Regions.names.values.where((n) => n != '성수')) {
+        await tester.ensureVisible(inSheet(name));
         await tester.tap(inSheet(name));
       }
       await tester.pump();
-      await tester.tap(inSheet('11개 지역 보기'));
+      await tester.tap(inSheet('전체 지역 보기'));
       await tester.pumpAndSettle();
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getStringList('selected_regions'), isEmpty);
@@ -215,13 +237,14 @@ void main() {
 
     await tester.tap(tile);
     await tester.pumpAndSettle();
-    await tester.tap(
-      find.descendant(
+    await keepOnly(
+      tester,
+      (name) => find.descendant(
         of: find.byType(RegionSelectSheet),
-        matching: find.text('송파'),
+        matching: find.text(name),
       ),
+      ['송파'],
     );
-    await tester.pump();
     await tester.tap(find.text('1개 지역 보기'));
     await tester.pumpAndSettle();
     expect(

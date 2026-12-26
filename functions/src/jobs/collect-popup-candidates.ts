@@ -14,9 +14,9 @@ import { REGION_ALIASES } from "./popup-regions";
 import { seoulToday } from "./seoul-events";
 
 /**
- * FN-02 팝업 후보 수집 (api.md 5-1, blueprint "팝업 수집 절차"). 매주 월요일 07:00 (서울).
+ * FN-02 팝업 후보 수집 (api.md 5-1, blueprint "팝업 수집 절차"). 매일 08:00 (서울).
  *
- * 11개 지역 × "팝업"·"팝업스토어" = 검색어 22개 → 네이버 블로그·뉴스(EXT-03) 최신순
+ * 12개 지역 × "팝업"·"팝업스토어" + 건물 이름(더현대서울·IFC몰) "팝업" = 검색어 26개 → 네이버 블로그·뉴스(EXT-03) 최신순
  * → 최근 14일 글 중 제목에 "팝업"과 그 지역 이름(별칭 포함)이 있고, 끝난 팝업(성료·종료) 기사가 아닌 것만
  *   (2026-12-14 실제 측정: 이 조건 없이 2주 1,471건 → 지역 이름 조건으로 842건)
  * → popupCandidates/{URL 해시}에 status "new"로 저장
@@ -41,12 +41,24 @@ const REGIONS = (regionsJson as { regions: { code: string; name: string }[] }).r
 
 export type Keyword = { keyword: string; region: string };
 
-/** 검색어 22개 */
+/**
+ * 지역 이름 없이 건물 이름으로 많이 쓰는 곳 → 따로 "○○ 팝업"으로 찾음 (2026-12-26 여의도 추가).
+ * 찾은 글도 제목에 그 지역 별칭(REGION_ALIASES)이 있어야 후보가 됩니다.
+ */
+export const EXTRA_POPUP_PLACES: Keyword[] = [
+  { keyword: "더현대서울", region: "yeouido" },
+  { keyword: "IFC몰", region: "yeouido" },
+];
+
+/** 검색어: 지역마다 "팝업"·"팝업스토어" 2개 + 건물 이름 "팝업" */
 export function popupKeywords(): Keyword[] {
-  return REGIONS.flatMap((r) => [
-    { keyword: `${r.name} 팝업`, region: r.code },
-    { keyword: `${r.name} 팝업스토어`, region: r.code },
-  ]);
+  return [
+    ...REGIONS.flatMap((r) => [
+      { keyword: `${r.name} 팝업`, region: r.code },
+      { keyword: `${r.name} 팝업스토어`, region: r.code },
+    ]),
+    ...EXTRA_POPUP_PLACES.map((p) => ({ keyword: `${p.keyword} 팝업`, region: p.region })),
+  ];
 }
 
 export { REGION_ALIASES };
@@ -363,8 +375,8 @@ export function naverSearch(keys: NaverKeys): Search {
 
 export const collectPopupCandidates = onSchedule(
   {
-    // 매주 월·목 오전 7시 (2026-12-18부터 주 2회)
-    schedule: "0 7 * * 1,4",
+    // 매일 오전 8시 (2026-12-26부터, 그 전에는 월·목 7시)
+    schedule: "0 8 * * *",
     timeZone: "Asia/Seoul",
     secrets: [NAVER_CLIENT_ID, NAVER_CLIENT_SECRET],
     retryCount: 1,

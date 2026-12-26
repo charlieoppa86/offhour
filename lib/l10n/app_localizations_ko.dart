@@ -49,6 +49,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get regionHapjeong => '합정';
 
   @override
+  String get regionYeouido => '여의도';
+
+  @override
   String get regionSongpa => '송파';
 
   @override

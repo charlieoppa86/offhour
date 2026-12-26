@@ -21,7 +21,8 @@ class RegionSelectSheet extends ConsumerStatefulWidget {
 
 class _RegionSelectSheetState extends ConsumerState<RegionSelectSheet> {
   // 열 때 한 번만 읽습니다 (적용 전에는 홈 상태를 건드리지 않음).
-  late ISet<String> _draft = ref.read(selectedRegionsProvider);
+  // 전체 지역(빈 집합)이면 칩이 모두 칠해진 상태로 엽니다.
+  late ISet<String> _draft = expandRegions(ref.read(selectedRegionsProvider));
 
   void _toggle(String code) => setState(
     () =>
@@ -37,6 +38,7 @@ class _RegionSelectSheetState extends ConsumerState<RegionSelectSheet> {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final count = _draft.length;
+    final all = isAllRegions(_draft);
     return SafeArea(
       top: false,
       minimum: const EdgeInsets.fromLTRB(20, 0, 20, 16),
@@ -58,9 +60,9 @@ class _RegionSelectSheetState extends ConsumerState<RegionSelectSheet> {
                 ),
               ),
               TextButton(
-                onPressed: _draft.isEmpty
+                onPressed: all
                     ? null
-                    : () => setState(() => _draft = const ISetConst({})),
+                    : () => setState(() => _draft = allRegions),
                 child: Text(context.l10n.regionsAll),
               ),
             ],
@@ -76,7 +78,7 @@ class _RegionSelectSheetState extends ConsumerState<RegionSelectSheet> {
           FilledButton(
             onPressed: _apply,
             child: Text(
-              count == 0
+              all
                   ? context.l10n.showAllRegions
                   : context.l10n.showNRegions(count),
             ),

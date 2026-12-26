@@ -49,6 +49,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get regionHapjeong => '合井';
 
   @override
+  String get regionYeouido => '汝矣岛';
+
+  @override
   String get regionSongpa => '松坡';
 
   @override
@@ -819,6 +822,9 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get regionHapjeong => '合井';
+
+  @override
+  String get regionYeouido => '汝矣島';
 
   @override
   String get regionSongpa => '松坡';

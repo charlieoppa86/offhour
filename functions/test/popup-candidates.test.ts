@@ -48,9 +48,10 @@ test("searchNaver: API HUB 주소·헤더, 오류는 throw", async () => {
   await assert.rejects(searchNaver("news", "q", { id: "", secret: "" }, {}, denied), /네이버 검색 news 401/);
 });
 
-test("popupKeywords: 11개 지역 × 2 = 22개", () => {
+test("popupKeywords: 12개 지역 × 2 + 건물 이름 2 = 26개", () => {
   const kws = popupKeywords();
-  assert.equal(kws.length, 22);
+  assert.equal(kws.length, 26);
+  assert.deepEqual(kws.at(-2), { keyword: "더현대서울 팝업", region: "yeouido" });
   assert.deepEqual(kws[0], { keyword: "성수 팝업", region: "seongsu" });
   assert.deepEqual(kws[1], { keyword: "성수 팝업스토어", region: "seongsu" });
 });
@@ -64,6 +65,9 @@ test("checkTitle: 팝업·지역 이름(별칭)·끝난 기사", () => {
   assert.equal(checkTitle("성수 웨이팅 없는 데이트 코스", "seongsu"), "not-popup");
   assert.equal(checkTitle("향기로운 꽃은 늠름하게 핀다 팝업 일정", "yongsan"), "other-area");
   assert.equal(checkTitle("[잠실 팝업] 터치소울 홀리데이 팝업", "songpa"), null);
+  assert.equal(checkTitle("더현대 서울 지하 1층 크리스마스 팝업 후기", "yeouido"), null);
+  assert.equal(checkTitle("IFC몰 팝업스토어 다녀옴", "yeouido"), null);
+  assert.equal(checkTitle("더현대 대구 팝업 후기", "yeouido"), "other-area");
   assert.equal(checkTitle("코엑스 POP-UP 오픈", "samseong"), null);
   assert.equal(checkTitle("동화약품, '비타비' 성수 팝업 성료…3일간 2200명", "seongsu"), "ended");
 });

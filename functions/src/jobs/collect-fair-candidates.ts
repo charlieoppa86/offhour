@@ -211,7 +211,7 @@ export function venueFetch(gapMs = FETCH_GAP_MS): FetchText {
 
 export const collectFairCandidates = onSchedule(
   {
-    // 매주 월·목 오전 7시 30분 (2026-12-18부터 주 2회, 팝업 수집 뒤)
+    // 매주 월·목 오전 7시 30분 (2026-12-18부터 주 2회)
     schedule: "30 7 * * 1,4",
     timeZone: "Asia/Seoul",
     retryCount: 1,

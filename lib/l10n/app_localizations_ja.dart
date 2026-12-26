@@ -49,6 +49,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get regionHapjeong => 'ハプチョン';
 
   @override
+  String get regionYeouido => 'ヨイド';
+
+  @override
   String get regionSongpa => 'ソンパ';
 
   @override

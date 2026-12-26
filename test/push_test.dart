@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:offhour/app/app.dart';
 import 'package:offhour/core/local_keys.dart';
 import 'package:offhour/core/providers.dart';
+import 'package:offhour/data/regions.dart';
 import 'package:offhour/features/event_detail/event_detail_screen.dart';
 import 'package:offhour/features/home/home_providers.dart';
 import 'package:offhour/features/notifications/notification_gateways.dart';
@@ -123,7 +124,7 @@ void main() {
 
       c.read(regionNewsEnabledProvider.notifier).set(true);
       // 관심 지역 없음 = 전체 지역
-      expect(c.read(pushTopicsProvider), hasLength(12));
+      expect(c.read(pushTopicsProvider), hasLength(Regions.names.length + 1));
 
       c.read(selectedRegionsProvider.notifier).set({'seongsu', 'jongno'}.lock);
       expect(
