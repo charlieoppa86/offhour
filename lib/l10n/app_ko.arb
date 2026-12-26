@@ -5,7 +5,7 @@
     "description": "앱 이름 (한국어만 한글)"
   },
   "tabHome": "홈",
-  "tabSaved": "찜한 곳",
+  "tabSaved": "찜",
   "tabSettings": "설정",
   "languageTitle": "언어",
   "@languageTitle": {
@@ -478,14 +478,6 @@
   "genreFairBeauty": "뷰티·건강",
   "genreFairHobby": "취미·게임",
   "tabCategories": "카테고리",
-  "categoriesScope": "{regions} 기준 · 지금 열렸거나 곧 열리는 곳",
-  "@categoriesScope": {
-    "placeholders": {
-      "regions": {
-        "type": "String"
-      }
-    }
-  },
   "categoriesEmpty": "아직 분류된 행사가 없어요",
   "genreOpenNow": "지금 열려 있는 곳 ({count})",
   "@genreOpenNow": {
@@ -503,5 +495,9 @@
       }
     }
   },
-  "genreEmpty": "지금 열렸거나 곧 열리는 곳이 없어요"
+  "genreEmpty": "지금 열렸거나 곧 열리는 곳이 없어요",
+  "splashLoading": "최신 정보 불러오는 중...",
+  "@splashLoading": {
+    "description": "스플래시 로고 아래 문구 (2026-12-26, 예전 tagline 자리)"
+  }
 }

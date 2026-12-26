@@ -245,9 +245,9 @@
   "genreFairBeauty": "Beauty & Health",
   "genreFairHobby": "Hobbies & Games",
   "tabCategories": "Categories",
-  "categoriesScope": "{regions} · open now or opening soon",
   "categoriesEmpty": "No categorized events yet",
   "genreOpenNow": "Open now ({count})",
   "genreUpcoming": "Opening soon ({count})",
-  "genreEmpty": "Nothing open now or opening soon"
+  "genreEmpty": "Nothing open now or opening soon",
+  "splashLoading": "Loading the latest..."
 }

@@ -118,7 +118,7 @@ abstract class AppLocalizations {
   /// No description provided for @tabSaved.
   ///
   /// In ko, this message translates to:
-  /// **'찜한 곳'**
+  /// **'찜'**
   String get tabSaved;
 
   /// No description provided for @tabSettings.
@@ -1573,12 +1573,6 @@ abstract class AppLocalizations {
   /// **'카테고리'**
   String get tabCategories;
 
-  /// No description provided for @categoriesScope.
-  ///
-  /// In ko, this message translates to:
-  /// **'{regions} 기준 · 지금 열렸거나 곧 열리는 곳'**
-  String categoriesScope(String regions);
-
   /// No description provided for @categoriesEmpty.
   ///
   /// In ko, this message translates to:
@@ -1602,6 +1596,12 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'지금 열렸거나 곧 열리는 곳이 없어요'**
   String get genreEmpty;
+
+  /// 스플래시 로고 아래 문구 (2026-12-26, 예전 tagline 자리)
+  ///
+  /// In ko, this message translates to:
+  /// **'최신 정보 불러오는 중...'**
+  String get splashLoading;
 }
 
 class _AppLocalizationsDelegate

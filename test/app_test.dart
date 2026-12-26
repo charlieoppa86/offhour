@@ -186,7 +186,7 @@ void main() {
     });
   });
 
-  testWidgets('온보딩을 마쳤으면 바로 홈 + 하단 탭 4개 (홈 · 카테고리 · 찜한 곳 · 설정)', (
+  testWidgets('온보딩을 마쳤으면 바로 홈 + 하단 탭 4개 (홈 · 카테고리 · 찜 · 설정)', (
     tester,
   ) async {
     await pumpApp(tester, {'onboarding_done': true});
@@ -194,10 +194,10 @@ void main() {
     final labels = tester
         .widgetList<NavigationDestination>(find.byType(NavigationDestination))
         .map((d) => d.label);
-    expect(labels, ['홈', '카테고리', '찜한 곳', '설정']);
-    // 찜한 곳 탭은 하트 (선택 전 빈 하트)
+    expect(labels, ['홈', '카테고리', '찜', '설정']);
+    // 찜 탭은 하트 (선택 전 빈 하트)
     final saves = tester.widget<NavigationDestination>(
-      find.widgetWithText(NavigationDestination, '찜한 곳'),
+      find.widgetWithText(NavigationDestination, '찜'),
     );
     expect((saves.icon as Icon).icon, Symbols.favorite);
     expect((saves.icon as Icon).fill, isNull);

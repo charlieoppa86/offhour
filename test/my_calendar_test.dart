@@ -108,7 +108,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(NavigationDestination, '찜한 곳'));
+      await tester.tap(find.widgetWithText(NavigationDestination, '찜'));
       await tester.pumpAndSettle();
       expect(find.byType(MyCalendarScreen), findsOneWidget);
     }

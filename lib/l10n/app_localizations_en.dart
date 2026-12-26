@@ -857,11 +857,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tabCategories => 'Categories';
 
   @override
-  String categoriesScope(String regions) {
-    return '$regions · open now or opening soon';
-  }
-
-  @override
   String get categoriesEmpty => 'No categorized events yet';
 
   @override
@@ -876,4 +871,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get genreEmpty => 'Nothing open now or opening soon';
+
+  @override
+  String get splashLoading => 'Loading the latest...';
 }

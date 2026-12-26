@@ -834,11 +834,6 @@ class AppLocalizationsJa extends AppLocalizations {
   String get tabCategories => 'カテゴリー';
 
   @override
-  String categoriesScope(String regions) {
-    return '$regions・開催中・まもなく開催';
-  }
-
-  @override
   String get categoriesEmpty => 'まだ分類されたイベントがありません';
 
   @override
@@ -853,4 +848,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get genreEmpty => '開催中・まもなく開催のイベントはありません';
+
+  @override
+  String get splashLoading => '最新情報を読み込み中...';
 }

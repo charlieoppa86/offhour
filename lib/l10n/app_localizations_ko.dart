@@ -16,7 +16,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get tabHome => '홈';
 
   @override
-  String get tabSaved => '찜한 곳';
+  String get tabSaved => '찜';
 
   @override
   String get tabSettings => '설정';
@@ -834,11 +834,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get tabCategories => '카테고리';
 
   @override
-  String categoriesScope(String regions) {
-    return '$regions 기준 · 지금 열렸거나 곧 열리는 곳';
-  }
-
-  @override
   String get categoriesEmpty => '아직 분류된 행사가 없어요';
 
   @override
@@ -853,4 +848,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get genreEmpty => '지금 열렸거나 곧 열리는 곳이 없어요';
+
+  @override
+  String get splashLoading => '최신 정보 불러오는 중...';
 }

@@ -138,7 +138,7 @@ void main() {
     expect(find.byType(ChoiceChip), findsNothing);
   });
 
-  testWidgets('카테고리 탭: 분류 칸(행사 수) → 누르면 지금 열린 곳·곧 열리는 곳 목록', (tester) async {
+  testWidgets('카테고리 탭: 분류 카드(행사 수) → 누르면 지금 열린 곳·곧 열리는 곳 목록', (tester) async {
     SharedPreferences.setMockInitialValues({'onboarding_done': true});
     final prefs = await SharedPreferences.getInstance();
     await tester.pumpWidget(
@@ -158,7 +158,6 @@ void main() {
     expect(find.text('F&B'), findsOneWidget);
     expect(find.text('4곳'), findsOneWidget);
     expect(find.text('IT/테크'), findsOneWidget);
-    expect(find.text('미술'), findsOneWidget);
     expect(find.text('박람회'), findsNothing);
 
     await tester.tap(find.text('F&B'));
@@ -172,6 +171,9 @@ void main() {
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
     expect(find.text('4곳'), findsOneWidget);
+    // 아래로 내리면 전시 카드
+    await tester.scrollUntilVisible(find.text('미술'), 200);
+    expect(find.text('미술'), findsOneWidget);
   });
 
   testWidgets('선택된 칩 글자는 검은색, 안 고른 칩은 회색', (tester) async {

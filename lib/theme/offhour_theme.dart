@@ -7,6 +7,10 @@ abstract final class OffhourPalette {
   static const lime500 = Color(0xFFD4FF3A);
   static const lime600 = Color(0xFFB8E02A);
   static const coral500 = Color(0xFFFF6B4A);
+
+  /// 카테고리 카드 전용 (2026-12-26): 전시 시안 · 박람회 핑크. 팝업은 lime500 (DESIGN.md 1-4 예외)
+  static const cyan500 = Color(0xFF3ADBFF);
+  static const pink500 = Color(0xFFFF4FC3);
   static const rose500 = Color(0xFFFF4D6D);
   static const ink950 = Color(0xFF0F0F12);
   static const ink900 = Color(0xFF1C1C22);

@@ -245,9 +245,9 @@
   "genreFairBeauty": "ビューティー・健康",
   "genreFairHobby": "趣味・ゲーム",
   "tabCategories": "カテゴリー",
-  "categoriesScope": "{regions}・開催中・まもなく開催",
   "categoriesEmpty": "まだ分類されたイベントがありません",
   "genreOpenNow": "開催中 ({count})",
   "genreUpcoming": "まもなく開催 ({count})",
-  "genreEmpty": "開催中・まもなく開催のイベントはありません"
+  "genreEmpty": "開催中・まもなく開催のイベントはありません",
+  "splashLoading": "最新情報を読み込み中..."
 }

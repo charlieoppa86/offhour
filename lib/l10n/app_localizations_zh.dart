@@ -834,11 +834,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get tabCategories => '分类';
 
   @override
-  String categoriesScope(String regions) {
-    return '$regions · 正在举办或即将开始';
-  }
-
-  @override
   String get categoriesEmpty => '暂无已分类的活动';
 
   @override
@@ -853,6 +848,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get genreEmpty => '暂无正在举办或即将开始的活动';
+
+  @override
+  String get splashLoading => '正在加载最新信息...';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -1684,11 +1682,6 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
   String get tabCategories => '分類';
 
   @override
-  String categoriesScope(String regions) {
-    return '$regions · 正在舉辦或即將開始';
-  }
-
-  @override
   String get categoriesEmpty => '暫無已分類的活動';
 
   @override
@@ -1703,4 +1696,7 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get genreEmpty => '暫無正在舉辦或即將開始的活動';
+
+  @override
+  String get splashLoading => '正在載入最新資訊...';
 }

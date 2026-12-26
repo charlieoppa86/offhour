@@ -245,9 +245,9 @@
   "genreFairBeauty": "美容·健康",
   "genreFairHobby": "爱好·游戏",
   "tabCategories": "分类",
-  "categoriesScope": "{regions} · 正在举办或即将开始",
   "categoriesEmpty": "暂无已分类的活动",
   "genreOpenNow": "正在举办 ({count})",
   "genreUpcoming": "即将开始 ({count})",
-  "genreEmpty": "暂无正在举办或即将开始的活动"
+  "genreEmpty": "暂无正在举办或即将开始的活动",
+  "splashLoading": "正在加载最新信息..."
 }
