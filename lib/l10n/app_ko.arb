@@ -456,5 +456,52 @@
   "pushChannelName": "소식·공지",
   "pushChannelDescription": "관심 지역 새 행사 소식과 오프아워 공지",
   "view": "보기",
-  "newBadgeSemantics": "새로 열림"
+  "newBadgeSemantics": "새로 열림",
+  "genreAll": "전체",
+  "@genreAll": {
+    "description": "홈 관심 분류 칩 줄의 첫 칩 (분류 거르지 않음)"
+  },
+  "genrePopupFashionBeauty": "패션/뷰티",
+  "genrePopupFnb": "F&B",
+  "genrePopupEntertainment": "엔터테인먼트",
+  "genrePopupLiving": "리빙",
+  "genrePopupTech": "IT/테크",
+  "genreExhibitionArt": "미술",
+  "genreExhibitionPhoto": "사진",
+  "genreExhibitionCraft": "디자인·공예",
+  "genreExhibitionExperience": "미디어아트·체험",
+  "genreExhibitionHistory": "역사·과학",
+  "genreFairArt": "아트·일러스트",
+  "genreFairLiving": "리빙·인테리어",
+  "genreFairFood": "푸드·음료",
+  "genreFairFamily": "반려동물·육아",
+  "genreFairBeauty": "뷰티·건강",
+  "genreFairHobby": "취미·게임",
+  "tabCategories": "카테고리",
+  "categoriesScope": "{regions} 기준 · 지금 열렸거나 곧 열리는 곳",
+  "@categoriesScope": {
+    "placeholders": {
+      "regions": {
+        "type": "String"
+      }
+    }
+  },
+  "categoriesEmpty": "아직 분류된 행사가 없어요",
+  "genreOpenNow": "지금 열려 있는 곳 ({count})",
+  "@genreOpenNow": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "genreUpcoming": "곧 열리는 곳 ({count})",
+  "@genreUpcoming": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "genreEmpty": "지금 열렸거나 곧 열리는 곳이 없어요"
 }

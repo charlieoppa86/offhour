@@ -29,6 +29,8 @@ export async function rebuildCalendars(months: Iterable<string>): Promise<void> 
           // 목록 카드 표시·필터용 (2026-12-18). 없으면 넣지 않음
           ...(d.entry ? { entry: d.entry } : {}),
           ...(d.admission ? { admission: d.admission } : {}),
+          // 관심 분류 칩 (2026-12-26). 없으면 넣지 않음
+          ...(Array.isArray(d.genres) && d.genres.length ? { genres: d.genres } : {}),
           // 언어별 제목 (다국어 2단계, 2026-12-18). 번역 전이면 넣지 않음 → 앱은 원문
           ...(Object.keys(i18nTitles(d.i18n)).length ? { i18n: i18nTitles(d.i18n) } : {}),
         };

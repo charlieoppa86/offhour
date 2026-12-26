@@ -1,5 +1,6 @@
 import { z } from "zod";
 import regionsData from "./regions.json";
+import { validGenres } from "./event-genres";
 
 const REGION_CODES = regionsData.regions.map((r) => r.code) as [string, ...string[]];
 
@@ -62,7 +63,10 @@ export const eventInputSchema = z
     sourceName: z.string().trim().min(1, "정보 출처를 입력해 주세요"),
     entry: optionalEnum(EVENT_ENTRIES),
     admission: optionalEnum(EVENT_ADMISSIONS),
+    /** 관심 분류 (앱 홈 칩, 2026-12-26, event-genres.ts). 종류에 없는 값은 버림 */
+    genres: z.array(z.string()).max(10).optional(),
   })
+  .transform((v) => ({ ...v, genres: validGenres(v.category, v.genres ?? []) }))
   .refine((v) => v.endDate >= v.startDate, {
     path: ["endDate"],
     message: "종료일은 시작일과 같거나 뒤여야 해요",
@@ -87,6 +91,7 @@ export const emptyEventForm: EventFormValues = {
   sourceName: "",
   entry: "",
   admission: "",
+  genres: [],
 };
 
 /**

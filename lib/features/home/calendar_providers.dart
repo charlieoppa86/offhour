@@ -50,6 +50,7 @@ final filteredMonthEventsProvider =
     Provider.family<AsyncValue<IList<EventSummary>>, String>((ref, month) {
       final category = ref.watch(categoryFilterProvider);
       final regions = ref.watch(selectedRegionsProvider);
+      final genre = ref.watch(genreFilterProvider);
       return ref
           .watch(calendarMonthProvider(month))
           .whenData(
@@ -57,7 +58,8 @@ final filteredMonthEventsProvider =
                 .where(
                   (e) =>
                       category.matches(e.category) &&
-                      (regions.isEmpty || regions.contains(e.region)),
+                      (regions.isEmpty || regions.contains(e.region)) &&
+                      matchesGenre(genre, e),
                 )
                 .toIList(),
           );

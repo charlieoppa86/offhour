@@ -55,6 +55,28 @@ extension AdmissionLabel on Admission {
   };
 }
 
+/// 관심 분류 이름 (종류마다 코드가 다름, data/event_genres.dart). 모르는 코드는 코드 그대로
+String genreName(AppLocalizations l, EventCategory category, String code) =>
+    switch ((category, code)) {
+      (EventCategory.popup, 'fashion_beauty') => l.genrePopupFashionBeauty,
+      (EventCategory.popup, 'fnb') => l.genrePopupFnb,
+      (EventCategory.popup, 'entertainment') => l.genrePopupEntertainment,
+      (EventCategory.popup, 'living') => l.genrePopupLiving,
+      (EventCategory.popup, 'tech') => l.genrePopupTech,
+      (EventCategory.exhibition, 'art') => l.genreExhibitionArt,
+      (EventCategory.exhibition, 'photo') => l.genreExhibitionPhoto,
+      (EventCategory.exhibition, 'craft') => l.genreExhibitionCraft,
+      (EventCategory.exhibition, 'experience') => l.genreExhibitionExperience,
+      (EventCategory.exhibition, 'history') => l.genreExhibitionHistory,
+      (EventCategory.fair, 'art') => l.genreFairArt,
+      (EventCategory.fair, 'living') => l.genreFairLiving,
+      (EventCategory.fair, 'food') => l.genreFairFood,
+      (EventCategory.fair, 'family') => l.genreFairFamily,
+      (EventCategory.fair, 'beauty') => l.genreFairBeauty,
+      (EventCategory.fair, 'hobby') => l.genreFairHobby,
+      _ => code,
+    };
+
 /// 지역 이름 (코드를 모르면 코드 그대로)
 String regionName(AppLocalizations l, String code) => switch (code) {
   'seongsu' => l.regionSeongsu,

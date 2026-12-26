@@ -4,9 +4,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../home_providers.dart';
 import 'category_tabs.dart';
+import 'genre_chips.dart';
 import 'list_controls.dart';
 
-/// 스크롤해도 위에 붙어 있는 줄: 종류 탭(두 보기 공통) + 날짜 띠(리스트 보기만).
+/// 스크롤해도 위에 붙어 있는 줄: 종류 탭·관심 분류 칩(두 보기 공통) + 날짜 띠(리스트 보기만).
 /// 보기 모드가 리스트인지만 구독합니다. 탭·날짜 칸은 각자 자기 값만 구독합니다.
 class HomeStickyHeader extends ConsumerWidget {
   const HomeStickyHeader({super.key});
@@ -24,6 +25,7 @@ class HomeStickyHeader extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             const CategoryTabs(),
+            const GenreChips(),
             if (isList) ...const [
               SizedBox(height: 8),
               DateStrip(),

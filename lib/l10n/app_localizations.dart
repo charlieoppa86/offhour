@@ -1464,6 +1464,144 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'새로 열림'**
   String get newBadgeSemantics;
+
+  /// 홈 관심 분류 칩 줄의 첫 칩 (분류 거르지 않음)
+  ///
+  /// In ko, this message translates to:
+  /// **'전체'**
+  String get genreAll;
+
+  /// No description provided for @genrePopupFashionBeauty.
+  ///
+  /// In ko, this message translates to:
+  /// **'패션/뷰티'**
+  String get genrePopupFashionBeauty;
+
+  /// No description provided for @genrePopupFnb.
+  ///
+  /// In ko, this message translates to:
+  /// **'F&B'**
+  String get genrePopupFnb;
+
+  /// No description provided for @genrePopupEntertainment.
+  ///
+  /// In ko, this message translates to:
+  /// **'엔터테인먼트'**
+  String get genrePopupEntertainment;
+
+  /// No description provided for @genrePopupLiving.
+  ///
+  /// In ko, this message translates to:
+  /// **'리빙'**
+  String get genrePopupLiving;
+
+  /// No description provided for @genrePopupTech.
+  ///
+  /// In ko, this message translates to:
+  /// **'IT/테크'**
+  String get genrePopupTech;
+
+  /// No description provided for @genreExhibitionArt.
+  ///
+  /// In ko, this message translates to:
+  /// **'미술'**
+  String get genreExhibitionArt;
+
+  /// No description provided for @genreExhibitionPhoto.
+  ///
+  /// In ko, this message translates to:
+  /// **'사진'**
+  String get genreExhibitionPhoto;
+
+  /// No description provided for @genreExhibitionCraft.
+  ///
+  /// In ko, this message translates to:
+  /// **'디자인·공예'**
+  String get genreExhibitionCraft;
+
+  /// No description provided for @genreExhibitionExperience.
+  ///
+  /// In ko, this message translates to:
+  /// **'미디어아트·체험'**
+  String get genreExhibitionExperience;
+
+  /// No description provided for @genreExhibitionHistory.
+  ///
+  /// In ko, this message translates to:
+  /// **'역사·과학'**
+  String get genreExhibitionHistory;
+
+  /// No description provided for @genreFairArt.
+  ///
+  /// In ko, this message translates to:
+  /// **'아트·일러스트'**
+  String get genreFairArt;
+
+  /// No description provided for @genreFairLiving.
+  ///
+  /// In ko, this message translates to:
+  /// **'리빙·인테리어'**
+  String get genreFairLiving;
+
+  /// No description provided for @genreFairFood.
+  ///
+  /// In ko, this message translates to:
+  /// **'푸드·음료'**
+  String get genreFairFood;
+
+  /// No description provided for @genreFairFamily.
+  ///
+  /// In ko, this message translates to:
+  /// **'반려동물·육아'**
+  String get genreFairFamily;
+
+  /// No description provided for @genreFairBeauty.
+  ///
+  /// In ko, this message translates to:
+  /// **'뷰티·건강'**
+  String get genreFairBeauty;
+
+  /// No description provided for @genreFairHobby.
+  ///
+  /// In ko, this message translates to:
+  /// **'취미·게임'**
+  String get genreFairHobby;
+
+  /// No description provided for @tabCategories.
+  ///
+  /// In ko, this message translates to:
+  /// **'카테고리'**
+  String get tabCategories;
+
+  /// No description provided for @categoriesScope.
+  ///
+  /// In ko, this message translates to:
+  /// **'{regions} 기준 · 지금 열렸거나 곧 열리는 곳'**
+  String categoriesScope(String regions);
+
+  /// No description provided for @categoriesEmpty.
+  ///
+  /// In ko, this message translates to:
+  /// **'아직 분류된 행사가 없어요'**
+  String get categoriesEmpty;
+
+  /// No description provided for @genreOpenNow.
+  ///
+  /// In ko, this message translates to:
+  /// **'지금 열려 있는 곳 ({count})'**
+  String genreOpenNow(int count);
+
+  /// No description provided for @genreUpcoming.
+  ///
+  /// In ko, this message translates to:
+  /// **'곧 열리는 곳 ({count})'**
+  String genreUpcoming(int count);
+
+  /// No description provided for @genreEmpty.
+  ///
+  /// In ko, this message translates to:
+  /// **'지금 열렸거나 곧 열리는 곳이 없어요'**
+  String get genreEmpty;
 }
 
 class _AppLocalizationsDelegate

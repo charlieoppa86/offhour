@@ -778,6 +778,81 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get newBadgeSemantics => '新开幕';
+
+  @override
+  String get genreAll => '全部';
+
+  @override
+  String get genrePopupFashionBeauty => '时尚美妆';
+
+  @override
+  String get genrePopupFnb => '美食';
+
+  @override
+  String get genrePopupEntertainment => '娱乐';
+
+  @override
+  String get genrePopupLiving => '生活家居';
+
+  @override
+  String get genrePopupTech => '科技';
+
+  @override
+  String get genreExhibitionArt => '美术';
+
+  @override
+  String get genreExhibitionPhoto => '摄影';
+
+  @override
+  String get genreExhibitionCraft => '设计·工艺';
+
+  @override
+  String get genreExhibitionExperience => '媒体艺术·体验';
+
+  @override
+  String get genreExhibitionHistory => '历史·科学';
+
+  @override
+  String get genreFairArt => '艺术·插画';
+
+  @override
+  String get genreFairLiving => '家居·室内设计';
+
+  @override
+  String get genreFairFood => '美食·饮品';
+
+  @override
+  String get genreFairFamily => '宠物·育儿';
+
+  @override
+  String get genreFairBeauty => '美容·健康';
+
+  @override
+  String get genreFairHobby => '爱好·游戏';
+
+  @override
+  String get tabCategories => '分类';
+
+  @override
+  String categoriesScope(String regions) {
+    return '$regions · 正在举办或即将开始';
+  }
+
+  @override
+  String get categoriesEmpty => '暂无已分类的活动';
+
+  @override
+  String genreOpenNow(int count) {
+    return '正在举办 ($count)';
+  }
+
+  @override
+  String genreUpcoming(int count) {
+    return '即将开始 ($count)';
+  }
+
+  @override
+  String get genreEmpty => '暂无正在举办或即将开始的活动';
 }
 
 /// The translations for Chinese, using the Han script (`zh_Hant`).
@@ -1553,4 +1628,79 @@ class AppLocalizationsZhHant extends AppLocalizationsZh {
 
   @override
   String get newBadgeSemantics => '新開幕';
+
+  @override
+  String get genreAll => '全部';
+
+  @override
+  String get genrePopupFashionBeauty => '時尚美妝';
+
+  @override
+  String get genrePopupFnb => '美食';
+
+  @override
+  String get genrePopupEntertainment => '娛樂';
+
+  @override
+  String get genrePopupLiving => '生活家居';
+
+  @override
+  String get genrePopupTech => '科技';
+
+  @override
+  String get genreExhibitionArt => '美術';
+
+  @override
+  String get genreExhibitionPhoto => '攝影';
+
+  @override
+  String get genreExhibitionCraft => '設計·工藝';
+
+  @override
+  String get genreExhibitionExperience => '媒體藝術·體驗';
+
+  @override
+  String get genreExhibitionHistory => '歷史·科學';
+
+  @override
+  String get genreFairArt => '藝術·插畫';
+
+  @override
+  String get genreFairLiving => '家居·室內設計';
+
+  @override
+  String get genreFairFood => '美食·飲品';
+
+  @override
+  String get genreFairFamily => '寵物·育兒';
+
+  @override
+  String get genreFairBeauty => '美容·健康';
+
+  @override
+  String get genreFairHobby => '愛好·遊戲';
+
+  @override
+  String get tabCategories => '分類';
+
+  @override
+  String categoriesScope(String regions) {
+    return '$regions · 正在舉辦或即將開始';
+  }
+
+  @override
+  String get categoriesEmpty => '暫無已分類的活動';
+
+  @override
+  String genreOpenNow(int count) {
+    return '正在舉辦 ($count)';
+  }
+
+  @override
+  String genreUpcoming(int count) {
+    return '即將開始 ($count)';
+  }
+
+  @override
+  String get genreEmpty => '暫無正在舉辦或即將開始的活動';
 }

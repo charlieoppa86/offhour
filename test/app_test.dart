@@ -186,12 +186,15 @@ void main() {
     });
   });
 
-  testWidgets('온보딩을 마쳤으면 바로 홈 + 하단 탭 3개', (tester) async {
+  testWidgets('온보딩을 마쳤으면 바로 홈 + 하단 탭 4개 (홈 · 카테고리 · 찜한 곳 · 설정)', (
+    tester,
+  ) async {
     await pumpApp(tester, {'onboarding_done': true});
     expect(find.byType(HomeScreen), findsOneWidget);
-    for (final label in ['홈', '찜한 곳', '설정']) {
-      expect(find.text(label), findsWidgets);
-    }
+    final labels = tester
+        .widgetList<NavigationDestination>(find.byType(NavigationDestination))
+        .map((d) => d.label);
+    expect(labels, ['홈', '카테고리', '찜한 곳', '설정']);
     // 찜한 곳 탭은 하트 (선택 전 빈 하트)
     final saves = tester.widget<NavigationDestination>(
       find.widgetWithText(NavigationDestination, '찜한 곳'),

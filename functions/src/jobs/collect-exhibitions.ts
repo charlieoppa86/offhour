@@ -6,7 +6,9 @@ import { startRun } from "../lib/job-run";
 import { AREA_RULES, regionFromArea, regionFromGuOnly, type Area } from "../../../shared/region-areas";
 import { rebuildCalendars } from "../lib/calendars";
 import { monthsBetween, searchTokens } from "../lib/event-fields";
+import { i18nTitles } from "../lib/translate";
 import { addressFromPoint, areaFromPoint } from "../lib/kakao";
+import { eventGenres } from "../../../shared/event-genres";
 import { fetchCultureDetail, fetchCultureExhibitions, toCultureExhibition, withDetail, type CultureDetail } from "./culture-events";
 import { isSameEvent, type EventKey } from "./dedupe";
 import {
@@ -93,7 +95,13 @@ export async function resolvePlace(ex: Exhibition, existing: DocumentData | unde
 }
 
 /** 저장할 필드 (createdAt·status 제외). 없는 선택 필드는 null → 갱신 때 지웁니다. */
-export function eventFields(ex: Exhibition, place: { region: string; address: string }) {
+/// translatedTitles: 제목이 그대로인 기존 행사의 번역 제목. 검색어에 함께 넣어야 번역 검색어가 지워지지 않고,
+/// 매번 "바뀜"으로 보지 않습니다 (2026-12-26 다국어 검토에서 발견: 매일 덮어써 번역 검색어가 빠져 있었음).
+export function eventFields(
+  ex: Exhibition,
+  place: { region: string; address: string },
+  translatedTitles: string[] = [],
+) {
   return {
     title: ex.title,
     brand: ex.brand ?? null,
@@ -111,7 +119,9 @@ export function eventFields(ex: Exhibition, place: { region: string; address: st
     sourceName: SOURCE_NAME[ex.source],
     source: ex.source,
     sourceId: ex.sourceId,
-    searchTokens: searchTokens(ex.title, ex.brand),
+    searchTokens: searchTokens(ex.title, ex.brand, ...translatedTitles),
+    // 관심 분류 (2026-12-26): 제목, 없으면 장소 이름·주소로. 운영자가 고친 행사는 위에서 건너뛰므로 덮어쓰지 않음
+    genres: eventGenres("exhibition", ex.title, `${ex.place} ${place.address}`),
   };
 }
 
@@ -293,7 +303,11 @@ export async function collectExhibitionsOnce(opts: {
       continue;
     }
 
-    const fields = eventFields(ex, place);
+    const fields = eventFields(
+      ex,
+      place,
+      old && old.title === ex.title ? Object.values(i18nTitles(old.i18n)) : [],
+    );
     if (old) {
       if (!hasChanges(fields, old)) {
         result.unchanged++;

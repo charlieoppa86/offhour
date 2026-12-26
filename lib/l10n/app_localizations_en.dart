@@ -801,4 +801,79 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get newBadgeSemantics => 'Newly opened';
+
+  @override
+  String get genreAll => 'All';
+
+  @override
+  String get genrePopupFashionBeauty => 'Fashion & Beauty';
+
+  @override
+  String get genrePopupFnb => 'Food & Drink';
+
+  @override
+  String get genrePopupEntertainment => 'Entertainment';
+
+  @override
+  String get genrePopupLiving => 'Living';
+
+  @override
+  String get genrePopupTech => 'Tech';
+
+  @override
+  String get genreExhibitionArt => 'Art';
+
+  @override
+  String get genreExhibitionPhoto => 'Photography';
+
+  @override
+  String get genreExhibitionCraft => 'Design & Craft';
+
+  @override
+  String get genreExhibitionExperience => 'Media Art & Hands-on';
+
+  @override
+  String get genreExhibitionHistory => 'History & Science';
+
+  @override
+  String get genreFairArt => 'Art & Illustration';
+
+  @override
+  String get genreFairLiving => 'Living & Interior';
+
+  @override
+  String get genreFairFood => 'Food & Drink';
+
+  @override
+  String get genreFairFamily => 'Pets & Parenting';
+
+  @override
+  String get genreFairBeauty => 'Beauty & Health';
+
+  @override
+  String get genreFairHobby => 'Hobbies & Games';
+
+  @override
+  String get tabCategories => 'Categories';
+
+  @override
+  String categoriesScope(String regions) {
+    return '$regions · open now or opening soon';
+  }
+
+  @override
+  String get categoriesEmpty => 'No categorized events yet';
+
+  @override
+  String genreOpenNow(int count) {
+    return 'Open now ($count)';
+  }
+
+  @override
+  String genreUpcoming(int count) {
+    return 'Opening soon ($count)';
+  }
+
+  @override
+  String get genreEmpty => 'Nothing open now or opening soon';
 }

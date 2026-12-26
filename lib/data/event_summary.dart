@@ -66,6 +66,7 @@ class EventSummary {
     this.entry,
     this.admission,
     this.titles = const IMapConst({}),
+    this.genres = const ISetConst({}),
   });
 
   /// i18n → 언어별 제목. 월 묶음은 {en: "제목"}, 행사 문서는 {en: {title, openingHours}} 모양 (다국어 2단계)
@@ -94,6 +95,10 @@ class EventSummary {
     entry: EntryType.parse(m['entry']),
     admission: Admission.parse(m['admission']),
     titles: parseTitles(m['i18n']),
+    genres: switch (m['genres']) {
+      final List<dynamic> l => l.whereType<String>().toISet(),
+      _ => const ISetConst({}),
+    },
   );
 
   final String id;
@@ -111,6 +116,9 @@ class EventSummary {
 
   /// 앱 언어로 보여 줄 제목. 번역이 없거나 한국어면 원문 [title]
   String titleFor(String localeName) => titles[localeName] ?? title;
+
+  /// 관심 분류 (홈 칩, 2026-12-26). 코드는 종류마다 다름 (data/event_genres.dart). 없으면 "전체"에서만 보임
+  final ISet<String> genres;
 
   /// 입장 방식·입장료 (모르면 null)
   final EntryType? entry;
@@ -159,7 +167,8 @@ class EventSummary {
       other.imageUrl == imageUrl &&
       other.entry == entry &&
       other.admission == admission &&
-      other.titles == titles;
+      other.titles == titles &&
+      other.genres == genres;
 
   @override
   int get hashCode => Object.hash(
@@ -173,5 +182,6 @@ class EventSummary {
     entry,
     admission,
     titles,
+    genres,
   );
 }

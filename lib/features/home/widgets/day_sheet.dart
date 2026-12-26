@@ -62,10 +62,12 @@ class DaySheetHeader extends ConsumerWidget {
         : ref.watch(dayEventsProvider(day).select((a) => a.value?.length));
     final category = ref.watch(categoryFilterProvider);
     final regions = ref.watch(selectedRegionsProvider);
+    final genre = ref.watch(genreFilterProvider);
 
     final l10n = context.l10n;
     final filters = [
       category.label(l10n),
+      if (genre != null) genreName(l10n, category.category, genre),
       if (regions.isNotEmpty) regionsSummary(l10n, regions),
     ];
     final textTheme = Theme.of(context).textTheme;

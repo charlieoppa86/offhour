@@ -187,7 +187,15 @@ ThemeData buildOffhourDarkTheme() {
     chipTheme: ChipThemeData(
       backgroundColor: OffhourPalette.ink900,
       selectedColor: OffhourPalette.lime500,
-      labelStyle: textTheme.labelLarge?.copyWith(color: OffhourPalette.gray300),
+      // 선택된 칩은 연두 바탕 → 검은 글자 (2026-12-26: 회색 글자가 잘 안 읽혔음)
+      // 칩은 글자색을 상태별 색으로 풂 (WidgetStateColor)
+      labelStyle: textTheme.labelLarge?.copyWith(
+        color: WidgetStateColor.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? OffhourPalette.ink950
+              : OffhourPalette.gray300,
+        ),
+      ),
       secondaryLabelStyle: textTheme.labelLarge?.copyWith(
         color: OffhourPalette.ink950,
       ),

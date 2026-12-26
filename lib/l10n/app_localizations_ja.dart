@@ -778,4 +778,79 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get newBadgeSemantics => '新着オープン';
+
+  @override
+  String get genreAll => 'すべて';
+
+  @override
+  String get genrePopupFashionBeauty => 'ファッション・ビューティー';
+
+  @override
+  String get genrePopupFnb => 'グルメ';
+
+  @override
+  String get genrePopupEntertainment => 'エンタメ';
+
+  @override
+  String get genrePopupLiving => 'リビング';
+
+  @override
+  String get genrePopupTech => 'テック';
+
+  @override
+  String get genreExhibitionArt => '美術';
+
+  @override
+  String get genreExhibitionPhoto => '写真';
+
+  @override
+  String get genreExhibitionCraft => 'デザイン・工芸';
+
+  @override
+  String get genreExhibitionExperience => 'メディアアート・体験';
+
+  @override
+  String get genreExhibitionHistory => '歴史・科学';
+
+  @override
+  String get genreFairArt => 'アート・イラスト';
+
+  @override
+  String get genreFairLiving => 'リビング・インテリア';
+
+  @override
+  String get genreFairFood => 'フード・ドリンク';
+
+  @override
+  String get genreFairFamily => 'ペット・育児';
+
+  @override
+  String get genreFairBeauty => 'ビューティー・健康';
+
+  @override
+  String get genreFairHobby => '趣味・ゲーム';
+
+  @override
+  String get tabCategories => 'カテゴリー';
+
+  @override
+  String categoriesScope(String regions) {
+    return '$regions・開催中・まもなく開催';
+  }
+
+  @override
+  String get categoriesEmpty => 'まだ分類されたイベントがありません';
+
+  @override
+  String genreOpenNow(int count) {
+    return '開催中 ($count)';
+  }
+
+  @override
+  String genreUpcoming(int count) {
+    return 'まもなく開催 ($count)';
+  }
+
+  @override
+  String get genreEmpty => '開催中・まもなく開催のイベントはありません';
 }

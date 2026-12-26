@@ -6,6 +6,7 @@ import '../../core/local_keys.dart';
 import '../../core/providers.dart';
 import '../../core/seoul_time.dart';
 import '../../data/calendar_repository.dart';
+import '../../data/event_genres.dart';
 import '../../data/event_summary.dart';
 
 // ── 홈 화면 설정값 ───────────────────────────────────────────────
@@ -117,6 +118,72 @@ class CategoryFilterNotifier extends Notifier<CategoryFilter> {
   void set(CategoryFilter value) => state = value;
 }
 
+/// 관심 분류 칩 (2026-12-26). null = 전체. 하나만 고릅니다.
+/// 종류 탭을 바꾸면 전체로 돌아갑니다 (종류마다 칩이 다름). 저장하지 않습니다.
+final genreFilterProvider = NotifierProvider<GenreFilterNotifier, String?>(
+  GenreFilterNotifier.new,
+);
+
+class GenreFilterNotifier extends Notifier<String?> {
+  @override
+  String? build() {
+    ref.watch(categoryFilterProvider);
+    return null;
+  }
+
+  void set(String? genre) => state = genre;
+}
+
+/// 고른 관심 분류에 들어가는 행사인지 (전체면 모두)
+bool matchesGenre(String? genre, EventSummary e) =>
+    genre == null || e.genres.contains(genre);
+
+/// 칩으로 보여 줄 최소 행사 수: 이보다 적은 분류는 칩을 숨김 (눌러도 한두 개뿐인 칩이 줄지어 보이지 않게)
+const genreChipMinEvents = 3;
+
+/// 종류별 관심 분류 행사 수 (지역 기준, 이번 달·다음 달에 아직 안 끝난 행사). 한 행사가 여러 분류에 셀 수 있음.
+/// 날짜를 바꿀 때마다 칩이 나타났다 사라지지 않게 날짜와는 상관없이 셉니다. 카테고리 탭도 이 수를 씁니다.
+final genreCountsProvider = Provider.family<IMap<String, int>, EventCategory>((
+  ref,
+  category,
+) {
+  final today = ref.watch(todayProvider);
+  final regions = ref.watch(selectedRegionsProvider);
+  final months = {
+    SeoulTime.monthKey(today),
+    SeoulTime.monthKey(DateTime.utc(today.year, today.month + 1)),
+  };
+  final counts = <String, int>{};
+  final seen = <String>{};
+  for (final m in months) {
+    for (final e
+        in ref.watch(calendarMonthProvider(m)).value ??
+            const <EventSummary>[]) {
+      if (!seen.add(e.id) ||
+          e.endDate.isBefore(today) ||
+          e.category != category ||
+          (regions.isNotEmpty && !regions.contains(e.region))) {
+        continue;
+      }
+      for (final g in e.genres) {
+        counts[g] = (counts[g] ?? 0) + 1;
+      }
+    }
+  }
+  return counts.lock;
+});
+
+/// 관심 분류 칩에 보일 분류: 지금 종류 탭에서 행사가 [genreChipMinEvents] 이상인 분류 (정의 순서). 고른 분류는 적어도 남겨 둡니다.
+final visibleGenresProvider = Provider<IList<String>>((ref) {
+  final category = ref.watch(categoryFilterProvider).category;
+  final counts = ref.watch(genreCountsProvider(category));
+  final selected = ref.watch(genreFilterProvider);
+  return [
+    for (final g in EventGenres.of(category))
+      if ((counts[g] ?? 0) >= genreChipMinEvents || g == selected) g,
+  ].lock;
+});
+
 /// 날짜 띠에 보이는 날 수 (오늘부터 2주)
 const listStripDays = 14;
 
@@ -199,6 +266,7 @@ final listViewEventsProvider = Provider<AsyncValue<IList<EventSummary>>>((ref) {
   final category = ref.watch(categoryFilterProvider);
   final regions = ref.watch(selectedRegionsProvider);
   final filters = ref.watch(listFiltersProvider);
+  final genre = ref.watch(genreFilterProvider);
   final range = listRange(today, day);
 
   final bundles = [
@@ -221,6 +289,7 @@ final listViewEventsProvider = Provider<AsyncValue<IList<EventSummary>>>((ref) {
                 e.overlaps(range.from, range.to) &&
                 category.matches(e.category) &&
                 (regions.isEmpty || regions.contains(e.region)) &&
+                matchesGenre(genre, e) &&
                 filters.every((f) => f.matches(e)),
           )
           .toList()

@@ -11,7 +11,7 @@
 const ASCII = /^[a-z0-9&]+$/;
 
 /** text(소문자)에 들어 있는 단어들 */
-function found(text: string, words: readonly string[]): string[] {
+export function found(text: string, words: readonly string[]): string[] {
   return words.filter((w) =>
     ASCII.test(w) ? new RegExp(`(^|[^a-z0-9])${w.replace("&", "\\&")}($|[^a-z0-9])`).test(text) : text.includes(w),
   );
@@ -108,7 +108,7 @@ export const POPUP_GENRE_LABELS: Record<PopupGenre, string> = {
 };
 
 /** 분류별 단어. 팝업 제목은 브랜드 이름만 있는 경우가 많아 자주 나오는 브랜드도 넣음 (2026-12-16 묶음 328개로 맞춤) */
-const GENRE_WORDS: Record<Exclude<PopupGenre, "other">, readonly string[]> = {
+export const GENRE_WORDS: Record<Exclude<PopupGenre, "other">, readonly string[]> = {
   fashion_beauty: [
     "패션", "fashion", "beauty", "의류", "스니커즈", "운동화", "신발", "슈즈", "패딩", "다운", "니트", "아우터", "가방", "핸드백", "지갑",
     "주얼리", "쥬얼리", "액세서리", "악세서리", "아이웨어", "안경", "선글라스", "시계", "워치", "모자", "골프웨어",
@@ -121,6 +121,8 @@ const GENRE_WORDS: Record<Exclude<PopupGenre, "other">, readonly string[]> = {
     "랑콤", "클리오", "롬앤", "3ce", "닥터지", "아모레", "시세이도", "키엘", "조말론", "바이레도", "논픽션",
     "부츠", "수트", "캐시미어", "아웃도어", "반지", "보석", "렌즈", "어그", "ugg", "버버리", "토리든", "골든듀", "튜더",
     "미즈노", "메종키츠네", "노컨텐츠",
+    // 2026-12-26 공개 팝업 66개로 보강
+    "마리떼", "폴로", "랄프로렌", "스킴스", "skims", "퍼퓨머리", "perfume", "러퓸", "반클리프", "피더린",
   ],
   fnb: [
     "카페", "cafe", "coffee", "dessert", "커피", "디저트", "베이커리", "빵", "케이크", "케잌", "쿠키", "도넛", "베이글", "푸딩", "초콜릿", "초콜렛",
@@ -131,6 +133,7 @@ const GENRE_WORDS: Record<Exclude<PopupGenre, "other">, readonly string[]> = {
     "롯데웰푸드", "하겐다즈", "스타벅스", "투썸", "배스킨", "노티드", "런던베이글", "성심당", "포동푸딩", "새들러하우스",
     "소시지", "몽블랑", "카스테라", "쇼콜라", "스모어", "수산물", "가리비", "전복", "고구마", "누텔라", "밀크", "시식",
     "콩기름", "조니워커", "피에르 에르메",
+    "로얄살루트", "티라미수", "라미수", "머랭", "meringue", "strawberry", "셰프", "칸쵸", "모찌", "마르쉐",
   ],
   entertainment: [
     "캐릭터", "굿즈", "애니", "웹툰", "만화", "게임", "보드게임", "피규어", "키링", "인형", "아이돌", "응원봉", "앨범",
@@ -143,13 +146,15 @@ const GENRE_WORDS: Record<Exclude<PopupGenre, "other">, readonly string[]> = {
     "몬치치", "김햄찌", "캐릭캐릭체인지", "해리포터", "무민", "최고심", "다마고치", "앙스타", "아이엠스타", "슈가슈가룬",
     "스파이 패밀리", "실바니안", "실버니아", "스트레이 키즈", "태연", "러브 액츄얼리", "러브액츄얼리", "capcom", "캡콤",
     "몬스터헌터", "퇴마록", "할리갈리",
+    "stray kids", "skzoo", "슬램덩크", "기묘한이야기", "stranger things", "아트토이", "토이", "toy", "안경만두", "꺅두기",
+    "쿵야", "곰돌찡", "토끼찡", "뚱랑이", "애니메이션",
   ],
   living: [
     "리빙", "인테리어", "가구", "소파", "침대", "매트리스", "침구", "이불", "커튼", "조명", "집들이", "홈데코", "라이프스타일",
-    "주방", "그릇", "식기", "머그", "캔들", "디퓨저", "향초", "생활용품", "문구", "다이어리", "플래너", "꽃", "플라워",
+    "주방", "그릇", "식기", "머그", "캔들", "디퓨저", "향초", "생활용품", "문구", "다이어리", "플래너", "플라워", "꽃집", "꽃시장",
     "가드닝", "식물", "반려", "펫", "강아지", "고양이", "책방", "책갈피", "서점", "도서", "독서", "출판", "오늘의집", "이케아", "무인양품",
     "모던하우스", "한샘", "시몬스", "템퍼", "자라홈", "h&m홈", "모나미", "가습기", "텀블러", "잠옷", "생필품", "소품샵",
-    "히프노스",
+    "히프노스", "뜨개",
   ],
   tech: [
     "it", "테크", "전자", "가전", "스마트폰", "갤럭시", "아이폰", "노트북", "태블릿", "이어폰", "헤드폰", "스피커",
@@ -172,6 +177,22 @@ export function popupCategory(title: string, tokens: readonly string[] = []): Po
     if (hits.length > best.hints.length) best = { genre, hints: hits };
   }
   return best;
+}
+
+/**
+ * 앱 관심 분류 칩용 (2026-12-26): 단서가 나온 분류를 모두 돌려줍니다 (여러 칩에 함께 보여도 됨, 운영자 결정).
+ * 하나도 없으면 빈 배열 (앱에서는 "전체"에서만 보임).
+ */
+export function popupGenres(title: string, tokens: readonly string[] = []): { genre: Exclude<PopupGenre, "other">; hints: string[] }[] {
+  const text = [title, ...tokens].join(" ").toLowerCase();
+  const hits = POPUP_GENRES.filter((g): g is Exclude<PopupGenre, "other"> => g !== "other").map((genre) => ({
+    genre,
+    hints: found(text, GENRE_WORDS[genre]),
+  }));
+  // 더 긴 단서 안에 든 짧은 단서는 버림: "라인프렌즈"의 "렌즈", "안경만두"의 "안경"
+  const all = hits.flatMap((h) => h.hints);
+  const inLonger = (w: string) => all.some((o) => o.length > w.length && o.includes(w));
+  return hits.map((h) => ({ ...h, hints: h.hints.filter((w) => !inLonger(w)) })).filter((h) => h.hints.length > 0);
 }
 
 /** 저장된 값이 없거나 지금 분류에 없으면 제목으로 매김 */

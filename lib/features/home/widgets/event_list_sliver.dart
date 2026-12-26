@@ -59,16 +59,20 @@ class EmptyCategoryView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final category = ref.watch(categoryFilterProvider);
     final filters = ref.watch(listFiltersProvider);
+    final genre = ref.watch(genreFilterProvider);
     final l10n = context.l10n;
     final code = category.category.name;
-    // 조건(무료만·예약 없이)을 켜서 비었으면 조건 끄기를 먼저 권함
-    if (filters.isNotEmpty) {
+    // 조건(무료만·예약 없이)이나 관심 분류 칩을 골라서 비었으면 조건 끄기를 먼저 권함
+    if (filters.isNotEmpty || genre != null) {
       return StatusView(
         title: span == EmptySpan.day
             ? l10n.emptyFilteredDay(code)
             : l10n.emptyFilteredMonth(code),
         actionLabel: l10n.clearFilters,
-        onAction: () => ref.read(listFiltersProvider.notifier).clear(),
+        onAction: () {
+          ref.read(listFiltersProvider.notifier).clear();
+          ref.read(genreFilterProvider.notifier).set(null);
+        },
       );
     }
     final next = switch (category) {

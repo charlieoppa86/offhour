@@ -11,6 +11,7 @@ import {
   eventInputSchema,
   type EventFormValues,
 } from "@shared/event-schema";
+import { EVENT_GENRE_LABELS, EVENT_GENRES, eventGenres, type EventGenre } from "@shared/event-genres";
 import { ImageField } from "@/components/image-field";
 import { changedEdits, draftFrom, TranslationFields, type StoredI18n } from "@/components/translation-fields";
 import { FUNCTIONS_REGION, getFirebaseApp } from "@/lib/firebase";
@@ -82,13 +83,25 @@ export function EventForm({ eventId, initial = emptyEventForm, initialI18n, onSa
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
 
+  // 관심 분류: 새 행사·분류가 없던 행사는 제목·주소로 자동 (고르기 전까지 제목을 고치면 따라 바뀜),
+  // 한 번 누르면 그 뒤로는 고른 값 그대로 (2026-12-26)
+  const [genresAuto, setGenresAuto] = useState(() => !eventId || !Array.isArray(initial.genres));
+  const genres: readonly string[] = genresAuto
+    ? eventGenres(values.category, values.title, values.address)
+    : (values.genres ?? []);
+  const toggleGenre = (g: EventGenre) => {
+    setGenresAuto(false);
+    setValues((v) => ({ ...v, genres: genres.includes(g) ? genres.filter((x) => x !== g) : [...genres, g] }));
+  };
+  const withGenres = (v: EventFormValues): EventFormValues => ({ ...v, genres: [...genres] });
+
   const set = (key: keyof EventFormValues) =>
     (e: { target: { value: string } }) => setValues((v) => ({ ...v, [key]: e.target.value }));
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setMessage(null);
-    const parsed = eventInputSchema.safeParse(values);
+    const parsed = eventInputSchema.safeParse(withGenres(values));
     if (!parsed.success) {
       const next: Errors = {};
       for (const issue of parsed.error.issues) {
@@ -112,7 +125,7 @@ export function EventForm({ eventId, initial = emptyEventForm, initialI18n, onSa
       // 검사 결과(빈 칸 → undefined)를 보내면 SDK가 null로 바꿔 서버 검사에 걸리고, 새 행사에 eventId: null도 같은 문제 (2026-12-14)
       // 번역은 고친 언어만 보냄 (없으면 키 자체를 빼서 null로 가지 않게)
       const i18n = changedEdits(i18nStart, i18nDraft);
-      const res = await save({ ...(eventId ? { eventId } : {}), event: values, ...(i18n ? { i18n } : {}) });
+      const res = await save({ ...(eventId ? { eventId } : {}), event: withGenres(values), ...(i18n ? { i18n } : {}) });
       const saved = [`저장했어요 (${res.data.eventId})`, geoNote(res.data)].filter(Boolean).join(" · ");
       setMessage({ kind: "ok", text: saved });
       if (onSaved) {
@@ -201,6 +214,27 @@ export function EventForm({ eventId, initial = emptyEventForm, initialI18n, onSa
           </select>
         </Field>
       </div>
+      <Field
+        label={`관심 분류 (앱 홈 칩, 여러 개 가능${genresAuto ? " · 제목으로 자동 선택됨" : ""})`}
+        error={errors.genres}
+      >
+        <div className="flex flex-wrap gap-2">
+          {(EVENT_GENRES[values.category] as readonly EventGenre[]).map((g) => (
+            <button
+              key={g}
+              type="button"
+              aria-pressed={genres.includes(g)}
+              onClick={() => toggleGenre(g)}
+              className={`h-9 rounded-full border px-3 text-[13px] font-semibold ${
+                genres.includes(g) ? "border-primary bg-primary text-on-primary" : "border-line text-text2"
+              }`}
+            >
+              {(EVENT_GENRE_LABELS[values.category] as Record<string, string>)[g]}
+            </button>
+          ))}
+        </div>
+        {genres.length === 0 && <p className="mt-1 text-xs text-text3">고르지 않으면 앱 홈 &ldquo;전체&rdquo;에서만 보여요</p>}
+      </Field>
       <Field label="브랜드·주최" error={errors.brand}>
         <input className={inputClass} value={values.brand} onChange={set("brand")} />
       </Field>

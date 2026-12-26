@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../features/categories/categories_screen.dart';
+import '../features/categories/genre_events_screen.dart';
 import '../features/notifications/notification_settings_screen.dart';
 import '../features/push/push_inbox_screen.dart';
 import '../features/onboarding/region_onboarding_screen.dart';
@@ -76,6 +78,26 @@ final routerProvider = Provider<GoRouter>((ref) {
                     path: 'search',
                     parentNavigatorKey: rootNavigatorKey,
                     builder: (_, _) => const SearchScreen(),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          // 카테고리 탭 (2026-12-26): 분류 칸 → 분류 목록
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/categories',
+                builder: (_, _) => const CategoriesScreen(),
+                routes: [
+                  GoRoute(
+                    path: ':category/:genre',
+                    builder: (_, state) => GenreEventsScreen(
+                      category: EventCategory.parse(
+                        state.pathParameters['category'],
+                      ),
+                      genre: state.pathParameters['genre']!,
+                    ),
                   ),
                 ],
               ),

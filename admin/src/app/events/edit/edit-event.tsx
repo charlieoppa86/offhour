@@ -24,9 +24,13 @@ export function EditEvent() {
       .then((snap) => {
         if (!snap.exists()) return setLoad({ kind: "error", text: "행사를 찾지 못했어요" });
         const d = snap.data();
-        const values = Object.fromEntries(
-          Object.keys(emptyEventForm).map((k) => [k, typeof d[k] === "string" ? d[k] : ""]),
-        ) as EventFormValues;
+        const values = {
+          ...(Object.fromEntries(
+            Object.keys(emptyEventForm).map((k) => [k, typeof d[k] === "string" ? d[k] : ""]),
+          ) as unknown as EventFormValues),
+          // 분류가 저장된 적 없으면 undefined → 폼이 제목으로 자동 선택
+          genres: Array.isArray(d.genres) ? (d.genres as string[]) : undefined,
+        };
         setLoad({ kind: "ready", values, i18n: { i18n: d.i18n, manual: d.i18nManual } });
       })
       .catch((err: Error) => setLoad({ kind: "error", text: err.message }));

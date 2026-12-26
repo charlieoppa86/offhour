@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { EVENT_GENRE_LABELS } from "@shared/event-genres";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import type { QueryDocumentSnapshot } from "firebase/firestore";
@@ -313,6 +314,14 @@ function EventItem({ row, today, busy, onStatus }: {
           <p className="mt-0.5 truncate text-[13px] text-text2">
             {CATEGORY_NAMES[row.category] ?? row.category} · {REGION_NAMES[row.region] ?? row.region}
             {row.brand && ` · ${row.brand}`}
+          </p>
+          <p className="mt-0.5 truncate text-[13px] text-text3">
+            관심 분류:{" "}
+            {row.genres === undefined
+              ? "아직 없음"
+              : row.genres.length === 0
+                ? "없음 (전체에서만 보임)"
+                : row.genres.map((g) => (EVENT_GENRE_LABELS[row.category] as Record<string, string>)[g] ?? g).join(", ")}
           </p>
           <p className="mt-0.5 text-[13px] tabular-nums text-text3">
             {row.startDate} ~ {row.endDate}{" "}

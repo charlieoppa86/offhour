@@ -164,6 +164,16 @@ test("hasChanges: 같으면 false, 기간·좌표가 바뀌면 true, 없던 선�
   assert.equal(hasChanges(eventFields({ ...ex, openingHours: undefined }, place), withoutHours), false);
 });
 
+test("번역된 기존 행사: 제목이 그대로면 번역 제목 검색어를 유지 → 매일 덮어쓰지 않음 (2026-12-26)", () => {
+  const place = { region: "gangnam", address: "주소" };
+  const translated = ["Spring Exhibition", "春の展示"];
+  const stored = { ...eventFields(ex, place, translated), status: "published" } as Record<string, unknown>;
+  // 예전 방식(번역 제목 없이)이면 검색어가 달라 매번 "바뀜"이었음
+  assert.equal(hasChanges(eventFields(ex, place), stored), true);
+  assert.equal(hasChanges(eventFields(ex, place, translated), stored), false);
+  assert.ok((stored.searchTokens as string[]).includes("sp"));
+});
+
 test("admissionOf: 서울시 IS_FREE 무료·유료만, 그 밖은 모름", () => {
   assert.equal(admissionOf("무료"), "free");
   assert.equal(admissionOf(" 유료 "), "paid");

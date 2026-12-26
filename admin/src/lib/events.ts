@@ -30,6 +30,8 @@ export type EventRow = {
   status: EventStatus;
   updatedAt?: Date;
   searchTokens: string[];
+  /** 관심 분류 (2026-12-26). 저장된 적 없으면 undefined */
+  genres?: string[];
 };
 
 export const STATUS_LABELS: Record<EventStatus, string> = {
@@ -57,6 +59,7 @@ function toRow(snap: QueryDocumentSnapshot): EventRow {
     startDate: d.startDate,
     endDate: d.endDate,
     imageUrl: d.imageUrl,
+    genres: Array.isArray(d.genres) ? d.genres : undefined,
     source: d.source ?? "manual",
     status: d.status,
     updatedAt: (d.updatedAt as Timestamp | undefined)?.toDate(),

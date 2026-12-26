@@ -93,6 +93,8 @@ Firestore
 | `sourceId` | string | 선택 | 원본 시스템의 ID (공공 API만) | "12345" |
 | `status` | string | 필수 | `published`(공개) / `hidden`(운영자가 숨김) / `deleted`(삭제) | "published" |
 | `searchTokens` | array\<string\> | 필수 | 검색용 두 글자 조각 (서버가 계산, 3-2절) | ["○○", "브랜", "랜드", "성수", ...] |
+| `genres` | array\<string\> | 선택 | 관심 분류 (2026-12-26, `shared/event-genres.ts`). 종류마다 코드가 다르고 여러 개 가능. 전시 자동 수집은 제목(없으면 장소) 단어 규칙으로, 팝업·박람회는 관리자 폼이 제목으로 초안 → 운영자가 고침. 빈 배열이면 앱 홈 "전체"와 검색에서만 보임. 필드가 없으면 아직 분류 전 | ["fnb", "entertainment"] |
+| | | | 전시 자동 수집은 제목이 그대로인 행사의 검색어에 번역 제목도 넣음 (2026-12-26: 예전엔 매일 덮어써 번역 검색어가 빠졌음) | |
 | `createdAt` | timestamp | 필수 | 등록 시각 | |
 | `updatedAt` | timestamp | 필수 | 마지막 수정 시각 | |
 | `updatedBy` | string | 필수 | `job:collect-exhibitions` 또는 관리자 UID | |
@@ -127,6 +129,7 @@ Firestore
 | `startDate` / `endDate` | string | 기간 |
 | `imageUrl` | string | 썸네일 이미지 URL |
 | `i18n` | map | 언어별 제목 `{en: "...", ja: "...", zh, zh_Hant}` (번역이 있을 때만, 다국어 2단계). 앱은 앱 언어 제목, 없으면 원문 |
+| `genres` | array\<string\> | 관심 분류 (있을 때만, 2026-12-26). 홈 관심 분류 칩과 카테고리 탭에 씀 |
 | `entry` / `admission` | string | 입장 방식·입장료 (있을 때만, 2026-12-18). 앱 목록 카드 표시("무료 · 예약 필수")와 리스트 조건(무료만·예약 없이 가능)에 씀 |
 
 **크기 점검**: Firestore 문서 하나는 최대 1MiB입니다. 요약 1개가 약 300바이트라 **약 3,000개까지** 들어갑니다. 목표인 월 100~150건의 20배 이상 여유가 있습니다.

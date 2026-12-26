@@ -778,4 +778,79 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get newBadgeSemantics => '새로 열림';
+
+  @override
+  String get genreAll => '전체';
+
+  @override
+  String get genrePopupFashionBeauty => '패션/뷰티';
+
+  @override
+  String get genrePopupFnb => 'F&B';
+
+  @override
+  String get genrePopupEntertainment => '엔터테인먼트';
+
+  @override
+  String get genrePopupLiving => '리빙';
+
+  @override
+  String get genrePopupTech => 'IT/테크';
+
+  @override
+  String get genreExhibitionArt => '미술';
+
+  @override
+  String get genreExhibitionPhoto => '사진';
+
+  @override
+  String get genreExhibitionCraft => '디자인·공예';
+
+  @override
+  String get genreExhibitionExperience => '미디어아트·체험';
+
+  @override
+  String get genreExhibitionHistory => '역사·과학';
+
+  @override
+  String get genreFairArt => '아트·일러스트';
+
+  @override
+  String get genreFairLiving => '리빙·인테리어';
+
+  @override
+  String get genreFairFood => '푸드·음료';
+
+  @override
+  String get genreFairFamily => '반려동물·육아';
+
+  @override
+  String get genreFairBeauty => '뷰티·건강';
+
+  @override
+  String get genreFairHobby => '취미·게임';
+
+  @override
+  String get tabCategories => '카테고리';
+
+  @override
+  String categoriesScope(String regions) {
+    return '$regions 기준 · 지금 열렸거나 곧 열리는 곳';
+  }
+
+  @override
+  String get categoriesEmpty => '아직 분류된 행사가 없어요';
+
+  @override
+  String genreOpenNow(int count) {
+    return '지금 열려 있는 곳 ($count)';
+  }
+
+  @override
+  String genreUpcoming(int count) {
+    return '곧 열리는 곳 ($count)';
+  }
+
+  @override
+  String get genreEmpty => '지금 열렸거나 곧 열리는 곳이 없어요';
 }

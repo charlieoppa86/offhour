@@ -7,7 +7,7 @@ import '../features/home/calendar_providers.dart';
 import '../features/saves/saves_sync.dart';
 import '../l10n/l10n.dart';
 
-/// 하단 탭 바 (CMP-06). 탭마다 화면 기록을 따로 유지합니다.
+/// 하단 탭 바 (CMP-06): 홈 · 카테고리 · 찜한 곳 · 설정 (카테고리 2026-12-26). 탭마다 화면 기록을 따로 유지합니다.
 class MainShell extends ConsumerWidget {
   const MainShell({super.key, required this.navigationShell});
 
@@ -18,6 +18,7 @@ class MainShell extends ConsumerWidget {
     final l10n = context.l10n;
     final tabs = [
       (icon: Symbols.home, label: l10n.tabHome),
+      (icon: Symbols.category, label: l10n.tabCategories),
       (icon: Symbols.favorite, label: l10n.tabSaved),
       (icon: Symbols.settings, label: l10n.tabSettings),
     ];
@@ -40,7 +41,7 @@ class MainShell extends ConsumerWidget {
               ref.read(focusedMonthProvider.notifier).goToday();
             }
             // 찜한 곳 탭을 열 때마다: 1시간이 지났으면 찜한 행사 최신 정보 비교 (API-010)
-            if (i == 1) ref.read(savesSyncProvider).run();
+            if (i == 2) ref.read(savesSyncProvider).run();
             navigationShell.goBranch(i, initialLocation: again);
           },
           destinations: [

@@ -78,6 +78,8 @@ export const adminSaveEvent = onCall({ secrets: [KAKAO_REST_KEY] }, async (reque
     endDate: input.endDate,
     address: input.address,
     sourceName: input.sourceName,
+    // 관심 분류: 관리자가 폼에서 고른 값 그대로 (폼이 제목으로 미리 채움, 빈 배열 = 분류 없음)
+    genres: input.genres,
     months,
     searchTokens: searchTokens(input.title, input.brand),
     updatedAt: FieldValue.serverTimestamp(),
