@@ -6,7 +6,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/event_genres.dart';
 import '../../data/event_summary.dart';
-import '../../features/splash/splash_screen.dart';
 import '../../l10n/l10n.dart';
 import '../../l10n/labels.dart';
 import '../../theme/offhour_theme.dart';
@@ -140,7 +139,7 @@ class _GenreGrid extends StatelessWidget {
           spacing: 12,
           runSpacing: 12,
           children: [
-            for (final (i, g) in genres.indexed)
+            for (final g in genres)
               SizedBox(
                 width: width,
                 child: GenreCard(
@@ -148,7 +147,6 @@ class _GenreGrid extends StatelessWidget {
                   count: l10n.countPlaces(counts[g]!),
                   accent: categoryAccent(category),
                   icon: genreIcon(category, g),
-                  crop: GenreCard.crops[i % GenreCard.crops.length],
                   onTap: () => context.go('/categories/${category.name}/$g'),
                 ),
               ),
@@ -159,8 +157,7 @@ class _GenreGrid extends StatelessWidget {
   }
 }
 
-/// 스트리트 그래픽 카드: 스플래시와 같은 배경 그림의 한 구석을 크게 잘라 종류 색으로 물들이고,
-/// 아래쪽을 어둡게 깔아 분류 이름(흰색)과 행사 수(종류 색)를 올립니다.
+/// 분류 카드 (2026-12-26): 종류 색으로 꽉 채운 카드에 분류 이름·행사 수(검은 글자), 오른쪽 위에 분류 아이콘.
 class GenreCard extends StatelessWidget {
   const GenreCard({
     super.key,
@@ -168,7 +165,6 @@ class GenreCard extends StatelessWidget {
     required this.count,
     required this.accent,
     required this.icon,
-    required this.crop,
     required this.onTap,
   });
 
@@ -176,134 +172,51 @@ class GenreCard extends StatelessWidget {
   final String count;
   final Color accent;
   final IconData icon;
-
-  /// 배경 그림에서 보여 줄 구석과 좌우 뒤집기 (카드마다 달라 보이게)
-  final ({Alignment at, bool flip}) crop;
   final VoidCallback onTap;
 
-  /// 그림에서 그래피티가 꽉 찬 네 구석만 (가운데는 빈 벽이라 카드가 비어 보임) + 좌우 뒤집어 8가지
-  static const crops = [
-    (at: Alignment.topLeft, flip: false),
-    (at: Alignment.bottomRight, flip: false),
-    (at: Alignment.bottomLeft, flip: false),
-    (at: Alignment.topRight, flip: false),
-    (at: Alignment.topLeft, flip: true),
-    (at: Alignment.bottomRight, flip: true),
-    (at: Alignment.bottomLeft, flip: true),
-    (at: Alignment.topRight, flip: true),
-  ];
-
-  static const _zoom = 1.8;
   static const _ratio = 1.3;
-
-  /// 그림을 흑백으로 → 밝은 곳일수록 종류 색에 가깝게 (어두운 벽은 그대로 어둡게)
-  static ColorFilter _tint(Color c) {
-    const k = 1.15, b = -24.0; // 대비를 조금 올려 벽은 더 어둡고 그래피티는 또렷하게
-    List<double> row(double ch) => [
-      ch * 0.2126 * k,
-      ch * 0.7152 * k,
-      ch * 0.0722 * k,
-      0,
-      b * ch,
-    ];
-    return ColorFilter.matrix([
-      ...row(c.r),
-      ...row(c.g),
-      ...row(c.b),
-      0, 0, 0, 1, 0, //
-    ]);
-  }
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final dpr = MediaQuery.devicePixelRatioOf(context);
     return LayoutBuilder(
       builder: (context, box) {
         final w = box.maxWidth;
         return Material(
-          color: OffhourPalette.ink950,
+          color: accent,
           borderRadius: BorderRadius.circular(16),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
             onTap: onTap,
+            splashColor: OffhourPalette.ink950.withValues(alpha: 0.12),
+            highlightColor: OffhourPalette.ink950.withValues(alpha: 0.06),
             child: ConstrainedBox(
+              // 큰 글자에서도 카드가 글에 맞게 늘어나도록 최소 높이만
               constraints: BoxConstraints(minHeight: w / _ratio),
               child: Stack(
                 children: [
-                  Positioned.fill(
-                    child: ExcludeSemantics(
-                      child: ColorFiltered(
-                        colorFilter: _tint(accent),
-                        child: Transform.flip(
-                          flipX: crop.flip,
-                          child: Transform.scale(
-                            scale: _zoom,
-                            alignment: crop.at,
-                            child: Image.asset(
-                              SplashScreen.background,
-                              fit: BoxFit.cover,
-                              alignment: crop.at,
-                              // 보이는 크기로만 디코딩 (architecture.md 3-7). 카드 모두 같은 크기 → 캐시 하나
-                              cacheWidth: (w * _zoom * dpr).round(),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  // 글자 대비: 아래쪽을 어둡게
-                  const Positioned.fill(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [Color(0x330F0F12), Color(0xE60F0F12)],
-                          stops: [0.2, 1],
-                        ),
-                      ),
-                    ),
-                  ),
-                  // 분류 아이콘 스티커: 종류 색 원 위에 검은 아이콘, 살짝 기울여 붙인 느낌
                   Positioned(
-                    top: 12,
-                    right: 12,
+                    top: 14,
+                    right: 14,
                     child: ExcludeSemantics(
-                      child: Transform.rotate(
-                        angle: -0.2,
-                        child: Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: accent,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: OffhourPalette.ink950,
-                              width: 2,
-                            ),
-                            boxShadow: const [
-                              BoxShadow(
-                                color: Color(0x99000000),
-                                blurRadius: 8,
-                                offset: Offset(2, 3),
-                              ),
-                            ],
-                          ),
-                          child: Icon(
-                            icon,
-                            size: 26,
-                            fill: 1,
-                            weight: 600,
-                            color: OffhourPalette.ink950,
-                          ),
-                        ),
+                      child: Icon(
+                        icon,
+                        size: 28,
+                        weight: 500,
+                        color: OffhourPalette.ink950,
                       ),
                     ),
                   ),
                   ConstrainedBox(
                     constraints: BoxConstraints(minHeight: w / _ratio),
                     child: Padding(
-                      padding: const EdgeInsets.all(14),
+                      // 위쪽은 아이콘 자리만큼 비워 큰 글자에서도 겹치지 않게
+                      padding: const EdgeInsets.fromLTRB(
+                        14,
+                        14 + 28 + 8,
+                        14,
+                        14,
+                      ),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.end,
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -311,7 +224,7 @@ class GenreCard extends StatelessWidget {
                           Text(
                             label,
                             style: textTheme.titleLarge?.copyWith(
-                              color: OffhourPalette.gray50,
+                              color: OffhourPalette.ink950,
                               fontWeight: FontWeight.w800,
                               height: 1.2,
                             ),
@@ -320,7 +233,9 @@ class GenreCard extends StatelessWidget {
                           Text(
                             count,
                             style: textTheme.labelLarge?.copyWith(
-                              color: accent,
+                              color: OffhourPalette.ink950.withValues(
+                                alpha: 0.7,
+                              ),
                               fontWeight: FontWeight.w700,
                             ),
                           ),
