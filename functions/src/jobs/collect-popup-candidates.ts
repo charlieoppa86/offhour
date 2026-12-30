@@ -9,8 +9,8 @@ import regionsJson from "../../../shared/regions.json";
 import { searchNaver, type NaverKeys, type NaverKind, type SearchHit } from "../lib/naver";
 import { titleKey } from "./dedupe";
 import { extractFacts, type Facts } from "./popup-facts";
-import { addVotes, assignGroups, emptyVotes, endedBy, pickTitle, type FactVotes, type GroupMember } from "./popup-groups";
-import { REGION_ALIASES } from "./popup-regions";
+import { addTokens, addVotes, assignGroups, emptyVotes, endedBy, pickTitle, type FactVotes, type GroupMember } from "./popup-groups";
+import { REGION_ALIASES } from "../../../shared/popup-regions";
 import { seoulToday } from "./seoul-events";
 
 /**
@@ -295,7 +295,14 @@ export async function groupCandidates(db: Firestore, today: string): Promise<Gro
   const openById = new Map(open.map((d) => [d.id, d]));
   const { joins, created } = assignGroups(
     members,
-    open.map((d) => ({ id: d.id, region: d.get("region"), tokens: d.get("tokens") ?? [] })),
+    open.map((d) => ({
+      id: d.id,
+      region: d.get("region"),
+      title: d.get("title"),
+      tokens: d.get("tokens") ?? [],
+      votes: d.get("votes"),
+      decided: !["new", "expired"].includes(d.get("status")),
+    })),
   );
 
   const writer = db.bulkWriter();
@@ -310,6 +317,7 @@ export async function groupCandidates(db: Firestore, today: string): Promise<Gro
     const reopen = status === "expired" && !endedBy(summary.votes, today);
     writer.update(g.ref, {
       ...summary,
+      tokens: addTokens(g.get("tokens") ?? [], g.get("title") ?? "", list),
       ...(reopen ? { status: "new" } : {}),
       updatedAt: now,
     });

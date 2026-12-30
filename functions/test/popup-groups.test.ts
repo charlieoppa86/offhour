@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { groupsToMatch, summarize } from "../src/jobs/collect-popup-candidates";
 import { extractAddress, extractFacts, extractHours, extractPeriod } from "../src/jobs/popup-facts";
-import { addVotes, assignGroups, emptyVotes, endedBy, pickTitle, titleTokens, topVote, type GroupMember } from "../src/jobs/popup-groups";
+import { addTokens, addVotes, assignGroups, emptyVotes, endedBy, pickTitle, titleTokens, topVote, type GroupMember } from "../src/jobs/popup-groups";
+import { isRoundup, profile, relate } from "../../shared/popup-match";
 import { toHit } from "../src/lib/naver";
 
 // 아래 문장은 2026-12-14 네이버 검색 요약에서 실제로 나온 모양 (테스트용으로만 씀)
@@ -146,4 +147,65 @@ test("groupsToMatch: 최근 묶음 + 오래전 삭제한 묶음 (겹치면 하�
   const { joins, created } = assignGroups([m("9", "seongsu", "닷생본부 다시 열린대요")], open);
   assert.deepEqual([...joins.keys()], ["old"]);
   assert.equal(created.length, 0);
+});
+
+test("assignGroups: 매일 글이 하나씩 들어와도 같은 팝업은 한 묶음 (2026-12-30)", () => {
+  const titles = ["성수 메탈카드봇 팝업 후기", "메탈카드봇 팝업스토어 성수 예약", "성수동 메탈카드봇 팝업 다녀왔어요"];
+  const first = assignGroups([m("d0", "seongsu", titles[0])], []);
+  assert.deepEqual(first.created[0].tokens, ["메탈카드봇"]);
+  const open = [{ id: "g", region: "seongsu", title: titles[0], tokens: first.created[0].tokens }];
+  for (const t of titles.slice(1)) assert.deepEqual([...assignGroups([m("d", "seongsu", t)], open).joins.keys()], ["g"]);
+});
+
+test("titleTokens: 조사처럼 끝나는 지역명·흔한 말(여의도, 홀리데이)도 제외", () => {
+  assert.deepEqual(titleTokens("여의도 더현대 서울 텔레토비 홀리데이 팝업"), ["텔레토비"]);
+});
+
+const p = (title: string, votes = {}, region = "seongsu", decided = false) => profile({ region, title, votes, decided });
+
+test("relate: 팝업명이 맞으면 같은 팝업, 주소·기간이 어긋나면 비슷한 후보, 지역이 다르면 아님", () => {
+  const a = "메탈카드봇 팝업 후기";
+  const b = "성수 메탈카드봇 팝업 예약";
+  const at = (address: string) => ({ address: { [address]: 1 } });
+  const span = (start: string, end: string) => ({ start: { [start]: 1 }, end: { [end]: 1 } });
+  assert.equal(relate(p(a), p(b))?.kind, "same");
+  assert.equal(relate(p(a), p(b, {}, "yongsan")), null);
+  assert.equal(relate(p(a, at("서울 성동구 연무장길 1")), p(b, at("서울 성동구 연무장길 2")))?.kind, "similar");
+  assert.equal(relate(p(a, at("서울 용산구 한강대로23길 55")), p(b, at("서울 용산구 한강대로 23길 55")))?.kind, "same");
+  assert.equal(relate(p(a, span("2026-12-01", "2026-12-10")), p(b, span("2026-12-20", "2026-12-30")))?.kind, "similar");
+  assert.equal(relate(p(a, span("2026-12-01", "2026-12-20")), p(b, span("2026-12-10", "2026-12-30")))?.kind, "same");
+});
+
+test("relate: 주소만 같거나 흔한 말만 겹치면 묶지 않음", () => {
+  const mall = { address: { "서울 송파구 올림픽로 300": 1 } };
+  assert.equal(relate(p("잠실 롯데월드몰 놀티 팝업", mall, "songpa"), p("잠실 롯데월드몰 끌라베 팝업", mall, "songpa")), null);
+  assert.equal(relate(p("성수 메탈카드봇 팝업 키링 굿즈"), p("성수 몬치치 팝업 키링 굿즈")), null);
+});
+
+test("relate: 모음글은 묶지 않음, 처리한 묶음에는 양쪽 팝업명이 맞아야 붙음", () => {
+  assert.ok(isRoundup("성수 무료 팝업 4곳 총정리 | 해리포터"));
+  assert.ok(isRoundup("용산 성수 더현대 서울 팝업 해리포터"));
+  assert.ok(!isRoundup("성수 해리포터 팝업 총정리"));
+  assert.equal(relate(p("성수 무료 팝업 4곳 총정리 | 해리포터"), p("성수 해리포터 팝업")), null);
+  const done = p("성수 해리포터 팝업", {}, "seongsu", true);
+  assert.equal(relate(p("해리포터 팝업 성수 예약"), done)?.kind, "same");
+  assert.equal(relate(p("성수 몬치치 팝업 | 옆집 해리포터"), done), null);
+});
+
+test("addTokens: 묶음 제목이나 다른 새 글에도 나온 단어만 더함", () => {
+  assert.deepEqual(addTokens(["챗gpt"], "챗GPT 팝업 닷생본부", [m("1", "seongsu", "닷생본부 팝업 몬치치")]), ["챗gpt", "닷생본부"]);
+});
+
+test("isRoundup: 이름 없는 총정리·다모인 글, 지역이 흔한 말뿐인 제목", () => {
+  assert.ok(isRoundup("더현대 서울 연말 팝업 총정리! 니키(NICI) · 텔레토비"));
+  assert.ok(isRoundup("1월 서울팝업 치이카와 해리포터 다모인 용산 성수"));
+  assert.ok(!isRoundup("더현대 서울 와이쏘씨리얼즈 팝업스토어 총정리"));
+});
+
+test("assignGroups: 처리 전 묶음과 삭제한 묶음이 모두 맞으면 처리 전 묶음에 붙음", () => {
+  const open = [
+    { id: "gone", region: "seongsu", title: "올리브영 해리포터 팝업", tokens: ["올리브영", "해리포터"], decided: true },
+    { id: "live", region: "seongsu", title: "성수 해리포터 팝업", tokens: ["해리포터"] },
+  ];
+  assert.deepEqual([...assignGroups([m("1", "seongsu", "올리브영 해리포터 팝업 예약")], open).joins.keys()], ["live"]);
 });

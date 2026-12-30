@@ -14,6 +14,7 @@ import {
   type DocumentSnapshot,
 } from "firebase/firestore";
 import { popupCategory, popupGenreOf, type PopupGenre } from "@shared/candidate-categories";
+import { profile, relate } from "@shared/popup-match";
 import { seoulToday } from "./events";
 import { getFirebaseApp } from "./firebase";
 
@@ -179,6 +180,28 @@ export const looksEnded = (g: PopupGroup, today = seoulToday()) => !!g.facts.end
 /** 목록 순서: 글이 많은 순(많이 이야기되는 팝업 먼저) → 최근 글 순 */
 export function sortGroups(groups: PopupGroup[]): PopupGroup[] {
   return [...groups].sort((a, b) => b.count - a.count || b.lastPostedAt.localeCompare(a.lastPostedAt));
+}
+
+/**
+ * 비슷한 후보: 지역과 팝업명은 맞지만 주소가 다르거나 기간이 겹치지 않아 자동으로 묶지 않은 묶음 (shared/popup-match.ts).
+ * 묶음 ID → 비슷한 묶음들
+ */
+export function similarGroups(groups: PopupGroup[]): Map<string, PopupGroup[]> {
+  const votes = (f: Fact | undefined): Votes => (f ? { [f.value]: f.votes } : {});
+  const list = groups.map((g) => ({
+    g,
+    p: profile({ ...g, votes: { start: votes(g.facts.start), end: votes(g.facts.end), address: votes(g.facts.address) } }),
+  }));
+  const out = new Map<string, PopupGroup[]>();
+  const add = (id: string, g: PopupGroup) => out.set(id, [...(out.get(id) ?? []), g]);
+  for (let i = 0; i < list.length; i++) {
+    for (let j = i + 1; j < list.length; j++) {
+      if (relate(list[i].p, list[j].p)?.kind !== "similar") continue;
+      add(list[i].g.id, list[j].g);
+      add(list[j].g.id, list[i].g);
+    }
+  }
+  return out;
 }
 
 /** "2026-12-18" → "12.18", 다른 해면 "2027.1.3" */

@@ -14,6 +14,7 @@ import {
   NEW_LIMIT,
   setGroupGenre,
   shortDate,
+  similarGroups,
   sortGroups,
   type Decision,
   type Fact,
@@ -88,6 +89,7 @@ export function CandidateList() {
     () => (result?.key === reload && result.list.kind === "ready" ? result.list.items : EMPTY),
     [result, reload],
   );
+  const similar = useMemo(() => similarGroups(all), [all]);
   const inRegion = useMemo(() => all.filter((g) => !region || g.region === region), [all, region]);
   const visible = useMemo(() => inRegion.filter((g) => !genre || g.genre === genre), [inRegion, genre]);
   const genreCounts = useMemo(
@@ -220,6 +222,7 @@ export function CandidateList() {
             <GroupItem
               key={g.id}
               group={g}
+              similar={similar.get(g.id)}
               dimmed={busy === g.id || busy === "all"}
               disabled={busy !== null}
               onGenre={(next) => changeGenre(g.id, next)}
@@ -261,12 +264,14 @@ type Posts = { kind: "closed" } | { kind: "loading" } | { kind: "error"; text: s
 
 function GroupItem({
   group: g,
+  similar,
   dimmed,
   disabled,
   onGenre,
   onDecide,
 }: {
   group: PopupGroup;
+  similar?: PopupGroup[];
   dimmed: boolean;
   disabled: boolean;
   onGenre: (genre: PopupGenre) => void;
@@ -293,6 +298,11 @@ function GroupItem({
         {g.tokens.length > 0 && <> · {g.tokens.slice(0, 5).join(" ")}</>}
       </p>
       <Facts group={g} />
+      {similar && (
+        <p className="mt-1 text-[13px] text-text2">
+          비슷한 후보 (주소나 기간이 달라 따로 뒀어요): {similar.map((x) => x.title).join(" / ")}
+        </p>
+      )}
       {g.genreHints.length > 0 && <p className="mt-1 text-[12px] text-text3">분류 단서: {g.genreHints.join(" ")}</p>}
       <div className="mt-2 flex flex-wrap gap-2">
         <Link
