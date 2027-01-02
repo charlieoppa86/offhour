@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { groupsToMatch, summarize } from "../src/jobs/collect-popup-candidates";
+import { groupsToMatch, isHiddenRoundup, summarize } from "../src/jobs/collect-popup-candidates";
 import { extractAddress, extractFacts, extractHours, extractPeriod } from "../src/jobs/popup-facts";
 import { addTokens, addVotes, assignGroups, emptyVotes, endedBy, pickTitle, titleTokens, topVote, type GroupMember } from "../src/jobs/popup-groups";
 import { isRoundup, profile, relate } from "../../shared/popup-match";
@@ -190,6 +190,30 @@ test("relate: 모음글은 묶지 않음, 처리한 묶음에는 양쪽 팝업�
   const done = p("성수 해리포터 팝업", {}, "seongsu", true);
   assert.equal(relate(p("해리포터 팝업 성수 예약"), done)?.kind, "same");
   assert.equal(relate(p("성수 몬치치 팝업 | 옆집 해리포터"), done), null);
+});
+
+test("relate: 처리한 팝업의 새 글은 팝업명을 잘못 뽑은 제목이어도 그 묶음에 붙음 (2027-01-02)", () => {
+  const again = (title: string, done: string, region = "seongsu") => relate(p(title, {}, region), p(done, {}, region, true))?.kind;
+  assert.equal(again("슈가슈가룬 홍대 수원 팝업 입장 방법과 굿즈 가격", "슈가슈가룬 팝업 스토어 홍대·수원 일정, 사전예약 방법", "hongdae"), "same");
+  assert.equal(again("몬치치 해피 윈터 커플 마그넷 키링 출시! 성수 팝업스토어", "몬치치 해피 윈터 팝업스토어 오픈, 성수 팝업 일정"), "same");
+  assert.equal(again("더현대 서울 목욕마켓 팝업 사우나 좋아하면 꼭 보세요", "더현대 서울 목욕마켓 새;신 후기: 새해 목욕바구니 꾸리기 팝업", "yeouido"), "same");
+});
+
+test("relate: 새 글에 다른 팝업명이 있으면 처리한 묶음에 묻히지 않음 (새 팝업이 숨겨지지 않게)", () => {
+  const done = p("[뷰티소식] 성수 바이오던스×해리포터·반클리프 아펠 팝업", {}, "seongsu", true);
+  assert.equal(relate(p("성수동 버츠비 팝업스토어｜립밤 뽑기, 옆은 바이오던스 해리포터"), done), null);
+  const visit = p("올리브베러 팝업 12월 홍대 방문만 해도 간식 증정", {}, "hongdae", true);
+  assert.equal(relate(p("[홍대 팝업] 방문만 해도 밴드에이드 증정, 유스이즈유어스", {}, "hongdae"), visit), null);
+  // 묶음에 쌓인 단어(다른 글의 말)하고만 겹치면 아님
+  const stacked = profile({ region: "seongsu", title: "올리브영 해리포터 성수 팝업", tokens: ["올리브영", "해리포터", "사쿠라"], decided: true });
+  assert.equal(relate(p("르세라핌 사쿠라 꾸로셰 에디션｜성수 팝업 일정"), stacked), null);
+});
+
+test("isHiddenRoundup: 모음글은 목록에 올리지 않음, 글이 여럿 모인 묶음과 보통 팝업은 그대로", () => {
+  assert.ok(isHiddenRoundup({ title: "2027년 1월 성수동 팝업스토어 15곳 총정리! 해리포터·디즈니", count: 1 }));
+  assert.ok(!isHiddenRoundup({ title: "2027년 1월 성수동 팝업스토어 15곳 총정리! 해리포터·디즈니", count: 3 }));
+  assert.ok(!isHiddenRoundup({ title: "성수 몬치치 팝업 후기", count: 1 }));
+  assert.ok(!isHiddenRoundup({ title: "성수 베스티 bestie 팝업", count: 1 }));
 });
 
 test("addTokens: 묶음 제목이나 다른 새 글에도 나온 단어만 더함", () => {

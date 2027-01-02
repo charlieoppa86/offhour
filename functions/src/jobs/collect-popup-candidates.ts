@@ -10,6 +10,7 @@ import { searchNaver, type NaverKeys, type NaverKind, type SearchHit } from "../
 import { titleKey } from "./dedupe";
 import { extractFacts, type Facts } from "./popup-facts";
 import { addTokens, addVotes, assignGroups, emptyVotes, endedBy, pickTitle, type FactVotes, type GroupMember } from "./popup-groups";
+import { isRoundup } from "../../../shared/popup-match";
 import { REGION_ALIASES } from "../../../shared/popup-regions";
 import { seoulToday } from "./seoul-events";
 
@@ -239,7 +240,7 @@ export const GROUP_OPEN_DAYS = 45;
  */
 export const GROUP_EXPIRE_DAYS = 28;
 
-export type GroupResult = { grouped: number; joined: number; groupsCreated: number; groupsExpired: number };
+export type GroupResult = { grouped: number; joined: number; groupsCreated: number; groupsExpired: number; roundups: number };
 
 type GroupSummary = {
   count: number;
@@ -268,11 +269,18 @@ export function groupsToMatch<T extends { id: string }>(recent: T[], deleted: T[
 }
 
 /**
+ * 목록에 보이지 않을 묶음인지: 모음글("1월 성수 팝업 15곳 총정리")은 팝업 하나가 아니고, 이미 본 팝업들을
+ * 매일 새 글로 다시 나열하므로 숨깁니다 (2027-01-02). 문서는 expired로 남습니다.
+ * 새로 만드는 묶음에만 적용합니다 (이미 목록에 있는 것은 운영자가 처리).
+ */
+export const isHiddenRoundup = (g: { title?: string; count?: number }) => (g.count ?? 1) === 1 && isRoundup(g.title ?? "");
+
+/**
  * 아직 묶음이 없는 새 후보를 묶음(popupGroups)에 넣고, 오래 처리하지 않은 묶음은 expired로.
  * 이미 처리한 묶음(등록함·이미 있음·팝업 아님)에 붙는 새 글은 묶음 상태를 그대로 따름 → 같은 팝업을 다시 보지 않음.
  */
 export async function groupCandidates(db: Firestore, today: string): Promise<GroupResult> {
-  const result: GroupResult = { grouped: 0, joined: 0, groupsCreated: 0, groupsExpired: 0 };
+  const result: GroupResult = { grouped: 0, joined: 0, groupsCreated: 0, groupsExpired: 0, roundups: 0 };
   const fresh = await db.collection("popupCandidates").where("status", "==", "new").get();
   const members: GroupMember[] = fresh.docs
     .filter((d) => !d.get("groupId"))
@@ -336,8 +344,10 @@ export async function groupCandidates(db: Firestore, today: string): Promise<Gro
   for (const c of created) {
     const ref = db.collection("popupGroups").doc();
     const summary = summarize(null, c.members, today);
-    const ended = endedBy(summary.votes, today);
     const title = pickTitle(c.members);
+    const roundup = isHiddenRoundup({ title, count: c.members.length });
+    const ended = roundup || endedBy(summary.votes, today);
+    if (roundup) result.roundups++;
     // 분류는 만들 때 한 번 (제목·구별 단어는 새 글이 붙어도 그대로라 다시 매기지 않음 → 운영자가 고친 값도 지켜짐)
     const { genre, hints: genreHints } = popupCategory(title, c.tokens);
     writer.create(ref, {

@@ -45,6 +45,7 @@ function clusterProfile(members: GroupMember[]): Profile {
   return {
     region: members[0].region,
     words,
+    titleWords: words,
     names: new Set(p.flatMap((x) => [...x.names]).filter((w) => words.has(w))),
     votes: members.reduce((v, m) => addVotes(v, m.facts), emptyVotes()),
     roundup: p[0].roundup,

@@ -8,6 +8,7 @@ import { REGION_ALIASES } from "./popup-regions";
  * - 같은 지역 + 팝업명이 맞음 → "same" (묶음)
  * - 팝업명은 일부만 겹치지만 주소나 기간이 같음 → "same"
  * - 팝업명이 맞아도 주소가 다르거나 기간이 겹치지 않음 → "similar" (따로 두고 표시만)
+ * - 이미 처리한 묶음과는 더 엄격하게: 양쪽 팝업명이 맞거나, 제목끼리 이름이 겹치고 새 글에 다른 팝업명이 없을 때만 (2027-01-02)
  * - 주소만 같음, 지역이 다름, "팝업 10곳 총정리" 같은 모음글 → null
  */
 
@@ -32,7 +33,7 @@ const STOP = new Set(
     "당일 트렌드 lab 제작 메뉴 베이커리 판매 에디션 vs 구성 공간 대형 전에 가챠 한자리 협업 열리 하우스 개장 럭키드로우 럭키 오후 오전 핫한 동선 " +
     "즐기 상륙 사전 요즘 가이드 초콜릿 열린 필수 떴다 공략 포토카드 분위기 서울놀거리 추가 솔직후기 특별한 특별전 마켓 서울팝업 seoul korea new " +
     "open feat 사진 사진팁 스티커 피규어 가방 랜덤박스 예약제 사전예약제 네이버예약 플래그십 플래그십스토어 놀이터 전국 지역별 추천템 줄 진짜 드디어 " +
-    "맛 신메뉴 겹겹 쫀득 주차장 주차비 잠옷 얼리버드 온다 간다 열렸습니다 다녀온후기 방문기 구경함 핵심 요금 실내데이트 여자친구선물 남자친구선물 프랑스 명품 독일 층 회차 규칙 특별 소원 엔터 무조 덕후"
+    "맛 신메뉴 겹겹 쫀득 주차장 주차비 잠옷 얼리버드 온다 간다 열렸습니다 다녀온후기 방문기 구경함 핵심 요금 실내데이트 여자친구선물 남자친구선물 프랑스 명품 독일 층 회차 규칙 특별 소원 엔터 무조 덕후 어른들 방문만 해도 ak몰 한국"
   ).split(" "),
 );
 
@@ -84,7 +85,7 @@ export const nameTokens = (title: string): string[] => titleTokens(popupDraft({ 
  * 이름으로 묶으면 다른 팝업끼리 이어지므로 묶지 않음
  */
 export function isRoundup(title: string): boolean {
-  if (/\d+\s*(곳|군데|선(?!물)|가지 팝업)|best|top\s?\d|지역별|층별|다\s?모인|팝업(스토어)? ?(투어|코스|일정 총정리)|\d+주차/i.test(title)) return true;
+  if (/\d+\s*(곳|군데|선(?!물)|가지 팝업)|\bbest\b|top\s?\d|지역별|층별|다\s?모인|팝업(스토어)? ?(투어|코스|일정 총정리)|\d+주차/i.test(title)) return true;
   if (Object.values(REGION_ALIASES).filter((names) => names.some((n) => title.includes(n))).length >= 3) return true;
   const before = title.match(/^(.*?)팝업(?:스토어)?\s*총정리/)?.[1];
   return before !== undefined && titleTokens(before).length === 0;
@@ -103,13 +104,25 @@ export type Matchable = {
   decided?: boolean;
 };
 
-export type Profile = { region: string; words: Set<string>; names: Set<string>; votes: FactVotes; roundup: boolean; decided: boolean };
+export type Profile = {
+  region: string;
+  /** 비교용 단어: 쌓인 구별 단어 + 제목 단어 */
+  words: Set<string>;
+  /** 제목에 직접 나온 단어 (쌓인 단어에는 다른 글의 말이 섞임) */
+  titleWords: Set<string>;
+  names: Set<string>;
+  votes: FactVotes;
+  roundup: boolean;
+  decided: boolean;
+};
 
 export function profile(m: Matchable): Profile {
   const title = m.title ?? "";
+  const titleWords = titleTokens(title);
   return {
     region: m.region,
-    words: new Set([...(m.tokens ?? []).filter((w) => !isCommon(w)), ...titleTokens(title)]),
+    words: new Set([...(m.tokens ?? []).filter((w) => !isCommon(w)), ...titleWords]),
+    titleWords: new Set(titleWords),
     names: new Set(title ? nameTokens(title) : []),
     votes: m.votes ?? {},
     roundup: isRoundup(title),
@@ -134,6 +147,19 @@ function compareFacts(a: FactVotes, b: FactVotes): { same: boolean; conflict: bo
 
 export type Relation = { kind: "same" | "similar"; shared: string[] };
 
+/**
+ * 이미 처리한 묶음(b)과 같은 팝업으로 볼지. 팝업명을 잘못 뽑은 제목("슈가슈가룬 홍대 수원 팝업 …")도 알아보도록
+ * 두 제목에 모두 나온 단어로 판단합니다. 새 글에 겹치지 않는 팝업명이 따로 있으면 다른 팝업입니다
+ * ("버츠비 팝업"은 바이오던스×해리포터 기사에 묻히지 않음).
+ */
+function sameAsDecided(a: Profile, b: Profile, shared: string[], inA: boolean, inB: boolean, sameFacts: boolean): boolean {
+  if (inA && (inB || sameFacts)) return true;
+  const both = shared.filter((w) => a.titleWords.has(w) && b.titleWords.has(w));
+  const distinctive = both.length >= 2 || both.some((w) => w.length >= 3);
+  return distinctive && (inA || (inB && a.names.size === 0));
+}
+
+/** a: 새 글(또는 묶음), b: 견줄 묶음 */
 export function relate(a: Profile, b: Profile): Relation | null {
   if (a.region !== b.region || a.roundup || b.roundup) return null;
   const shared = [...a.words].filter((w) => b.words.has(w));
@@ -144,7 +170,7 @@ export function relate(a: Profile, b: Profile): Relation | null {
   const inB = distinct.some((w) => b.names.has(w));
   const strict = a.decided || b.decided;
   const facts = compareFacts(a.votes, b.votes);
-  const same = strict ? inA && (inB || facts.same) : distinct.length >= 2 || inA || inB || facts.same;
+  const same = strict ? sameAsDecided(a, b, distinct, inA, inB, facts.same) : distinct.length >= 2 || inA || inB || facts.same;
   if (!same) return null;
   return { kind: facts.conflict ? "similar" : "same", shared: distinct };
 }
