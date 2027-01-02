@@ -199,7 +199,7 @@ Firestore·Cloud Functions 호출 결과를 PRD의 상태 표기에 맞춥니다
 | 토픽 | 누가 구독 | 내용 |
 |---|---|---|
 | `all` | 알림 권한이 허용된 모든 기기 | 서비스 공지만 (광고 금지) |
-| `region-{지역 코드}` | "관심 지역 새 행사 알림"(LS-16, 기본 꺼짐)을 켠 기기. 관심 지역이 없으면 11개 모두 | 관심 지역 새 행사 소식. 광고성 정보 가능 (사전 동의) |
+| `region-{지역 코드}` | "관심 지역 새 행사 알림"(LS-16, 기본 꺼짐)을 켠 기기. 관심 지역이 없으면 12개 모두 | 관심 지역 새 행사 소식. 광고성 정보 가능 (사전 동의) |
 
 권한·관심 지역·LS-16이 바뀌면 구독해야 할 토픽을 다시 계산해(`pushTopicsProvider`), 지금 구독 중인 것(LS-17)과 다른 것만 구독·해지합니다. 실패한 토픽은 저장하지 않아 다음 실행 때 다시 시도합니다.
 
@@ -346,7 +346,7 @@ Firestore·Cloud Functions 호출 결과를 PRD의 상태 표기에 맞춥니다
 | 데이터 쓰기 | 행사 등록·수정·숨김은 **반드시 ADM-01·02 함수로만** (월 묶음 `calendars` 재생성이 함수 안에 있음). Firebase 콘솔에서 `events`를 직접 고치지 않음. 팝업 후보·박람회 후보·신고(ADM-03·11·04)만 Firestore 직접 읽기·쓰기 |
 | 주소 | 동적 경로(`/events/[id]`)는 정적 내보내기에서 미리 만들 수 없으므로 **검색 매개변수**를 씀: `/events`, `/events/edit?id={eventId}`, `/events/new`, `/candidates`, `/fair-candidates`, `/reports`, `/submissions`, `/feedback`, `/featured` |
 | 휴대폰 대응 | 반응형. 넓은 화면은 목록 + 편집 패널, 좁은 화면은 목록 → 편집 순서. 휴대폰 "홈 화면에 추가"로 앱처럼 사용. 휴대폰 우선 기능: 행사 숨김·종료 처리, 날짜·운영 시간 빠른 수정 |
-| 공통 값 | 지역 코드 11개 등은 저장소 루트 `shared/regions.json` 하나에 두고 앱(Dart)·관리자 웹·Cloud Functions(TS)가 함께 읽음. 입력 검증 스키마(zod)는 `functions`와 `admin`이 공유 |
+| 공통 값 | 지역 코드 12개 등은 저장소 루트 `shared/regions.json` 하나에 두고 앱(Dart)·관리자 웹·Cloud Functions(TS)가 함께 읽음. 입력 검증 스키마(zod)는 `functions`와 `admin`이 공유 |
 | 검색 차단 | `X-Robots-Tag: noindex, nofollow` 헤더 (위 `firebase.json`) + `robots.txt`에서 전체 차단 |
 | 보호 | App Check(reCAPTCHA Enterprise) 적용 (7절) |
 | 배포 | `cd admin && npm run build` → `firebase deploy --only hosting:admin` |
@@ -391,8 +391,8 @@ offhour_app/
 
 | ID | 함수 이름 | 일정 (Asia/Seoul) | 하는 일 |
 |---|---|---|---|
-| FN-01 | `collectExhibitions` | 매일 05:00 | EXT-01·02에서 서울 전시 수집 → 11개 지역만 → `events/{source}_{sourceId}`에 저장(새로 만들기·갱신) → `months`·`searchTokens` 계산 → **마지막에 바뀐 달의 월 묶음을 한 번에 다시 만듦**. 코드 `functions/src/jobs/` (EXT-01 `seoul-events.ts`, EXT-02 `culture-events.ts`, 중복 판정 `dedupe.ts`) |
-| FN-02 | `collectPopupCandidates` | 매주 월·목요일 07:00 (목요일은 2026-12-18 추가) | 11개 지역 × "팝업"·"팝업스토어" = 검색어 22개로 EXT-03 블로그·뉴스 최신순 조회(검색어·종류마다 최대 300건) → 최근 14일 글 중 제목에 "팝업"과 그 지역 이름(별칭 포함, 예: 송파=잠실·롯데월드)이 있고 끝난 팝업(성료·종료) 기사가 아닌 것만 → 같은 링크·같은 제목은 하나만 → 제목·링크·게시일과 **검색 요약에서 뽑은 사실 정보**(기간·도로명 주소·운영 시간, 요약 문장은 저장 안 함)를 `popupCandidates`에 저장(이미 있는 링크는 그대로) → **같은 팝업 글끼리 `popupGroups`로 묶음**(팝업명 단어 + 주소·기간 기준, 2026-12-30, db.md 2-13, 최근 45일 묶음과 **기간과 상관없이 운영자가 삭제한 묶음**에 맞으면 거기에 붙고 이미 처리한 묶음이면 그 상태를 따름 → 삭제한 팝업은 새 글이 나와도 다시 올라오지 않음, 2026-12-18) → 처리 없이 마지막 글 후 28일 지난 묶음은 `expired`. 코드 `functions/src/jobs/collect-popup-candidates.ts`·`popup-facts.ts`·`popup-groups.ts`. 첫 실행(2026-12-14): 호출 103회, 2주 글 9,096건 → 후보 846건 → 묶음 321개(측정) |
+| FN-01 | `collectExhibitions` | 매일 05:00 | EXT-01·02에서 서울 전시 수집 → 12개 지역만 → `events/{source}_{sourceId}`에 저장(새로 만들기·갱신) → `months`·`searchTokens` 계산 → **마지막에 바뀐 달의 월 묶음을 한 번에 다시 만듦**. 코드 `functions/src/jobs/` (EXT-01 `seoul-events.ts`, EXT-02 `culture-events.ts`, 중복 판정 `dedupe.ts`) |
+| FN-02 | `collectPopupCandidates` | 매일 08:00 (2026-12-26 변경, 예전엔 월·목요일 07:00) | 12개 지역 × "팝업"·"팝업스토어" + "더현대서울 팝업"·"IFC몰 팝업" = 검색어 26개로 EXT-03 블로그·뉴스 최신순 조회(검색어·종류마다 최대 300건) → 최근 14일 글 중 제목에 "팝업"과 그 지역 이름(별칭 포함, 예: 송파=잠실·롯데월드)이 있고 끝난 팝업(성료·종료) 기사가 아닌 것만 → 같은 링크·같은 제목은 하나만 → 제목·링크·게시일과 **검색 요약에서 뽑은 사실 정보**(기간·도로명 주소·운영 시간, 요약 문장은 저장 안 함)를 `popupCandidates`에 저장(이미 있는 링크는 그대로) → **같은 팝업 글끼리 `popupGroups`로 묶음**(팝업명 단어 + 주소·기간 기준, 2026-12-30, db.md 2-13, 최근 45일 묶음과 **기간과 상관없이 운영자가 삭제한 묶음**에 맞으면 거기에 붙고 이미 처리한 묶음이면 그 상태를 따름 → 삭제한 팝업은 새 글이 나와도 다시 올라오지 않음, 2026-12-18) → 처리 없이 마지막 글 후 28일 지난 묶음은 `expired`. 코드 `functions/src/jobs/collect-popup-candidates.ts`·`popup-facts.ts`·`popup-groups.ts`. 첫 실행(2026-12-14): 호출 103회, 2주 글 9,096건 → 후보 846건 → 묶음 321개(측정) |
 | FN-04 | `rankPopular` | 1시간마다 | 인기 순위 `rankings/popular` 다시 계산 (db.md 2-14). 이번 달·다음 달 월 묶음의 끝나지 않은 행사별 찜 수(count 집계) → 상위 10개 덮어쓰기. 같은 결과라 실행 기록 없음 |
 | FN-06 | `translateEvents` | 매시간 15분 | 행사 정보 번역 (다국어 2단계, 2026-12-18). `needsTranslation=true` 행사 최대 300건을 Google Cloud Translation v2(기계 번역, 함수 서비스 계정 권한, API 키 없음)로 영어·일본어·중국어 간체(zh-CN)·번체(zh-TW) 번역 → `i18n` 저장, 검색어(`searchTokens`)에 번역 제목 추가, 바뀐 달 월 묶음 다시 만듦. 관리자가 고친 언어(`i18nManual`)는 그대로. 언어마다 한 번에 묶어 호출. 비용: 월 50만 자 무료(기존 127건 일괄 번역 약 1.9만 자). ADM-01은 저장하면서 바로 번역(실패하면 표시만 남겨 FN-06이 다시). 기존 행사 표시: `scripts/translate-backfill.mjs`. 코드 `functions/src/lib/translate.ts`·`jobs/translate-events.ts` |
 | FN-05 | `collectFairCandidates` | 매주 월·목요일 07:30 (목요일은 2026-12-18 추가) | 박람회 후보 수집 (2026-12-16, db.md 2-15). EXT-05~07 코엑스·세텍·킨텍스 공식 일정에서 오늘~180일 행사 → `fairCandidates/{전시장}_{번호}` (`status: new`). 코엑스는 Exhibition·Pop-up/Event 분류만(Convention은 학회·설명회라 뺌). **새 후보만** 상세 페이지를 읽어 관람 시간·입장료·주최·홈페이지 저장 (담당자 이름·연락처는 읽지 않음). 제목·분류 단어로 첫 분류(`audience`: b2c / b2b / seminar / education / career / other, 단서 `hints`, 2026-12-16) → 운영자가 ADM-11에서 고치거나 최종 판단. 처리 안 한 후보는 목록 값 갱신(운영자가 고친 분류는 유지), 처리한 후보는 그대로, 삭제한 후보와 전시장·시작일·행사명(띄어쓰기·기호 무시)이 같은 행사는 번호가 바뀌어도 새로 만들지 않음(2026-12-18), 끝난 `new`는 `expired`. 요청 사이 1초, 전시장 하나가 실패해도 나머지 계속. 2026-12-16 실측: 첫 실행 요청 79번·78초·후보 67건, 다음 실행은 목록 12번 |
@@ -416,8 +416,8 @@ export const collectExhibitions = onSchedule(
 - 두 출처(EXT-01 → EXT-02 순서)를 받음. 한 출처가 실패해도 다른 출처는 처리하고, 둘 다 실패하면 실패로 기록. `DATA_GO_KR_KEY`가 비어 있으면 EXT-02는 건너뜀.
 - 지난 행사(`endDate < 오늘`)와 ID·날짜가 없는 행은 건너뜀. 행사명은 80자로 자름. 기관명 "기타"는 `brand`로 쓰지 않음. EXT-01 `officialUrl`은 `ORG_LINK`, 없으면 문화포털 링크. EXT-02 `officialUrl`·포스터·주소는 상세(`detail2`)에서.
 - **같은 전시는 하나만**: 두 출처는 ID 체계가 달라 제목 키(앞 `[기관명]` 떼고 한글·영문·숫자만)와 구로 맞춤 — 키가 같거나, 8자 이상인 쪽이 다른 쪽에 포함되면 같은 전시. 아직 안 끝난 기존 행사(수동 등록 포함)와 같으면 건너뜀, 자기 문서가 이미 있으면 유지. 이번 실행 안에서는 서울시가 먼저.
-- EXT-02 상세는 11개 지역 규칙이 있는 구(또는 구를 모르는 행)에서 새 행사이거나 좌표가 바뀐 경우만 부름. 그 외에는 저장된 링크·포스터 유지.
-- 지역: 11개 지역 규칙이 없는 구는 카카오를 부르지 않고 제외 → 좌표가 예전과 같으면 저장된 지역·주소 재사용 → 카카오 `coord2regioncode`로 동 → `regionFromArea`, `coord2address`로 주소 `"도로명 주소 (장소명)"` → 카카오를 못 쓰면 구 전체 지역(용산·송파·종로)만 저장하고 나머지는 `unresolved`로 다음 실행에 재시도. 카카오 없이 저장한 주소는 원본 주소가 있으면 `"서울 {원본 주소} ({장소명})"`(EXT-02 상세), 없으면 `"서울 {구} {장소명}"`.
+- EXT-02 상세는 12개 지역 규칙이 있는 구(또는 구를 모르는 행)에서 새 행사이거나 좌표가 바뀐 경우만 부름. 그 외에는 저장된 링크·포스터 유지.
+- 지역: 12개 지역 규칙이 없는 구는 카카오를 부르지 않고 제외 → 좌표가 예전과 같으면 저장된 지역·주소 재사용 → 카카오 `coord2regioncode`로 동 → `regionFromArea`, `coord2address`로 주소 `"도로명 주소 (장소명)"` → 카카오를 못 쓰면 구 전체 지역(용산·송파·종로)만 저장하고 나머지는 `unresolved`로 다음 실행에 재시도. 카카오 없이 저장한 주소는 원본 주소가 있으면 `"서울 {원본 주소} ({장소명})"`(EXT-02 상세), 없으면 `"서울 {구} {장소명}"`.
 - **운영자가 정한 것은 지킴**: `status`는 처음 만들 때만 `published`(숨김·삭제한 행사는 다시 공개하지 않음). `updatedBy`가 이 작업이 아니면(관리자 웹에서 고친 행사) 덮어쓰지 않음.
 - 바뀐 것이 없으면 쓰지 않음(`updatedAt`·월 묶음 그대로). 결과 건수 `{sources: {seoul_api: 받은 건수 또는 오류, culture_api: …}, created, updated, unchanged, skipped: {ended, outside, unresolved, duplicate, not-seoul, edited-by-admin, …}, kakaoCalls, detailCalls, months}`는 `jobRuns`에 기록.
 - 실패한 실행(`jobRuns.error`)은 재시도(retryCount 1)를 허용하고, 성공했거나 처리 중인 실행은 건너뜀.
@@ -428,7 +428,7 @@ export const collectExhibitions = onSchedule(
 
 | ID | 함수 이름 | 하는 일 | DB 변화 |
 |---|---|---|---|
-| ADM-01 | `adminSaveEvent` | 행사 등록·수정. 입력 검증(기간, 지역 코드, URL) → `months`·`searchTokens` 계산 → EXT-04로 좌표·지역 확인 → 저장 → 월 묶음 재생성. 결과 `{eventId, geo: ok / not-found / failed / no-key / unchanged, suggestedRegion?}` — 좌표 변환이 실패해도 저장은 하고, 지역은 관리자가 고른 값을 쓰되 주소상 지역이 다르면 `suggestedRegion`(11개 밖이면 `null`)으로 알림. 주소·지역이 그대로이고 `geo`가 있으면 다시 부르지 않음 | `events`, `calendars` | 번역(다국어 2단계): 요청에 `i18n`(고친 언어만)을 보내면 그 언어는 `i18nManual`(직접 고침), 제목을 비우면 다시 자동 번역. 저장하면서 나머지 언어를 바로 번역
+| ADM-01 | `adminSaveEvent` | 행사 등록·수정. 입력 검증(기간, 지역 코드, URL) → `months`·`searchTokens` 계산 → EXT-04로 좌표·지역 확인 → 저장 → 월 묶음 재생성. 결과 `{eventId, geo: ok / not-found / failed / no-key / unchanged, suggestedRegion?}` — 좌표 변환이 실패해도 저장은 하고, 지역은 관리자가 고른 값을 쓰되 주소상 지역이 다르면 `suggestedRegion`(12개 밖이면 `null`)으로 알림. 주소·지역이 그대로이고 `geo`가 있으면 다시 부르지 않음 | `events`, `calendars` | 번역(다국어 2단계): 요청에 `i18n`(고친 언어만)을 보내면 그 언어는 `i18nManual`(직접 고침), 제목을 비우면 다시 자동 번역. 저장하면서 나머지 언어를 바로 번역
 | ADM-02 | `adminSetEventStatus` | 숨김·삭제·복구 | `events.status`, `calendars` |
 | ADM-03 | (함수 없음) | 팝업 후보 **묶음** 목록·상태 변경은 관리자 웹이 Firestore를 **직접** 읽고 씀 (보안 규칙: 관리자는 `status`·`reviewedAt`·`eventId`만, 처리 전 묶음은 분류 `genre`·`genreManual`도). 화면 `/candidates`: 분류 탭(전체 / 패션/뷰티 / F&B / 엔터테인먼트 / 리빙 / IT/테크 / 기타, 2026-12-16)·지역 고르기, 글 많은 순(글에서 찾은 끝나는 날이 지난 묶음은 빼고, 2026-12-16), 묶음마다 분류 고르기·분류 단서, 묶음마다 대표 제목·글 수·"글에서 찾은 정보"(기간·주소·운영 시간과 그 값을 말한 글 수)·비슷한 후보(2026-12-30)·펼쳐 보는 글 링크. "등록"(새 탭, 2026-12-18) → `/events/new?group=` (글에서 찾은 정보로 폼을 **미리 채움**: 행사명·브랜드 초안(`shared/popup-draft.ts`, 따옴표 안 이름 → "팝업" 앞 낱말 최대 5개 → 묶음 핵심 낱말. "팝업스토어"는 붙이지 않고, 기사 머리 회사명이 있으면 앞에 붙여 넉넉하게: "SAMG엔터 메탈카드봇"), 가장 많이 나온 기간·주소·운영 시간, 기사가 있으면 출처 "언론 보도", 대표 이미지는 ADM-09로 자동. 운영자가 확인·수정 후 저장 (2026-12-14 변경). 저장하면 묶음과 글 모두 `registered` + `eventId`), "이미 있음" → `duplicate`, "팝업 아님" → `rejected`, "삭제" → `deleted`(문서는 남겨 다시 수집되지 않음, 2026-12-16), 보이는 묶음 한꺼번에 `rejected`. 등록을 마치면 목록 탭에 알려(BroadcastChannel, `admin/src/lib/registered-channel.ts`) 목록을 다시 읽고 안내, 등록 탭은 닫힘(닫을 수 없으면 `/candidates`로) | `popupGroups`, `popupCandidates` |
 | ADM-04 | (함수 없음) | 신고 목록·처리도 직접. 같은 행사 신고를 묶어 보여 주고 한 번에 처리(`writeBatch`): "고쳤어요"=`resolved`, "문제없음"=`rejected` + `resolvedAt`. 첫 신고 후 24시간 지나면 빨간 표시 | `reports` |

@@ -27,7 +27,7 @@ assets/
   fonts/                 OffhourSans 400·500·600·700 (Pretendard 서브셋, OFL)
 ```
 
-지금은 온보딩 → 홈(캘린더 보기·날짜별 목록 시트·리스트 보기 + 찜 하트)이 동작하고, 나머지는 화면 ID만 보이는 자리 표시(`PlaceholderScreen`)입니다. 구조·성능 규칙은 [docs/architecture.md](docs/architecture.md).
+온보딩, 홈, 카테고리, 찜, 설정, 검색, 행사 상세, 제보·신고, 푸시가 모두 동작합니다. 버전별 변경과 스토어 상태는 [docs/releases.md](docs/releases.md), 구조·성능 규칙은 [docs/architecture.md](docs/architecture.md).
 
 ## 출시 빌드
 
@@ -63,6 +63,5 @@ scripts/build-release.sh all
 1. **Firebase 콘솔에서 직접**: Authentication "시작하기" → 로그인 방법에서 **익명**, **Google** 사용 설정
 2. **광고 (1차 업데이트)**: `google_mobile_ads`는 AdMob 앱 ID가 없으면 시작할 때 앱이 멈추므로, AdMob 앱을 만든 뒤 추가합니다 (api.md 3-5절).
 3. **Cloud Functions 나머지**: 데이터 수집(FN-01~03, 외부 API 키 필요), ADM-03~07, 주소→좌표(카카오 로컬, `KAKAO_REST_KEY`)
-4. **Should 패키지**: `firebase_messaging`, `add_2_calendar`는 해당 기능을 만들 때 추가합니다.
-5. 앱 아이콘, 스플래시 로고 (`dart run flutter_native_splash:create`)
-6. 출시 전 개발용 Firebase 프로젝트 분리 (dev/prod flavor)
+4. **Should 패키지**: `add_2_calendar`는 휴대폰 캘린더 추가 기능을 만들 때 넣습니다.
+5. 개발용 Firebase 프로젝트 분리 (dev/prod flavor)

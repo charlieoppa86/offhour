@@ -179,7 +179,7 @@
 | 공식 페이지 | `open_in_new` |
 | 공유 | `ios_share` (iOS) / `share` (Android) |
 | 알림 | `notifications` |
-| 하단 탭: 홈 / 찜한 곳 / 설정 | `home` / `favorite` / `settings` (선택 전 빈 아이콘, 선택하면 채움) |
+| 하단 탭: 홈 / 카테고리 / 찜 / 설정 | `home` / `category` / `favorite` / `settings` (선택 전 빈 아이콘, 선택하면 채움) |
 
 ---
 
